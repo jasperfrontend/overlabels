@@ -53,7 +53,7 @@ it('ships the chat-checkin hero without a c2pa manifest', function () {
 it('lists chat-checkin as a product and keeps the picker recipes unlisted', function () {
     $listed = app(RecipeCatalog::class)->listed();
 
-    expect(array_keys($listed))->toBe(['buy-me-a-coffee-alerts', 'chat-checkin', 'chat-emote-bubbles', 'chat-plinko', 'chat-tower', 'follower-bowling', 'fourthwall-alerts', 'ko-fi-alerts', 'snow-overlay', 'streamlabs-alerts', 'throne-alerts', 'twitch-chat-overlay'])
+    expect(array_keys($listed))->toBe(['buy-me-a-coffee-alerts', 'chat-checkin', 'chat-emote-bubbles', 'chat-plinko', 'chat-tower', 'duckn-quack', 'follower-bowling', 'fourthwall-alerts', 'ko-fi-alerts', 'snow-overlay', 'streamlabs-alerts', 'throne-alerts', 'twitch-chat-overlay'])
         ->and(array_keys(app(RecipeCatalog::class)->all()))->toContain('coin_flip', 'dice');
 });
 
@@ -175,7 +175,7 @@ it('shows the product list to a visitor without an account', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('products/index')
-            ->has('products', 12)
+            ->has('products', 13)
             ->where('products.0.slug', 'chat-checkin')
             ->where('products.0.installed', false)
         );

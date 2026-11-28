@@ -9,6 +9,7 @@ use App\Http\Controllers\Settings\BotCommandsController;
 use App\Http\Controllers\Settings\BotSettingsController;
 use App\Http\Controllers\Settings\CheckinIntegrationController;
 use App\Http\Controllers\Settings\ControlUsageController;
+use App\Http\Controllers\Settings\DuckSettingsController;
 use App\Http\Controllers\Settings\FourthwallIntegrationController;
 use App\Http\Controllers\Settings\GpsIntegrationController;
 use App\Http\Controllers\Settings\IntegrationController;
@@ -218,6 +219,14 @@ Route::middleware('auth.redirect')->group(function () {
         // product's do. 404 unless the product is installed.
         Route::get('/plinko', [PlinkoSettingsController::class, 'show'])->name('plinko.show');
         Route::post('/plinko', [PlinkoSettingsController::class, 'save'])->name('plinko.save');
+
+        // Duck'n Quack's settings, the same arrangement as Plinko's: not a
+        // registered integration (see DuckProduct), 404 unless installed.
+        Route::get('/ducks', [DuckSettingsController::class, 'show'])->name('ducks.show');
+        Route::post('/ducks', [DuckSettingsController::class, 'save'])->name('ducks.save');
+        Route::patch('/ducks/test-mode', [DuckSettingsController::class, 'setTestMode'])->name('ducks.test-mode');
+        Route::patch('/ducks/auto', [DuckSettingsController::class, 'setAuto'])->name('ducks.auto');
+        Route::post('/ducks/commands', [DuckSettingsController::class, 'saveCommands'])->name('ducks.commands');
 
         Route::get('/tower', [TowerIntegrationController::class, 'show'])->name('tower.show');
         Route::post('/tower', [TowerIntegrationController::class, 'save'])->name('tower.save');

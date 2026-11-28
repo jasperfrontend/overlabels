@@ -163,6 +163,33 @@ export function pondFromPayload(payload: unknown, localNow: number): PondState {
 }
 
 /**
+ * A pond of sample ducks for the designer's preview, made up on the spot: the
+ * preview renders in sample mode, and a streamer choosing a look has no ducks
+ * in their pond yet. Nothing here touches the server. They never leave, one
+ * wears the champion's ring, and their pops and quacks vary so every part of
+ * the bubble shows.
+ */
+export function samplePond(localNow: number): PondState {
+  const names = ['quietfox', 'noodlebyte', 'PixelMoth', 'tea_and_raids', 'snackwave'];
+  const ducks: PondDuck[] = names.map((name, i) => ({
+    id: -(i + 1),
+    login: name.toLowerCase(),
+    name,
+    species: [17, 6, 26, 18, 9][i],
+    startX: 120 + i * 190,
+    speed: [22, 40, 31, 55, 18][i],
+    direction: i % 2 === 0 ? 1 : -1,
+    spawnedAt: localNow - 30,
+    pops: [3, 1, 2, 0, 6][i],
+    hitAt: null,
+    leavesAt: localNow + 1e9,
+    quacksLeft: [3, 2, 3, 1, 3][i],
+    lastQuackAt: null,
+  }));
+  return { clockOffset: 0, round: { state: 'live', until: null, number: 3, championId: -1 }, ducks, pops: [] };
+}
+
+/**
  * A `duck.updated` delta applied: every duck in it is replaced by id (or added),
  * ducks it names as removed leave, the round is replaced when it moved, and its
  * pop, if any, joins the balls in the air. Balls long since landed are dropped

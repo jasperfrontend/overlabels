@@ -1,0 +1,105 @@
+---
+title: Duck'n Quack - a Twitch chat game of pixel ducks and snowballs - Overlabels
+section: Bot & chat
+description: A lower-third chat game for your stream. Chat joins the pond with !duck, lobs snowballs with !pop and buys time with !quack. Follows, subs and raids refill everyone's pops, and the last duck in the water wins. How to set it up, play it and run it.
+heading: Duck'n Quack
+lead: Your chat joins the pond with !duck and lobs little snowballs at each other with !pop. One hit and a duck is done for the round. Follows, subs and raids fill everyone's pops, and the last duck in the water wins.
+keywords: duck, ducks, duckn quack, duck n quack, quack, pop, pond, chat game, snowball, lower third, brb game, last duck standing, battle royale
+---
+
+Duck'n Quack floats a row of pixel ducks along the bottom of your screen, with nothing behind them,
+so it sits over your game or camera. Every duck belongs to a viewer, and rounds start by themselves,
+so it keeps going on your BRB screen or in a quiet moment.
+
+## Set it up
+
+Everything happens on the [Duck'n Quack product page](/products/duckn-quack). Every step is a
+button there.
+
+1. **Get Duck'n Quack.** Log in with Twitch and press the install button. One click puts the pond
+   overlay and the three chat commands in your account.
+2. **Switch on the bot.** One button turns on the Overlabels bot, which reads the commands in your
+   chat. Then type `/mod overlabels` in your own chat so the bot can talk there.
+3. **Add it to OBS.** Copy the overlay link the page gives you, add a Browser Source, paste the link
+   and make it your whole canvas, 1920 by 1080. Put it above your game and camera. Streamlabs Desktop
+   and any other app with a browser source work the same way.
+
+Rounds only start while you are live and the pond is open in OBS. To try it while you are offline,
+switch on **Test mode** in the [Duck'n Quack settings](/settings/integrations/ducks).
+
+## What chat types
+
+- **`!duck`** joins the pond. Every viewer gets one duck, one of 27 pixel species.
+- **`!pop`** throws a snowball. `!pop left` and `!pop right` aim it; a bare `!pop` lets the duck pick
+  the side with nobody on it, because ducks do not really want to pop each other. The angle is up to
+  the snowball: a high lob, a long arc, a flat throw at the next duck, and once in a while straight up
+  and back down on the thrower's own head.
+- **`!quack`** shows QUACK! above the duck and keeps it in the pond a little longer. Three a round.
+
+A duck that goes quiet swims off after about 30 seconds. Popping and quacking keep it in.
+
+## How a round goes
+
+1. Once two ducks are in the pond, a short countdown starts.
+2. The round is on. A snowball that lands on a duck sinks it: it blinks three times and drops away.
+   That duck is out until the round ends.
+3. When one duck is left in the water, it wins: confetti, and a ring on its name that carries into
+   the next round, so chat knows who to aim at.
+4. The pond rests for a moment, everyone who was out can join again, and the next round counts down
+   by itself.
+
+If the last ducks swim off at the same time, nobody wins and the next round starts over.
+
+## Where the pops come from
+
+The little squares under a duck's name are its pops.
+
+- Everyone starts with 1. Tier 2 subs start with 2, tier 3 subs with 3, and a VIP gets one more.
+- **A follow** refills every duck in the pond.
+- **A sub or resub** fills the subscriber's own duck, and brings it into the pond if it was not there.
+  A tier 3 sub stacks it to 6.
+- **A gift sub** fills the gifter's duck, never the people who received it.
+- **A raid** refills every duck and brings the raiding streamer's own duck.
+
+Bits and donations do not count.
+
+## Fake ducks for a quiet pond
+
+`!ol duck spawn 3` puts three fake ducks in the pond. They waddle, quack and pop like anyone, so the
+real ducks have company, and they are marked with a dashed outline so nobody mistakes them for a
+viewer. There are never more than 10 at once.
+
+- `!ol duck spawn auto 2 30` adds two every 30 seconds, topping the pond up to 10 at most.
+- `!ol duck spawn auto off` stops that.
+- Fake ducks start with no pops so your viewers have something to aim at. Change that in the
+  settings, or with `!ol duck options spawn pops 2`.
+
+## Running it from chat
+
+You and your mods have these:
+
+| Command | What it does |
+|---|---|
+| `!ol duck start` | Starts a round now, skipping the countdown. |
+| `!ol duck stop` | Ends the round with no winner and rests the pond until the next start. |
+| `!ol duck reset` | Starts the round over, with everyone who was hit back in the water. |
+| `!ol duck disable` | Switches the whole game off. `!ol duck enable` switches it back on. |
+
+## Change the look
+
+From the product page, open the designer. It shows the pond with a few sample ducks and its settings
+beside it. Start from one of three looks, Midnight, Daylight or Reed bed, then change the bubble
+colors, the champion's ring, the pop squares, the duck size, whether the ducks bob and how tall the
+pond is. Every change reaches OBS as you make it.
+
+## Questions
+
+**Do my viewers need to sign up for anything?** No. They type in your Twitch chat, like any other
+chat command.
+
+**What if I already have a `!pop` command?** Installing never takes a command name you use. Yours
+keeps working, and the settings page tells you which duck command was left out. You can also give
+each duck command a word of your own there, say `!splash` for `!pop`; the original words keep
+working beside it.
+
+**Does the bot spam my chat?** No. The game talks on the overlay, never in chat.

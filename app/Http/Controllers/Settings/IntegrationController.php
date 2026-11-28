@@ -9,6 +9,8 @@ use App\Models\BotCommand;
 use App\Models\ExternalIntegration;
 use App\Models\User;
 use App\Models\UserEventsubSubscription;
+use App\Services\Ducks\DuckPondGate;
+use App\Services\Ducks\DuckProduct;
 use App\Services\External\ExternalServiceRegistry;
 use App\Services\Recipes\RecipeCatalog;
 use App\Services\UserEventSubManager;
@@ -68,6 +70,23 @@ class IntegrationController extends Controller
                 // Plinko reads chat in the overlay, so there is no "last
                 // event" on the server to report. Say what it listens for.
                 'status' => 'Listening for !'.$user->plinkoCommand(),
+            ];
+        }
+
+        // Duck'n Quack, the same way: not in the registry (see DuckProduct),
+        // listed once installed.
+        if (DuckProduct::installedFor($user)) {
+            $ducks = ExternalIntegration::where('user_id', $user->id)->where('service', DuckPondGate::SERVICE)->first();
+            $services[] = [
+                'key' => 'ducks',
+                'url_slug' => 'ducks',
+                'name' => "Duck'n Quack",
+                'product' => DuckProduct::SLUG,
+                'connected' => true,
+                'enabled' => (bool) ($ducks?->enabled ?? true),
+                'test_mode' => (bool) ($ducks?->test_mode ?? false),
+                'last_received_at' => null,
+                'status' => ($ducks?->enabled ?? true) ? 'Listening for !duck, !pop and !quack' : 'Switched off from chat',
             ];
         }
 

@@ -539,6 +539,7 @@ The catalogue is `https://overlabels.com/products`, and each product has a page 
 | Chat Tower | `/products/chat-tower` | Chat stacks blocks with `!stack` until the tower topples. Needs the bot. |
 | Chat Checkin | `/products/chat-checkin` | Viewers `!checkin` from their city and appear on a globe. Needs the bot. |
 | Follower Bowling | `/products/follower-bowling` | A new follower rolls a bowling ball. Needs the bot. |
+| Duck'n Quack | `/products/duckn-quack` | A lower-third chat game: `!duck` joins the pond, `!pop` lobs a snowball, `!quack` buys time; follows, subs and raids refill pops, the last duck wins the round. Refereed by the server, drawn by the `[[[duck_pond]]]` tag. Needs the bot. |
 | Ko-fi Alerts | `/products/ko-fi-alerts` | Ko-fi tips on stream, with a sound, a spoken line and a chat message. |
 | Streamlabs Alerts | `/products/streamlabs-alerts` | The same, for Streamlabs donations. |
 | Fourthwall Alerts | `/products/fourthwall-alerts` | The same, for Fourthwall orders and gifts. |

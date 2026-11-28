@@ -4,14 +4,17 @@ namespace App\Services\Ducks;
 
 use App\Events\DuckPondUpdated;
 use App\Jobs\EvaluateDuckPond;
+use App\Models\BotAlias;
 use App\Models\Duck;
 use App\Models\DuckPond;
 use App\Models\ExternalIntegration;
 use App\Models\User;
+use App\Services\Bot\BotAliasValidator;
 use Illuminate\Queue\SyncQueue;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Random\Randomizer;
 
 /**
@@ -509,7 +512,7 @@ final class DuckService
      * a fake duck starts with), `auto_default` (what a bare `spawn auto`
      * uses) and `auto` (null while auto-spawn is off).
      *
-     * @return array{spawn_pops: int, auto_default: array{count: int, interval: int}, auto: array{count: int, interval: int}|null}
+     * @return array{spawn_pops: int, auto_default: array{count: int, interval: int}, auto: array{count: int, interval: int}|null, command_words: array<string, string>}
      */
     public function settings(User $streamer): array
     {
@@ -522,7 +525,80 @@ final class DuckService
             'spawn_pops' => (int) ($stored['spawn_pops'] ?? 0),
             'auto_default' => $stored['auto_default'] ?? ['count' => 1, 'interval' => 30],
             'auto' => $stored['auto'] ?? null,
+            'command_words' => $stored['command_words'] ?? [],
         ];
+    }
+
+    /**
+     * The streamer's own words for !duck, !pop and !quack (Jasper: "give
+     * streamers options to change the 3 commands"). Each word becomes a hidden
+     * bot alias pointing at the duck command (`!splash` runs `!pop {*}`): a
+     * command map type the bot already understands, so no bot change. The
+     * original words keep working beside them. All three are replaced in one
+     * go, through BotAliasValidator, so a word can never take a builtin, one
+     * of the streamer's commands or another alias; one bad word changes
+     * nothing.
+     *
+     * @param  array<string, string|null>  $words  verb => word; empty or the verb itself = no extra word
+     *
+     * @throws ValidationException
+     */
+    public function setCommandWords(User $streamer, array $words): void
+    {
+        DB::transaction(function () use ($streamer, $words) {
+            $this->removeCommandWords($streamer);
+
+            $saved = [];
+            $validator = app(BotAliasValidator::class);
+            foreach (['duck', 'pop', 'quack'] as $verb) {
+                $word = strtolower(ltrim(trim((string) ($words[$verb] ?? '')), '!'));
+                if ($word === '' || $word === $verb) {
+                    continue;
+                }
+                if (in_array($word, ['duck', 'pop', 'quack'], true)) {
+                    throw ValidationException::withMessages([$verb => "!{$word} is already one of the duck commands."]);
+                }
+                try {
+                    $data = $validator->validateAndNormalize($streamer->id, [
+                        'command' => $word,
+                        'target_template' => "{$verb} {*}",
+                        'permission_level' => 'everyone',
+                        'cooldown_seconds' => 0,
+                        'enabled' => true,
+                        'hidden' => true,
+                    ]);
+                } catch (ValidationException $e) {
+                    throw ValidationException::withMessages([$verb => collect($e->errors())->flatten()->first()]);
+                }
+                BotAlias::create(['user_id' => $streamer->id] + $data);
+                $saved[$verb] = $word;
+            }
+
+            $this->saveSettings($streamer, ['command_words' => $saved]);
+        });
+    }
+
+    /** Take the streamer's duck command words away (a rename, or an uninstall). */
+    public function removeCommandWords(User $streamer): void
+    {
+        $words = array_values($this->settings($streamer)['command_words']);
+        if ($words !== []) {
+            BotAlias::where('user_id', $streamer->id)->whereIn('command', $words)->delete();
+        }
+    }
+
+    /**
+     * The settings page's spawn options: what a fake duck starts with, and
+     * what a bare `!ol duck spawn auto` uses. Same rules as the chat command.
+     */
+    public function saveSpawnOptions(User $streamer, int $spawnPops, int $autoCount, int $autoInterval): bool
+    {
+        $auto = self::parseAuto((string) $autoCount, (string) $autoInterval);
+        if ($auto === null || $spawnPops < 0 || $spawnPops > DuckSupport::TIER3_STACK) {
+            return false;
+        }
+
+        return $this->saveSettings($streamer, ['spawn_pops' => $spawnPops, 'auto_default' => $auto]);
     }
 
     /** @param  array<string, mixed>  $changes */
@@ -636,6 +712,17 @@ final class DuckService
             $pond->next_spawn_at = $at;
             $pond->save();
         });
+    }
+
+    /** The whole pond gone: every duck and the round (an uninstall). */
+    public function clearPond(User $streamer): void
+    {
+        $ids = Duck::where('user_id', $streamer->id)->pluck('id')->all();
+        Duck::where('user_id', $streamer->id)->delete();
+        DuckPond::where('user_id', $streamer->id)->delete();
+        if ($ids !== []) {
+            DuckPondUpdated::dispatch((string) $streamer->twitch_id, [], null, ['state' => DuckPond::RESTING, 'until' => null, 'number' => 0, 'championId' => null], $ids);
+        }
     }
 
     /** Whether a chatter has a duck in this pond at all (in play or not). */

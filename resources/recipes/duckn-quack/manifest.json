@@ -1,0 +1,208 @@
+{
+  "recipe_format_version": 1,
+  "slug": "duckn-quack",
+  "name": "Duck'n Quack",
+  "version": 1,
+  "description": "A Twitch chat game for your lower third. Chat joins the pond with !duck, lobs little snowballs at each other with !pop and buys time with !quack. Follows, subs and raids fill everyone's pops, and the last duck in the water wins the round. Rounds start by themselves once two ducks are in, so it runs while you are away. Installs the pond overlay and the three chat commands. You switch the bot on and put the overlay in OBS.",
+  "author": {
+    "name": "Overlabels",
+    "twitch_login": "overlabels"
+  },
+  "changelog": "Initial release. The first product whose game is refereed entirely by the server: every pond on screen draws the same round.",
+  "min_overlabels_version": 1,
+  "requires_integrations": [],
+  "requires_bot": true,
+  "listed": true,
+  "category": "product",
+  "game": true,
+  "hero": "/products/duckn-quack-hero.jpg",
+  "hero_alt": "Duck'n Quack on stream: pixel-art ducks floating on a pond, the big mallard up front, with the words A Quackin' good Twitch Chat game",
+  "obs_hint": "Make the browser source your whole canvas, 1920 by 1080, and put it above your game and camera. The pond sits along the bottom.",
+  "ready_message": "Your chat can type !duck right now. Two ducks in the pond and the first round counts down by itself.",
+  "highlights": [
+    "Twitch chat joins with !duck and pops snowballs with !pop left or !pop right. One hit and that duck is done for the round.",
+    "Follows refill every duck, subs and resubs fill the subscriber's own, raids feed the whole pond. The last duck in the water wins.",
+    "Rounds start by themselves, so it runs on your BRB screen or in a lull, and fake ducks keep a quiet pond busy."
+  ],
+  "pitch": {
+    "meta_title": "Duck'n Quack - a Twitch chat game of pixel ducks and snowballs",
+    "meta_description": "A free Twitch chat game for your lower third. Chat joins with !duck, pops snowballs with !pop and buys time with !quack. Last duck in the water wins.",
+    "tagline": "Do you just waddle around, or !pop your fellow ducks?",
+    "lede": "Your chat joins the pond with `!duck` and lobs little snowballs with `!pop`. One hit and a duck is done for the round. Follows, subs and raids fill everyone's pops, and the last duck in the water wins.",
+    "plays": [
+      {
+        "title": "Chat joins the pond",
+        "line": "Every viewer gets one duck, a random one of 27 species.",
+        "art": {
+          "type": "chat",
+          "lines": [
+            {
+              "name": "quietfox",
+              "text": "!duck",
+              "color": "#f472b6"
+            },
+            {
+              "name": "noodlebyte",
+              "text": "!duck",
+              "color": "#a3e635"
+            }
+          ]
+        }
+      },
+      {
+        "title": "Ducks pop at each other",
+        "line": "Aim left or right. The angle is up to the snowball.",
+        "art": {
+          "type": "chat",
+          "lines": [
+            {
+              "name": "quietfox",
+              "text": "!pop right",
+              "color": "#f472b6"
+            },
+            {
+              "name": "pixelmoth",
+              "text": "!quack",
+              "color": "#60a5fa"
+            }
+          ]
+        }
+      },
+      {
+        "title": "The last duck wins",
+        "line": "Confetti, a ring on the champion, and the next round starts by itself.",
+        "art": {
+          "type": "stat",
+          "stats": [
+            {
+              "value": "1",
+              "label": "duck left in the water"
+            }
+          ],
+          "caption": "The champion carries into the next round"
+        }
+      }
+    ],
+    "reasons_heading": "A pond your chat plays in.",
+    "reasons": [
+      {
+        "icon": "people",
+        "title": "Support fills the pond",
+        "body": "A follow refills every duck. A sub or resub fills the subscriber's own, and a tier 3 sub stacks it extra high. A raid feeds the whole pond and brings the raider's duck."
+      },
+      {
+        "icon": "zap",
+        "title": "It runs itself",
+        "body": "Two ducks in the water and a round counts down. No mod has to start anything, so it plays on your BRB screen or in a quiet moment."
+      },
+      {
+        "icon": "eye",
+        "title": "Sits in your lower third",
+        "body": "No background, just ducks floating along the bottom of the screen, over your game or camera."
+      },
+      {
+        "icon": "shield",
+        "title": "Little snowballs only",
+        "body": "Ducks pop, get hit and waddle off. Cute all the way down, and nobody sits out longer than a round."
+      }
+    ],
+    "looks_heading": "Three looks to start from.",
+    "looks_lede": "Pick one in the designer, then change the bubble colors, the duck size and the pond height to suit your stream.",
+    "setup_note": "Make the browser source your whole canvas and put it above your game and camera. Switch the bot on, and mod it with /mod overlabels so it can talk in your chat.",
+    "faq": [
+      {
+        "q": "What do my viewers type?",
+        "a": "`!duck` to join, `!pop` to throw a snowball (`!pop left` or `!pop right` to aim, or just `!pop` and the duck picks the peaceful side), and `!quack` to stay in the pond a little longer."
+      },
+      {
+        "q": "Where do the pops come from?",
+        "a": "Everyone starts with 1. Tier 2 and tier 3 subs start with more, and a VIP gets one extra. Follows, subs, resubs and raids refill them during the stream. Bits and donations do not count."
+      },
+      {
+        "q": "My chat is quiet. Does it still work?",
+        "a": "Yes. `!ol duck spawn` adds fake ducks that waddle, quack and pop like anyone, never more than 10 at once, and they keep the pond busy until real ducks join."
+      },
+      {
+        "q": "Can my mods run it?",
+        "a": "Yes. `!ol duck start`, `stop`, `reset`, `spawn`, `disable` and `enable` work for you and your mods."
+      }
+    ],
+    "closing": "Let the ducks loose on your stream tonight."
+  },
+  "notes": [
+    "Rounds only start while you are live and the pond is open in OBS. Switch on Test mode in the Duck'n Quack settings to play while you are offline.",
+    "The pond refills from follows, subs and raids, so it gets busier the more your chat supports the stream."
+  ],
+  "max_instances_per_user": 1,
+  "designer": {
+    "overlay": "pond",
+    "groups": [
+      {
+        "title": "Bubbles",
+        "keys": ["bubble_bg", "bubble_color", "highlight", "pip_color"]
+      },
+      {
+        "title": "Ducks",
+        "keys": ["duck_scale", "bob", "pond_height"]
+      }
+    ],
+    "presets": [
+      {
+        "key": "midnight",
+        "label": "Midnight",
+        "blurb": "Dark bubbles with white names and yellow pop squares. The one you start with.",
+        "values": {
+          "bubble_bg": "#120c09",
+          "bubble_color": "#ffffff",
+          "highlight": "#f472b6",
+          "pip_color": "#facc15",
+          "duck_scale": "3",
+          "bob": "1",
+          "pond_height": "360"
+        }
+      },
+      {
+        "key": "daylight",
+        "label": "Daylight",
+        "blurb": "Pale bubbles with dark names, for a bright game or a light scene.",
+        "values": {
+          "bubble_bg": "#fbf9f2",
+          "bubble_color": "#16303c",
+          "highlight": "#0ea5e9",
+          "pip_color": "#f59e0b",
+          "duck_scale": "3",
+          "bob": "1",
+          "pond_height": "360"
+        }
+      },
+      {
+        "key": "reeds",
+        "label": "Reed bed",
+        "blurb": "Deep green bubbles with lime highlights, like a pond at dusk. Bigger ducks.",
+        "values": {
+          "bubble_bg": "#0b2416",
+          "bubble_color": "#f0fdf4",
+          "highlight": "#bef264",
+          "pip_color": "#facc15",
+          "duck_scale": "4",
+          "bob": "1",
+          "pond_height": "420"
+        }
+      }
+    ],
+    "stage": [
+      {
+        "w": 1920,
+        "h": 1080
+      }
+    ]
+  },
+  "installs": {
+    "overlays": [
+      {
+        "ref": "pond",
+        "file": "pond.md"
+      }
+    ]
+  }
+}

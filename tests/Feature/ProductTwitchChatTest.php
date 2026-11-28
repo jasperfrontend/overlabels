@@ -48,11 +48,11 @@ it('is listed on the products shelf with its hero image, last, after Snow Overla
     $this->get('/products')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('products.6.slug', 'twitch-chat-overlay')
-            ->where('products.6.category', 'product')
-            ->where('products.6.hero', '/products/twitch-chat-hero.jpg')
-            ->where('products.6.installs', ['Overlay'])
-            ->where('products.6.service', null)
+            ->where('products.7.slug', 'twitch-chat-overlay')
+            ->where('products.7.category', 'product')
+            ->where('products.7.hero', '/products/twitch-chat-hero.jpg')
+            ->where('products.7.installs', ['Overlay'])
+            ->where('products.7.service', null)
         );
 
     expect(is_file(public_path('products/twitch-chat-hero.jpg')))->toBeTrue()

@@ -122,6 +122,8 @@ need, ignore the rest.
   rule, the tower iterable, the controls, the record list and the settings.
 - [**Follower Bowling**](/help/follower-bowling) - your ten newest followers are the pins, chat types
   !bowl to get in line. How to set it up, how a game goes, and its colors.
+- [**Duck'n Quack**](/help/duckn-quack) - chat joins the pond with !duck and lobs snowballs with !pop.
+  How to set it up, how a round goes, where pops come from, fake ducks and the mod commands.
 
 ### Integrations & testing
 

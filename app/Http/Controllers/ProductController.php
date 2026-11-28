@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Models\UserChatPreset;
 use App\Services\Alerts\AlertsOverlay;
 use App\Services\BotModeratedChannels;
+use App\Services\Ducks\DuckProduct;
 use App\Services\Kits\FeaturedKits;
 use App\Services\Recipes\RecipeCatalog;
 use App\Services\Recipes\RecipeIngredients;
@@ -425,6 +426,12 @@ class ProductController extends Controller
             return redirect()->route('products.manage', $slug)->withErrors(['install' => $e->getMessage()]);
         }
 
+        // Duck'n Quack's settings row, chat commands and VIP-scope cookie
+        // (it is deliberately not a registered integration; see DuckProduct).
+        if ($slug === DuckProduct::SLUG) {
+            DuckProduct::installed($user);
+        }
+
         WelcomeFunnel::installed($request, $slug);
 
         // From here every app page carries the setup banner until the
@@ -597,6 +604,10 @@ class ProductController extends Controller
             $this->installer->uninstall($instance);
         } catch (RuntimeException $e) {
             return redirect()->route('products.manage', $slug)->withErrors(['uninstall' => $e->getMessage()]);
+        }
+
+        if ($slug === DuckProduct::SLUG) {
+            DuckProduct::uninstalled($request->user());
         }
 
         if (ProductSetup::activeSlug($request->user()) === $slug) {

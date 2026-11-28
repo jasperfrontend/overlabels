@@ -69,7 +69,7 @@ import type { PlinkoInstance } from '@/plinko/plinkoBoard';
 import { replaceSnowTags, SNOW_SELECTOR, sourceUsesSnow } from '@/snow/snowTag';
 import type { SnowInstance } from '@/snow/snowScene';
 import { DUCK_POND_SELECTOR, replaceDuckPondTags, sourceUsesDuckPond } from '@/ducks/duckPondTag';
-import { applyDuckUpdate, EMPTY_POND, pondFromPayload } from '@/ducks/duckPondState';
+import { applyDuckUpdate, EMPTY_POND, pondFromPayload, samplePond } from '@/ducks/duckPondState';
 import type { PondState } from '@/ducks/duckPondState';
 import type { DuckPondInstance } from '@/ducks/duckPond';
 import type { ChatMessage } from '@/utils/ircParser';
@@ -982,6 +982,8 @@ function destroyDuckPonds() {
 }
 
 function handleDuckUpdated(event: unknown) {
+  // A preview of sample ducks takes no live changes from the real pond.
+  if (props.sample) return;
   setDuckPond(applyDuckUpdate(duckPond, event, Date.now() / 1000 + duckPond.clockOffset));
 }
 
@@ -1502,7 +1504,9 @@ onMounted(async () => {
     // server's on arrival (see pondFromPayload for why not the round trip's
     // midpoint). null (no pond in the template) is an empty pond.
     if (templateUsesDuckPond.value) {
-      setDuckPond(pondFromPayload(json.duck_pond, Date.now() / 1000));
+      // The designer's preview (sample mode) gets made-up sample ducks: a
+      // streamer choosing a look has nothing in their pond yet.
+      setDuckPond(props.sample ? samplePond(Date.now() / 1000) : pondFromPayload(json.duck_pond, Date.now() / 1000));
     }
 
     // The designer's sample pins need the payload in place first; say so,
