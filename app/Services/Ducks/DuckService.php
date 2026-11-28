@@ -34,10 +34,14 @@ final class DuckService
     /** How many duck species the sprite sheet has (duckSprites.ts). */
     public const int SPECIES_COUNT = 27;
 
-    /** A duck's waddle speed, in DuckMotion pond units per second. */
-    public const float MIN_SPEED = 25.0;
+    /**
+     * A duck's waddle speed, in DuckMotion pond units per second: wide on
+     * purpose (Jasper, after the first look), so a slow duck dawdles across in
+     * over a minute and a fast one zips over in about twelve seconds.
+     */
+    public const float MIN_SPEED = 15.0;
 
-    public const float MAX_SPEED = 55.0;
+    public const float MAX_SPEED = 85.0;
 
     /** How long after it is out (hit or swum off) a duck stays in the pond for its animation. */
     public const float GONE_AFTER = 10.0;

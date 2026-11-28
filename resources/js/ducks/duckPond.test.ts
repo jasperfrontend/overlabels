@@ -3,14 +3,27 @@ import { TRACK_LENGTH } from './duckMotion';
 import type { PondDuck, PondPop, PondState } from './duckPondState';
 import {
   applyDuckUpdate,
+  ballAt,
   ballHeight,
+  BLINK_SECONDS,
+  BLINKS,
+  CONFETTI_SECONDS,
+  confettiProgress,
+  DROP_SECONDS,
+  DROP_STEPS,
   EMPTY_POND,
   FACE_THROW_SECONDS,
   flightProgress,
+  hitLook,
   isQuacking,
   pondFromPayload,
+  QUACK_HOLD_SECONDS,
+  QUACK_IN_SECONDS,
   QUACK_SHOW_SECONDS,
+  quackPhase,
   roundBanner,
+  SINK_SECONDS,
+  SPLAT_SECONDS,
   throwFacing,
   trackToPixels,
 } from './duckPondState';
@@ -180,6 +193,71 @@ describe('rounds', () => {
     expect(isQuacking(d, 1000.5)).toBe(true);
     expect(isQuacking(d, 1000 + QUACK_SHOW_SECONDS)).toBe(false);
     expect(isQuacking(duck(2), 1000)).toBe(false);
+  });
+});
+
+describe('being hit, old-pixel-game style', () => {
+  it('is nothing before the ball lands', () => {
+    expect(hitLook(null, 1000)).toBeNull();
+    expect(hitLook(1000, 999.9)).toBeNull();
+  });
+
+  it('blinks three times in place, then drops in whole steps, then is gone', () => {
+    const blinks = Array.from({ length: BLINKS * 2 }, (_, half) => hitLook(1000, 1000 + ((half + 0.5) / (BLINKS * 2)) * BLINK_SECONDS)!.visible);
+    expect(blinks).toEqual([false, true, false, true, false, true]);
+    expect(hitLook(1000, 1000 + BLINK_SECONDS / 2)!.drop).toBe(0); // in place while blinking
+
+    const firstDrop = hitLook(1000, 1000 + BLINK_SECONDS + 0.01)!;
+    expect(firstDrop.visible).toBe(true);
+    expect(firstDrop.drop).toBe(1 / DROP_STEPS);
+    const drops = Array.from({ length: 20 }, (_, i) => hitLook(1000, 1000 + BLINK_SECONDS + (i / 20) * DROP_SECONDS)!.drop);
+    for (const d of drops) expect(Number.isInteger(d * DROP_STEPS)).toBe(true); // stepped, never smooth
+
+    expect(hitLook(1000, 1000 + SINK_SECONDS)).toEqual({ visible: false, drop: 1, gone: true });
+  });
+});
+
+describe('the quack', () => {
+  it('springs in, holds for 3 seconds, springs back out, then is over', () => {
+    const d = duck(1, { lastQuackAt: 1000 });
+    expect(quackPhase(d, 999)).toBe('none');
+    expect(quackPhase(d, 1000.1)).toBe('in');
+    expect(quackPhase(d, 1000 + QUACK_IN_SECONDS + 2.9)).toBe('hold');
+    expect(QUACK_HOLD_SECONDS).toBe(3);
+    expect(quackPhase(d, 1000 + QUACK_IN_SECONDS + QUACK_HOLD_SECONDS + 0.1)).toBe('out');
+    expect(quackPhase(d, 1000 + QUACK_SHOW_SECONDS)).toBe('none');
+  });
+});
+
+describe('confetti', () => {
+  it('falls for 2 seconds from the moment a duck wins, and never otherwise', () => {
+    const won = { state: 'champion' as const, until: 1010, number: 1, championId: 1 }; // the win was at 1000
+    expect(confettiProgress(won, 999.9)).toBeNull();
+    expect(confettiProgress(won, 1001)).toBeCloseTo(0.5, 9);
+    expect(confettiProgress(won, 1000 + CONFETTI_SECONDS)).toBeNull();
+    expect(confettiProgress({ state: 'live', until: null, number: 1, championId: null }, 1001)).toBeNull();
+  });
+});
+
+describe('where a ball is', () => {
+  const toPx = (x: number) => x;
+
+  it('flies from the popper to the landing spot, arcing above the launch height', () => {
+    const p = pop({ angle: 45, poppedAt: 1000, landsAt: 1002, fromX: 100, landX: 500 });
+    const mid = ballAt(p, 1001, toPx, 50, 300, null)!;
+    expect(mid.px).toBe(300);
+    expect(mid.py).toBeGreaterThan(50);
+    expect(mid.landed).toBe(false);
+  });
+
+  it('lies splatted after a miss for a moment, and is gone after a hit', () => {
+    expect(ballAt(pop({ landsAt: 1001 }), 1001.1, toPx, 50, 300, null)!.landed).toBe(true);
+    expect(ballAt(pop({ landsAt: 1001 }), 1001 + SPLAT_SECONDS, toPx, 50, 300, null)).toBeNull();
+    expect(ballAt(pop({ landsAt: 1001, hitId: 2 }), 1001.1, toPx, 50, 300, null)).toBeNull();
+  });
+
+  it('follows the popper for a straight-up pop', () => {
+    expect(ballAt(pop({ angle: 0, fromX: 100 }), 1000.5, toPx, 50, 300, 640)!.px).toBe(640);
   });
 });
 

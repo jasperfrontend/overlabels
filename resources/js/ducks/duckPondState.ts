@@ -60,13 +60,29 @@ export interface PondState {
   pops: PondPop[];
 }
 
-/** How long QUACK shows after a quack, in seconds. */
-export const QUACK_SHOW_SECONDS = 1.2;
+/** The quack: the bubble's contents bounce out and QUACK! springs in, holds, then the same back. Seconds. */
+export const QUACK_IN_SECONDS = 0.45;
+export const QUACK_HOLD_SECONDS = 3;
+export const QUACK_OUT_SECONDS = 0.45;
+export const QUACK_SHOW_SECONDS = QUACK_IN_SECONDS + QUACK_HOLD_SECONDS + QUACK_OUT_SECONDS;
+
+/** Confetti over the pond when a duck wins, for this long. Seconds. */
+export const CONFETTI_SECONDS = 2;
+
+/** Mirrors DuckService::CHAMPION_SECONDS: when a celebration began is its end minus this. */
+export const CHAMPION_SECONDS = 10;
 
 const RESTING: PondRound = { state: 'resting', until: null, number: 0, championId: null };
 
-/** How long a hit duck takes to sink and fade, in seconds. */
-export const SINK_SECONDS = 1.2;
+/**
+ * A hit duck, old-pixel-game style: it blinks three times where it was hit,
+ * then drops to the bottom in whole-pixel steps. Seconds.
+ */
+export const BLINK_SECONDS = 0.9;
+export const BLINKS = 3;
+export const DROP_SECONDS = 0.8;
+export const DROP_STEPS = 8;
+export const SINK_SECONDS = BLINK_SECONDS + DROP_SECONDS;
 
 /** How long a missed ball lies splatted before it vanishes, in seconds. */
 export const SPLAT_SECONDS = 0.35;
@@ -171,6 +187,62 @@ export function applyDuckUpdate(state: PondState, event: unknown, serverNow: num
 /** Whether a duck is showing QUACK right now. */
 export function isQuacking(duck: PondDuck, serverNow: number): boolean {
   return duck.lastQuackAt !== null && serverNow >= duck.lastQuackAt && serverNow < duck.lastQuackAt + QUACK_SHOW_SECONDS;
+}
+
+/** Where a quack is: springing in, holding, springing back out, or not quacking. */
+export function quackPhase(duck: PondDuck, serverNow: number): 'none' | 'in' | 'hold' | 'out' {
+  if (!isQuacking(duck, serverNow)) return 'none';
+  const t = serverNow - duck.lastQuackAt!;
+  if (t < QUACK_IN_SECONDS) return 'in';
+  if (t < QUACK_IN_SECONDS + QUACK_HOLD_SECONDS) return 'hold';
+  return 'out';
+}
+
+/**
+ * How a hit duck looks at a moment: blinking in place (visible on alternate
+ * halves of each blink), then dropping `drop` of the way down in whole steps,
+ * then gone. Null before the ball lands.
+ */
+export function hitLook(hitAt: number | null, serverNow: number): { visible: boolean; drop: number; gone: boolean } | null {
+  if (hitAt === null || serverNow < hitAt) return null;
+  const t = serverNow - hitAt;
+  if (t >= SINK_SECONDS) return { visible: false, drop: 1, gone: true };
+  if (t < BLINK_SECONDS) {
+    const half = Math.floor((t / BLINK_SECONDS) * BLINKS * 2);
+    return { visible: half % 2 === 1, drop: 0, gone: false };
+  }
+  const step = Math.min(DROP_STEPS, Math.floor(((t - BLINK_SECONDS) / DROP_SECONDS) * DROP_STEPS) + 1);
+  return { visible: true, drop: step / DROP_STEPS, gone: false };
+}
+
+/** How far into the winner's confetti we are, 0 to 1, or null when there is none to show. */
+export function confettiProgress(round: PondRound, serverNow: number): number | null {
+  if (round.state !== 'champion' || round.until === null) return null;
+  const t = serverNow - (round.until - CHAMPION_SECONDS);
+  return t >= 0 && t < CONFETTI_SECONDS ? t / CONFETTI_SECONDS : null;
+}
+
+/**
+ * Where a ball is in pixels at a server moment, or null when there is nothing
+ * to draw (not thrown yet, or landed and done). `popperPx` places a 0 degree
+ * ball, which comes down on the popper wherever it waddled. Used for the ball
+ * itself and, a moment earlier, for each square of its trail.
+ */
+export function ballAt(
+  pop: PondPop,
+  serverNow: number,
+  toPx: (x: number) => number,
+  launchY: number,
+  maxArc: number,
+  popperPx: number | null,
+): { px: number; py: number; landed: boolean } | null {
+  const progress = flightProgress(pop, serverNow);
+  if (progress < 0) return null;
+  const landed = progress >= 1;
+  if (landed && (pop.hitId !== null || serverNow >= pop.landsAt + SPLAT_SECONDS)) return null;
+  const from = toPx(pop.fromX);
+  const px = pop.angle === 0 ? (popperPx ?? from) : Math.round(from + (toPx(pop.landX) - from) * Math.min(1, progress));
+  return { px, py: Math.round(launchY + ballHeight(pop, progress, maxArc)), landed };
 }
 
 /**

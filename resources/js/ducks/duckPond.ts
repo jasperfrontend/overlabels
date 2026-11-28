@@ -1,47 +1,45 @@
 /**
  * The Duck'n Quack pond: a three.js canvas inside the `[[[duck_pond]]]`
- * placeholder, plus a layer of name bubbles above the ducks.
+ * placeholder, plus a layer of name bubbles above the ducks. No background of
+ * its own: just the ducks floating, over whatever is below it in OBS.
  *
  * A consumer, never a referee. It draws the ducks and balls the server sent
  * (duckPondState.ts) at the positions duckMotion.ts gives on the SERVER's clock,
  * so every pond open at once shows the same thing. It sends nothing.
  *
- * Every duck is one instance of a single InstancedMesh, so a full pond is one
- * draw call; the balls are a second one. The 27 species are one atlas texture
- * (duckSprites.ts), sampled with NearestFilter so the pixel art stays crisp; the
- * shader picks each instance's row from its species and fades a sinking duck.
- * Facing is a negative x scale.
+ * Three instanced meshes, one draw call each: the ducks (the 27 species are one
+ * atlas texture, sampled with NearestFilter so the pixel art stays crisp; the
+ * shader picks each instance's row from its species), the balls with their
+ * trails, and the winner's confetti. Facing is a negative x scale.
  *
- * A pop arrives already decided. The ball is drawn on the path it describes: a
- * lob arcs from the popper's spot to the landing spot, a 0 degree pop goes
- * straight up and comes down on the popper wherever it waddled, a 90 degree pop
- * flies flat. A miss lies splatted for a moment; a hit duck stops, sinks and
- * fades from the moment the ball lands.
+ * A pop arrives already decided. The ball is drawn on the path it describes,
+ * with a short trail of fading pixel squares so chat can see where it went: a
+ * lob arcs, a 0 degree pop goes straight up and comes down on the popper
+ * wherever it waddled, a 90 degree pop flies flat. A miss lies splatted for a
+ * moment. A hit duck blinks three times where it was hit, then drops to the
+ * bottom in whole-pixel steps, old-pixel-game style (hitLook).
+ *
+ * The bubbles are HTML in the Pixel Code font (OFL, bundled in
+ * public/fonts/pixel-code), animated with CSS: a quack bounces the name, the
+ * quack dots and the pop squares out, springs QUACK! in letter by letter, holds
+ * it for 3 seconds and plays the same back.
  *
  * Loaded as a lazy chunk: three.js only downloads when a template contains the
  * tag. The look is CSS custom properties on the placeholder, re-read twice a
  * second like the snow:
  *   --duck-scale         pixel size of one sprite pixel (default 3, so 96 x 60)
+ *   --duck-bob           1 bobs the ducks up and down (default), 0 keeps them level
  *   --duck-bubble-bg     name bubble background (default #120c09)
  *   --duck-bubble-color  name bubble text (default #ffffff)
- *   --duck-font          name bubble font (default inherits the page's)
+ *   --duck-font          name bubble font (default Pixel Code)
  *   --duck-highlight     the champion's marker ring (default #f472b6)
+ *   --duck-pip-color     the pop squares under each name (default #facc15)
  */
 
 import * as THREE from 'three';
 import { duckAt } from './duckMotion';
-import type { PondDuck, PondState } from './duckPondState';
-import {
-  ballHeight,
-  EMPTY_POND,
-  flightProgress,
-  isQuacking,
-  roundBanner,
-  SINK_SECONDS,
-  SPLAT_SECONDS,
-  throwFacing,
-  trackToPixels,
-} from './duckPondState';
+import type { PondDuck, PondPop, PondState } from './duckPondState';
+import { ballAt, confettiProgress, EMPTY_POND, hitLook, quackPhase, roundBanner, throwFacing, trackToPixels } from './duckPondState';
 import { drawDuckAtlas, SPECIES, SPRITE_HEIGHT, SPRITE_WIDTH } from './duckSprites';
 
 export interface DuckPondInstance {
@@ -53,23 +51,26 @@ const LOOK_INTERVAL_MS = 500;
 const DEFAULT_SCALE = 3;
 /** The bob: one step up and back every 1.6 s, like the sprite sheet. */
 const BOB_PERIOD = 1.6;
-/** Never draw more pips than this, whatever a magazine holds. */
+/** Never draw more pop squares than this, whatever a magazine holds. */
 const MAX_PIPS = 6;
 /** The ball sprite, in sprite pixels. */
 const BALL_SIZE = 7;
-const MAX_BALLS = 256;
+const MAX_BALLS = 128;
+/** The trail behind a ball: this many squares, this far apart in time. */
+const TRAIL_LENGTH = 6;
+const TRAIL_SPACING = 0.035;
+const CONFETTI_PIECES = 160;
+const CONFETTI_COLORS = ['#facc15', '#f472b6', '#22d3ee', '#ffffff', '#4ade80', '#fb923c'];
+const QUACK = 'QUACK!';
 
 const DUCK_VERTEX = /* glsl */ `
   attribute float aSpecies;
-  attribute float aAlpha;
   uniform float uRows;
   varying vec2 vUv;
-  varying float vAlpha;
   void main() {
     // Atlas row 0 is the TOP of the canvas; with flipY the texture's v runs
     // bottom-up, so species s spans v from (rows-1-s)/rows to (rows-s)/rows.
     vUv = vec2(uv.x, (uv.y + (uRows - 1.0 - aSpecies)) / uRows);
-    vAlpha = aAlpha;
     gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
   }
 `;
@@ -77,13 +78,89 @@ const DUCK_VERTEX = /* glsl */ `
 const DUCK_FRAGMENT = /* glsl */ `
   uniform sampler2D uAtlas;
   varying vec2 vUv;
-  varying float vAlpha;
   void main() {
     vec4 c = texture2D(uAtlas, vUv);
-    if (c.a < 0.5 || vAlpha <= 0.0) discard;
-    gl_FragColor = vec4(c.rgb, vAlpha);
+    if (c.a < 0.5) discard;
+    gl_FragColor = vec4(c.rgb, 1.0);
   }
 `;
+
+// Each trail square is two instances, a dark one a pixel bigger behind a light
+// one, so the trail reads over any background the way the outlined ball does.
+const TRAIL_VERTEX = /* glsl */ `
+  attribute float aAlpha;
+  varying float vAlpha;
+  varying vec3 vColor;
+  void main() {
+    vAlpha = aAlpha;
+    vColor = vec3(1.0);
+    #ifdef USE_INSTANCING_COLOR
+      vColor = instanceColor;
+    #endif
+    gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+  }
+`;
+
+const TRAIL_FRAGMENT = /* glsl */ `
+  varying float vAlpha;
+  varying vec3 vColor;
+  void main() {
+    if (vAlpha <= 0.0) discard;
+    gl_FragColor = vec4(vColor, vAlpha);
+  }
+`;
+const TRAIL_OUTLINE = new THREE.Color('#120c09');
+const TRAIL_FILL = new THREE.Color('#ffffff');
+
+/**
+ * The bubble's CSS, the font and the quack animation, added to the page once.
+ * Every class is `ol-duck-*`, so nothing collides with a template's own CSS.
+ */
+const STYLE = `
+@font-face { font-family: 'Pixel Code'; src: url('/fonts/pixel-code/PixelCode.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'Pixel Code'; src: url('/fonts/pixel-code/PixelCode-Bold.woff2') format('woff2'); font-weight: 700; font-display: block; }
+.ol-duck-name { position: absolute; left: 0; top: 0; will-change: transform; pointer-events: none; }
+.ol-duck-bubble { display: grid; place-items: center; padding: 3px 8px; background: var(--ol-duck-bg); color: var(--ol-duck-fg); font-family: var(--ol-duck-font); font-size: 13px; line-height: 1.25; white-space: nowrap; transform-origin: 50% 100%; }
+.ol-duck-normal, .ol-duck-quack { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.ol-duck-label { display: block; }
+.ol-duck-quack { flex-direction: row; gap: 0; font-weight: 700; font-size: 15px; letter-spacing: 1px; visibility: hidden; }
+.ol-duck-letter { display: inline-block; }
+.ol-duck-row { display: flex; flex-direction: row; gap: 2px; height: 4px; align-items: center; }
+.ol-duck-row:empty { display: none; }
+.ol-duck-pip, .ol-duck-qdot { display: block; flex: none; }
+.ol-duck-pip { width: 4px; height: 4px; background: var(--ol-duck-pip); }
+.ol-duck-qdot { width: 3px; height: 3px; background: currentColor; opacity: 0.7; }
+.ol-duck-name.is-champion .ol-duck-bubble { outline: 2px solid var(--ol-duck-hl); outline-offset: 2px; }
+.ol-duck-name.q-in .ol-duck-bubble, .ol-duck-name.q-hold .ol-duck-bubble { background: var(--ol-duck-fg); color: var(--ol-duck-bg); box-shadow: 0 0 0 2px var(--ol-duck-bg); }
+.ol-duck-name.q-in .ol-duck-bubble { animation: ol-duck-squash 0.45s ease-out both; }
+.ol-duck-name.q-in .ol-duck-normal > * { animation: ol-duck-away 0.3s cubic-bezier(0.5, -0.6, 0.7, 0.4) both; }
+.ol-duck-name.q-in .ol-duck-normal > :nth-child(2) { animation-delay: 0.04s; }
+.ol-duck-name.q-in .ol-duck-normal > :nth-child(3) { animation-delay: 0.08s; }
+.ol-duck-name.q-in .ol-duck-quack, .ol-duck-name.q-hold .ol-duck-quack, .ol-duck-name.q-out .ol-duck-quack { visibility: visible; }
+.ol-duck-name.q-in .ol-duck-letter { animation: ol-duck-letter-in 0.38s cubic-bezier(0.3, 1.8, 0.5, 1) both; animation-delay: calc(0.12s + var(--i) * 0.04s); }
+.ol-duck-name.q-hold .ol-duck-normal { visibility: hidden; }
+.ol-duck-name.q-hold .ol-duck-bubble { animation: ol-duck-shake 0.5s steps(2) infinite; }
+.ol-duck-name.q-hold .ol-duck-letter { animation: ol-duck-wave 0.6s ease-in-out infinite; animation-delay: calc(var(--i) * 0.07s); }
+.ol-duck-name.q-out .ol-duck-bubble { animation: ol-duck-squash 0.45s ease-out both; }
+.ol-duck-name.q-out .ol-duck-letter { animation: ol-duck-letter-out 0.28s ease-in both; animation-delay: calc(var(--i) * 0.03s); }
+.ol-duck-name.q-out .ol-duck-normal > * { animation: ol-duck-back 0.35s cubic-bezier(0.3, 1.8, 0.5, 1) both; animation-delay: 0.12s; }
+.ol-duck-round { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); padding: 4px 14px; font-family: var(--ol-duck-font); font-weight: 700; font-size: 18px; white-space: nowrap; background: var(--ol-duck-bg); color: var(--ol-duck-fg); }
+@keyframes ol-duck-squash { 0% { transform: scale(1); } 30% { transform: scale(1.35, 0.7); } 60% { transform: scale(0.85, 1.2); } 100% { transform: scale(1); } }
+@keyframes ol-duck-shake { 0% { transform: rotate(-3deg); } 100% { transform: rotate(3deg); } }
+@keyframes ol-duck-away { to { transform: translateY(-12px) scale(0) rotate(-25deg); opacity: 0; } }
+@keyframes ol-duck-back { from { transform: translateY(-12px) scale(0) rotate(25deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ol-duck-letter-in { 0% { transform: translateY(-16px) scale(0) rotate(-30deg); opacity: 0; } 60% { transform: translateY(2px) scale(1.4); opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes ol-duck-wave { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px) scale(1.15); } }
+@keyframes ol-duck-letter-out { to { transform: translateY(-16px) scale(0) rotate(30deg); opacity: 0; } }
+`;
+
+function ensureStyle(): void {
+  if (document.getElementById('ol-duck-pond-style')) return;
+  const style = document.createElement('style');
+  style.id = 'ol-duck-pond-style';
+  style.textContent = STYLE;
+  document.head.appendChild(style);
+}
 
 /** A snowball: a white pixel disc with a dark outline, the default season's ball. */
 function drawBall(): HTMLCanvasElement {
@@ -105,12 +182,23 @@ function drawBall(): HTMLCanvasElement {
   return canvas;
 }
 
+/** A repeatable 0..1 from a piece number and a seed, so every pond throws the same confetti. */
+function hash01(i: number, seed: number): number {
+  let h = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(seed + 0x27d4eb2f, 0xc2b2ae35);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x2c1b3c6d);
+  h ^= h >>> 12;
+  return (h >>> 0) / 4294967296;
+}
+
 interface Look {
   scale: number;
+  bob: boolean;
   bubbleBg: string;
   bubbleColor: string;
   font: string;
   highlight: string;
+  pip: string;
 }
 
 function readLook(el: HTMLElement): Look {
@@ -118,10 +206,12 @@ function readLook(el: HTMLElement): Look {
   const scale = Number.parseFloat(style.getPropertyValue('--duck-scale'));
   return {
     scale: Number.isFinite(scale) && scale > 0 ? Math.min(scale, 12) : DEFAULT_SCALE,
+    bob: style.getPropertyValue('--duck-bob').trim() !== '0',
     bubbleBg: style.getPropertyValue('--duck-bubble-bg').trim() || '#120c09',
     bubbleColor: style.getPropertyValue('--duck-bubble-color').trim() || '#ffffff',
-    font: style.getPropertyValue('--duck-font').trim() || 'inherit',
+    font: style.getPropertyValue('--duck-font').trim() || "'Pixel Code', monospace",
     highlight: style.getPropertyValue('--duck-highlight').trim() || '#f472b6',
+    pip: style.getPropertyValue('--duck-pip-color').trim() || '#facc15',
   };
 }
 
@@ -129,12 +219,19 @@ interface Bubble {
   el: HTMLElement;
   name: HTMLElement;
   pips: HTMLElement;
-  quacks: HTMLElement;
-  quacking: boolean;
+  qdots: HTMLElement;
+  phase: 'none' | 'in' | 'hold' | 'out';
   champion: boolean;
+  pipCount: number;
+  qdotCount: number;
+}
+
+function squares(row: HTMLElement, count: number, className: string): void {
+  row.replaceChildren(...Array.from({ length: count }, () => Object.assign(document.createElement('span'), { className })));
 }
 
 export function mountDuckPond(el: HTMLElement): DuckPondInstance {
+  ensureStyle();
   if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
 
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false, premultipliedAlpha: true });
@@ -176,7 +273,6 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
   let capacity = 0;
   let ducksMesh: THREE.InstancedMesh | null = null;
   let speciesAttr: THREE.InstancedBufferAttribute | null = null;
-  let alphaAttr: THREE.InstancedBufferAttribute | null = null;
 
   function ensureCapacity(count: number): void {
     if (ducksMesh && count <= capacity) return;
@@ -186,16 +282,14 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
       ducksMesh.dispose();
     }
     speciesAttr = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1);
-    alphaAttr = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1);
     duckGeometry.setAttribute('aSpecies', speciesAttr);
-    duckGeometry.setAttribute('aAlpha', alphaAttr);
     ducksMesh = new THREE.InstancedMesh(duckGeometry, duckMaterial, capacity);
     ducksMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     ducksMesh.frustumCulled = false;
     scene.add(ducksMesh);
   }
 
-  // ── Balls ──
+  // ── Balls and their trails ──
   const ballTexture = new THREE.CanvasTexture(drawBall());
   ballTexture.magFilter = THREE.NearestFilter;
   ballTexture.minFilter = THREE.NearestFilter;
@@ -206,35 +300,55 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
   const ballsMesh = new THREE.InstancedMesh(ballGeometry, ballMaterial, MAX_BALLS);
   ballsMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   ballsMesh.frustumCulled = false;
-  ballsMesh.renderOrder = 1;
+  ballsMesh.renderOrder = 2;
   scene.add(ballsMesh);
+
+  const trailCapacity = MAX_BALLS * TRAIL_LENGTH * 2;
+  const trailGeometry = new THREE.PlaneGeometry(1, 1);
+  const trailAlpha = new THREE.InstancedBufferAttribute(new Float32Array(trailCapacity), 1);
+  trailGeometry.setAttribute('aAlpha', trailAlpha);
+  const trailMaterial = new THREE.ShaderMaterial({
+    vertexShader: TRAIL_VERTEX,
+    fragmentShader: TRAIL_FRAGMENT,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const trailMesh = new THREE.InstancedMesh(trailGeometry, trailMaterial, trailCapacity);
+  // Even instances are the dark outline, odd ones the light square on top.
+  for (let i = 0; i < trailCapacity; i++) trailMesh.setColorAt(i, i % 2 === 0 ? TRAIL_OUTLINE : TRAIL_FILL);
+  trailMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  trailMesh.frustumCulled = false;
+  trailMesh.renderOrder = 1;
+  scene.add(trailMesh);
+
+  // ── Confetti ──
+  const confettiGeometry = new THREE.PlaneGeometry(2, 3);
+  const confettiMaterial = new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+  const confettiMesh = new THREE.InstancedMesh(confettiGeometry, confettiMaterial, CONFETTI_PIECES);
+  confettiMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  confettiMesh.frustumCulled = false;
+  confettiMesh.renderOrder = 3;
+  const swatch = new THREE.Color();
+  for (let i = 0; i < CONFETTI_PIECES; i++) {
+    confettiMesh.setColorAt(i, swatch.set(CONFETTI_COLORS[i % CONFETTI_COLORS.length]));
+  }
+  confettiMesh.count = 0;
+  scene.add(confettiMesh);
 
   // ── Bubbles ──
   let state: PondState = EMPTY_POND;
   const bubbles = new Map<number, Bubble>();
   let look = readLook(el);
 
-  /** A bubble's colours: dark with light text, flipped to light with dark text while it quacks. */
-  function styleBubble(b: Bubble): void {
-    Object.assign(b.el.style, {
-      position: 'absolute',
-      left: '0',
-      top: '0',
-      padding: '2px 8px',
-      borderRadius: '6px',
-      whiteSpace: 'nowrap',
-      fontSize: '14px',
-      lineHeight: '1.3',
-      textAlign: 'center',
-      background: b.quacking ? look.bubbleColor : look.bubbleBg,
-      color: b.quacking ? look.bubbleBg : look.bubbleColor,
-      fontFamily: look.font,
-      // The champion's target marker: cosmetic only, it changes nothing.
-      outline: b.champion ? `2px solid ${look.highlight}` : 'none',
-      outlineOffset: '2px',
-      willChange: 'transform',
-    });
+  function applyLookVars(): void {
+    names.style.setProperty('--ol-duck-bg', look.bubbleBg);
+    names.style.setProperty('--ol-duck-fg', look.bubbleColor);
+    names.style.setProperty('--ol-duck-font', look.font);
+    names.style.setProperty('--ol-duck-hl', look.highlight);
+    names.style.setProperty('--ol-duck-pip', look.pip);
   }
+  applyLookVars();
 
   function syncBubbles(ducks: PondDuck[]): void {
     const live = new Set(ducks.map((d) => d.id));
@@ -249,57 +363,52 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
       if (!b) {
         const root = document.createElement('div');
         root.className = 'ol-duck-name';
-        const quacks = document.createElement('span');
-        quacks.className = 'ol-duck-quacks';
-        Object.assign(quacks.style, { display: 'block', fontSize: '9px', letterSpacing: '3px', lineHeight: '1', opacity: '0.75' });
+        const bubble = document.createElement('div');
+        bubble.className = 'ol-duck-bubble';
+        const normal = document.createElement('div');
+        normal.className = 'ol-duck-normal';
+        const qdots = document.createElement('span');
+        qdots.className = 'ol-duck-row ol-duck-qdots';
         const name = document.createElement('span');
+        name.className = 'ol-duck-label';
         const pips = document.createElement('span');
-        pips.className = 'ol-duck-pips';
-        Object.assign(pips.style, { display: 'block', fontSize: '10px', letterSpacing: '2px', lineHeight: '1' });
-        root.append(quacks, name, pips);
+        pips.className = 'ol-duck-row ol-duck-pips';
+        normal.append(qdots, name, pips);
+        const quack = document.createElement('div');
+        quack.className = 'ol-duck-quack';
+        [...QUACK].forEach((ch, i) => {
+          const letter = Object.assign(document.createElement('span'), { className: 'ol-duck-letter', textContent: ch });
+          letter.style.setProperty('--i', String(i));
+          quack.appendChild(letter);
+        });
+        bubble.append(normal, quack);
+        root.appendChild(bubble);
         names.appendChild(root);
-        b = { el: root, name, pips, quacks, quacking: false, champion: false };
-        styleBubble(b);
+        b = { el: root, name, pips, qdots, phase: 'none', champion: false, pipCount: -1, qdotCount: -1 };
         bubbles.set(d.id, b);
       }
-      const pips = '●'.repeat(Math.max(0, Math.min(MAX_PIPS, d.pops)));
-      if (b.pips.textContent !== pips) b.pips.textContent = pips;
-      const quacks = '•'.repeat(Math.max(0, d.quacksLeft));
-      if (b.quacks.textContent !== quacks) b.quacks.textContent = quacks;
+      if (b.name.textContent !== d.name) b.name.textContent = d.name;
+      const pipCount = Math.max(0, Math.min(MAX_PIPS, d.pops));
+      if (pipCount !== b.pipCount) {
+        squares(b.pips, pipCount, 'ol-duck-pip');
+        b.pipCount = pipCount;
+      }
+      const qdotCount = Math.max(0, d.quacksLeft);
+      if (qdotCount !== b.qdotCount) {
+        squares(b.qdots, qdotCount, 'ol-duck-qdot');
+        b.qdotCount = qdotCount;
+      }
     }
   }
 
   function applyLook(): void {
-    const next = readLook(el);
-    const restyle =
-      next.bubbleBg !== look.bubbleBg || next.bubbleColor !== look.bubbleColor || next.font !== look.font || next.highlight !== look.highlight;
-    look = next;
-    if (restyle) {
-      for (const b of bubbles.values()) styleBubble(b);
-      styleBanner();
-    }
+    look = readLook(el);
+    applyLookVars();
   }
 
   // The round line above the pond: countdown, round number, the winner.
   const banner = document.createElement('div');
   banner.className = 'ol-duck-round';
-  function styleBanner(): void {
-    Object.assign(banner.style, {
-      position: 'absolute',
-      top: '8px',
-      left: '50%',
-      transform: 'translateX(-50%)',
-      padding: '4px 14px',
-      borderRadius: '8px',
-      fontSize: '18px',
-      fontWeight: '700',
-      whiteSpace: 'nowrap',
-      background: look.bubbleBg,
-      color: look.bubbleColor,
-      fontFamily: look.font,
-    });
-  }
-  styleBanner();
   names.appendChild(banner);
 
   function resize(): void {
@@ -318,6 +427,7 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
   const position = new THREE.Vector3();
   const scale = new THREE.Vector3();
   const rotation = new THREE.Quaternion();
+  const zAxis = new THREE.Vector3(0, 0, 1);
   const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
 
   /** A duck's on-screen centre at a server moment; a hit duck stops where the ball found it. */
@@ -331,6 +441,143 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
   let destroyed = false;
   let lastLook = 0;
 
+  function drawDucks(serverNow: number): void {
+    const ducks = state.ducks;
+    ensureCapacity(ducks.length);
+    const s = look.scale;
+    const duckWidth = SPRITE_WIDTH * s;
+    const duckHeight = SPRITE_HEIGHT * s;
+    const restY = Math.round(duckHeight / 2);
+    // A duck faces the way it just popped, for a moment, then back to waddling.
+    const throwing = throwFacing(state.pops, serverNow);
+
+    for (let i = 0; i < ducks.length; i++) {
+      const d = ducks[i];
+      const bubble = bubbles.get(d.id);
+      const hit = hitLook(d.hitAt, serverNow);
+      const { px, facing } = duckPixelX(d, serverNow);
+      const offScreen = px < -duckWidth || px > width + duckWidth; // swum off the edge
+
+      if (offScreen || hit?.gone || hit?.visible === false) {
+        ducksMesh!.setMatrixAt(i, hidden);
+        if (bubble) bubble.el.style.visibility = 'hidden';
+        continue;
+      }
+
+      // A two-step bob, offset per duck so the pond does not bob in unison.
+      const bob = look.bob && !hit && Math.sin(((serverNow + d.id * 0.37) / BOB_PERIOD) * Math.PI * 2) > 0 ? s : 0;
+      // A hit duck drops below the bottom edge in whole sprite-pixel steps.
+      const drop = hit ? Math.round((hit.drop * (restY + duckHeight)) / s) * s : 0;
+      const centreY = Math.round(restY + bob - drop);
+
+      position.set(px, centreY, 0);
+      scale.set((throwing.get(d.id) ?? facing) * s, s, 1);
+      rotation.identity();
+      matrix.compose(position, rotation, scale);
+      ducksMesh!.setMatrixAt(i, matrix);
+      speciesAttr!.setX(i, d.species);
+
+      if (bubble) {
+        bubble.el.style.visibility = hit ? 'hidden' : 'visible';
+        const phase = quackPhase(d, serverNow);
+        const champion = state.round.championId === d.id;
+        if (phase !== bubble.phase || champion !== bubble.champion) {
+          bubble.el.classList.remove('q-in', 'q-hold', 'q-out');
+          if (phase !== 'none') bubble.el.classList.add(`q-${phase}`);
+          bubble.el.classList.toggle('is-champion', champion);
+          bubble.phase = phase;
+          bubble.champion = champion;
+        }
+        const top = height - (centreY + duckHeight / 2) - bubble.el.offsetHeight - 6;
+        bubble.el.style.transform = `translate(${px - bubble.el.offsetWidth / 2}px, ${top}px)`;
+      }
+    }
+    ducksMesh!.count = ducks.length;
+    ducksMesh!.instanceMatrix.needsUpdate = true;
+    speciesAttr!.needsUpdate = true;
+  }
+
+  function drawBalls(serverNow: number): void {
+    const s = look.scale;
+    const duckHeight = SPRITE_HEIGHT * s;
+    // Launched from the top of the duck, landing back at that height.
+    const launchY = Math.round(duckHeight / 2) + duckHeight * 0.35;
+    const maxArc = Math.max(24, height - launchY - BALL_SIZE * s);
+    const toPx = (x: number) => trackToPixels(x, width, s);
+    const popperPx = (pop: PondPop, at: number): number | null => {
+      if (pop.angle !== 0) return null;
+      const popper = state.ducks.find((d) => d.id === pop.byId);
+      return popper ? duckPixelX(popper, at).px : null;
+    };
+
+    let balls = 0;
+    let trail = 0;
+    for (const pop of state.pops) {
+      if (balls >= MAX_BALLS) break;
+      const ball = ballAt(pop, serverNow, toPx, launchY, maxArc, popperPx(pop, serverNow));
+      if (!ball) continue;
+
+      // A miss lies squashed where it landed.
+      position.set(ball.px, ball.py, 0);
+      scale.set(ball.landed ? s * 1.6 : s, ball.landed ? s * 0.45 : s, 1);
+      rotation.identity();
+      matrix.compose(position, rotation, scale);
+      ballsMesh.setMatrixAt(balls++, matrix);
+
+      // The trail: where the ball was a moment ago, fading and shrinking.
+      if (ball.landed) continue;
+      for (let k = 1; k <= TRAIL_LENGTH; k++) {
+        const at = serverNow - k * TRAIL_SPACING;
+        if (at < pop.poppedAt) break;
+        const ghost = ballAt(pop, at, toPx, launchY, maxArc, popperPx(pop, at));
+        if (!ghost) break;
+        const size = Math.max(1, Math.round(4 - k * 0.5)) * s;
+        const alpha = 0.75 * (1 - k / (TRAIL_LENGTH + 1));
+        position.set(ghost.px, ghost.py, 0);
+        // The outline: one sprite pixel bigger all round.
+        scale.set(size + 2 * s, size + 2 * s, 1);
+        matrix.compose(position, rotation, scale);
+        trailMesh.setMatrixAt(trail, matrix);
+        trailAlpha.setX(trail++, alpha);
+        scale.set(size, size, 1);
+        matrix.compose(position, rotation, scale);
+        trailMesh.setMatrixAt(trail, matrix);
+        trailAlpha.setX(trail++, alpha);
+      }
+    }
+    ballsMesh.count = balls;
+    ballsMesh.instanceMatrix.needsUpdate = true;
+    trailMesh.count = trail;
+    trailMesh.instanceMatrix.needsUpdate = true;
+    trailAlpha.needsUpdate = true;
+  }
+
+  function drawConfetti(serverNow: number): void {
+    const progress = confettiProgress(state.round, serverNow);
+    if (progress === null) {
+      confettiMesh.count = 0;
+      return;
+    }
+    const s = look.scale;
+    const t = progress * 2; // seconds since the win
+    const seed = state.round.number;
+    for (let i = 0; i < CONFETTI_PIECES; i++) {
+      const x0 = hash01(i, seed) * width;
+      const y0 = height + hash01(i + 1000, seed) * height * 0.6;
+      const fall = (220 + hash01(i + 2000, seed) * 260) * t;
+      const sway = Math.sin(t * (3 + hash01(i + 3000, seed) * 4) + i) * 18 * hash01(i + 4000, seed);
+      const spin = t * (4 + hash01(i + 5000, seed) * 8) + i;
+      position.set(Math.round(x0 + sway), Math.round(y0 - fall), 0);
+      rotation.setFromAxisAngle(zAxis, spin);
+      // Flutter: the piece turns edge-on and back as it falls.
+      scale.set(s * Math.max(0.2, Math.abs(Math.cos(spin * 1.3))), s, 1);
+      matrix.compose(position, rotation, scale);
+      confettiMesh.setMatrixAt(i, matrix);
+    }
+    confettiMesh.count = CONFETTI_PIECES;
+    confettiMesh.instanceMatrix.needsUpdate = true;
+  }
+
   function frame(nowMs: number): void {
     if (destroyed) return;
     if (nowMs - lastLook >= LOOK_INTERVAL_MS) {
@@ -339,102 +586,13 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
     }
 
     const serverNow = Date.now() / 1000 + state.clockOffset;
-    const ducks = state.ducks;
-    ensureCapacity(ducks.length);
-    const s = look.scale;
-    const duckHeight = SPRITE_HEIGHT * s;
-    const restY = Math.round(duckHeight / 2);
+    drawDucks(serverNow);
+    drawBalls(serverNow);
+    drawConfetti(serverNow);
 
-    // A duck faces the way it just popped, for a moment, then back to waddling.
-    const throwing = throwFacing(state.pops, serverNow);
-
-    for (let i = 0; i < ducks.length; i++) {
-      const d = ducks[i];
-      const bubble = bubbles.get(d.id);
-      const sinking = d.hitAt !== null && serverNow >= d.hitAt;
-      const sunk = sinking && serverNow >= d.hitAt! + SINK_SECONDS;
-      if (sunk) {
-        ducksMesh!.setMatrixAt(i, hidden);
-        alphaAttr!.setX(i, 0);
-        if (bubble) bubble.el.style.visibility = 'hidden';
-        continue;
-      }
-
-      const { px, facing } = duckPixelX(d, serverNow);
-      // Swum off the edge: nothing left to draw.
-      const duckWidth = SPRITE_WIDTH * s;
-      if (px < -duckWidth || px > width + duckWidth) {
-        ducksMesh!.setMatrixAt(i, hidden);
-        alphaAttr!.setX(i, 0);
-        if (bubble) bubble.el.style.visibility = 'hidden';
-        continue;
-      }
-      const sink = sinking ? (serverNow - d.hitAt!) / SINK_SECONDS : 0;
-      // A two-step bob, offset per duck so the pond does not bob in unison.
-      const bob = !sinking && Math.sin(((serverNow + d.id * 0.37) / BOB_PERIOD) * Math.PI * 2) > 0 ? s : 0;
-      const centreY = Math.round(restY + bob - sink * duckHeight);
-
-      position.set(px, centreY, 0);
-      scale.set((throwing.get(d.id) ?? facing) * s, s, 1);
-      matrix.compose(position, rotation, scale);
-      ducksMesh!.setMatrixAt(i, matrix);
-      speciesAttr!.setX(i, d.species);
-      alphaAttr!.setX(i, 1 - sink);
-
-      if (bubble) {
-        bubble.el.style.visibility = sinking ? 'hidden' : 'visible';
-        const quacking = isQuacking(d, serverNow);
-        const champion = state.round.championId === d.id;
-        if (quacking !== bubble.quacking || champion !== bubble.champion) {
-          bubble.quacking = quacking;
-          bubble.champion = champion;
-          styleBubble(bubble);
-        }
-        const label = quacking ? 'QUACK!' : d.name;
-        if (bubble.name.textContent !== label) bubble.name.textContent = label;
-        const top = height - (centreY + duckHeight / 2) - bubble.el.offsetHeight - 4;
-        bubble.el.style.transform = `translate(${px - bubble.el.offsetWidth / 2}px, ${top}px)`;
-      }
-    }
-
-    const line = roundBanner(state.round, ducks, serverNow);
+    const line = roundBanner(state.round, state.ducks, serverNow);
     banner.style.visibility = line === null ? 'hidden' : 'visible';
     if (line !== null && banner.textContent !== line) banner.textContent = line;
-    ducksMesh!.count = ducks.length;
-    ducksMesh!.instanceMatrix.needsUpdate = true;
-    speciesAttr!.needsUpdate = true;
-    alphaAttr!.needsUpdate = true;
-
-    // Balls: launched from the top of the duck, landing back at that height.
-    const launchY = restY + duckHeight * 0.35;
-    const maxArc = Math.max(24, height - launchY - BALL_SIZE * s);
-    let balls = 0;
-    for (const pop of state.pops) {
-      if (balls >= MAX_BALLS) break;
-      const progress = flightProgress(pop, serverNow);
-      if (progress < 0) continue;
-      const landed = progress >= 1;
-      if (landed && (pop.hitId !== null || serverNow >= pop.landsAt + SPLAT_SECONDS)) continue;
-
-      let px: number;
-      if (pop.angle === 0) {
-        // Straight up, and down onto the popper wherever it waddled meanwhile.
-        const popper = ducks.find((d) => d.id === pop.byId);
-        px = popper ? duckPixelX(popper, serverNow).px : trackToPixels(pop.fromX, width, s);
-      } else {
-        px = Math.round(
-          trackToPixels(pop.fromX, width, s) + (trackToPixels(pop.landX, width, s) - trackToPixels(pop.fromX, width, s)) * Math.min(1, progress),
-        );
-      }
-      const py = Math.round(launchY + ballHeight(pop, progress, maxArc));
-      position.set(px, py, 0);
-      // A miss lies squashed where it landed.
-      scale.set(landed ? s * 1.6 : s, landed ? s * 0.45 : s, 1);
-      matrix.compose(position, rotation, scale);
-      ballsMesh.setMatrixAt(balls++, matrix);
-    }
-    ballsMesh.count = balls;
-    ballsMesh.instanceMatrix.needsUpdate = true;
 
     renderer.render(scene, camera);
     raf = requestAnimationFrame(frame);
@@ -452,10 +610,16 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
       observer.disconnect();
       ducksMesh?.dispose();
       ballsMesh.dispose();
+      trailMesh.dispose();
+      confettiMesh.dispose();
       duckGeometry.dispose();
       ballGeometry.dispose();
+      trailGeometry.dispose();
+      confettiGeometry.dispose();
       duckMaterial.dispose();
       ballMaterial.dispose();
+      trailMaterial.dispose();
+      confettiMaterial.dispose();
       atlas.dispose();
       ballTexture.dispose();
       renderer.dispose();
