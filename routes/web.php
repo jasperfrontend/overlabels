@@ -415,7 +415,14 @@ Route::get('/auth/redirect/twitch', function (Request $request) {
     // channel.chat.notification (see TwitchScopeService::BOT_ACCOUNT_SCOPES).
     // Harmless on any other account - the extras are simply granted and
     // ignored - and always re-consented, since the point is a new grant.
-    $scopes = TwitchScopeService::REQUIRED_SCOPES;
+    // The required set plus the extras of the streamer's installed products
+    // (TwitchScopeService::PRODUCT_SCOPES), from their installs when logged
+    // in, from the install cookie when not: a login grants exactly what it
+    // asks for, so leaving them out here would drop them on every re-login.
+    $scopes = app(TwitchScopeService::class)->scopesFor(
+        Auth::user(),
+        TwitchScopeService::productsFromCookie($request->cookie(TwitchScopeService::PRODUCT_SCOPE_COOKIE)),
+    );
     if ($request->query('scopes') === 'bot') {
         $scopes = array_values(array_unique(array_merge($scopes, TwitchScopeService::BOT_ACCOUNT_SCOPES)));
         $driver->with(['force_verify' => 'true']);

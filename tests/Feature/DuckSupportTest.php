@@ -7,6 +7,7 @@ use App\Services\Ducks\DuckPondGate;
 use App\Services\Ducks\DuckService;
 use App\Services\Ducks\DuckSupport;
 use App\Services\TwitchApiService;
+use App\Services\TwitchScopeService;
 use App\Services\TwitchTokenService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -136,6 +137,24 @@ test('bits and donations never count, and a channel without the product is left 
     ExternalIntegration::where('user_id', $this->user->id)->update(['enabled' => false]);
     $support->note($this->user, 'channel.follow', []);
     expect(supportPops('a'))->toBe(0);
+});
+
+test('a VIP starts with one more, over the magazine for a tier 3 sub, but only once the streamer granted the VIP scope', function () {
+    $this->mock(TwitchApiService::class, function ($m) {
+        $m->shouldReceive('getUserSubscriptionTier')->with('tok', '777000', 'viponly')->andReturnNull();
+        $m->shouldReceive('getUserSubscriptionTier')->with('tok', '777000', 'vipt3')->andReturn('3000');
+        $m->shouldReceive('isVip')->andReturnTrue();
+    });
+
+    // Without the scope the VIP check is never made.
+    expect(app(DuckSupport::class)->startingPops($this->user, 'viponly'))->toBe(1);
+
+    Cache::flush();
+    $this->user->update(['twitch_scopes' => [...TwitchScopeService::REQUIRED_SCOPES, 'channel:read:vips']]);
+    $support = app(DuckSupport::class);
+
+    expect($support->startingPops($this->user->fresh(), 'viponly'))->toBe(2)
+        ->and($support->startingPops($this->user->fresh(), 'vipt3'))->toBe(4);
 });
 
 test('starting pops follow the sub tier, and a failed lookup starts on 1', function () {

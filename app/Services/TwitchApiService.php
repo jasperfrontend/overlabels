@@ -469,6 +469,25 @@ class TwitchApiService
     }
 
     /**
+     * Whether a viewer is a VIP of a channel. Needs `channel:read:vips`, which
+     * only streamers who installed Duck'n Quack grant
+     * (TwitchScopeService::PRODUCT_SCOPES); check the scope before calling.
+     *
+     * @throws Exception
+     */
+    public function isVip(string $accessToken, string $broadcasterId, string $userId): bool
+    {
+        $response = $this->makeApiRequest(
+            $accessToken,
+            'channels/vips',
+            ['broadcaster_id' => $broadcasterId, 'user_id' => $userId],
+            'get one vip'
+        );
+
+        return ! empty($response['data']);
+    }
+
+    /**
      * Decorate each row in a Helix paginated response with the `profile_image_url`
      * of whichever Twitch user the row references. `$idFields` lists the row keys
      * that hold a user id (e.g. `broadcaster_id`, `user_id`, `gifter_id`). For

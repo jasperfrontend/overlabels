@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ExternalIntegration;
 use App\Models\User;
 
 /**
@@ -67,6 +68,26 @@ class TwitchScopeService
     ];
 
     /**
+     * Extra scopes a PRODUCT needs, asked only of streamers who installed it
+     * (Jasper, 2026-11-29: "VIP scoped to installs"). Keyed by the product's
+     * integration service.
+     *
+     * A Twitch login grants exactly the scopes it asks for, so these must be
+     * asked on EVERY later login too, or a normal re-login quietly drops them.
+     * scopesFor() adds them for a logged-in streamer from their installs, and
+     * for a logged-out one from the PRODUCT_SCOPE_COOKIE the install sets. A
+     * login without either (a new device) loses them; the feature fails soft
+     * (Duck'n Quack: no VIP +1) and the re-login banner asks once.
+     */
+    public const array PRODUCT_SCOPES = [
+        // Duck'n Quack: a VIP's duck starts with one extra pop.
+        'ducks' => ['channel:read:vips'],
+    ];
+
+    /** Remembers which installed products need extra scopes, for a login made while logged out. */
+    public const string PRODUCT_SCOPE_COOKIE = 'ol_product_scopes';
+
+    /**
      * Scopes granted by every user authenticated before twitch_scopes existed.
      * Used as the fallback when users.twitch_scopes is null so we don't
      * falsely flag every legacy user's currently-working scopes as missing.
@@ -124,13 +145,61 @@ class TwitchScopeService
     }
 
     /**
-     * Scopes the platform requires that the user has not granted.
+     * Scopes the platform requires that the user has not granted: the
+     * required set plus their installed products' extras.
      *
      * @return array<int, string>
      */
     public function getMissingScopes(User $user): array
     {
-        return array_values(array_diff(self::REQUIRED_SCOPES, $this->getUserScopes($user)));
+        return array_values(array_diff($this->scopesFor($user), $this->getUserScopes($user)));
+    }
+
+    /**
+     * Everything a login should ask for: REQUIRED_SCOPES, plus the extras of
+     * each product the user has installed, plus those of any product named
+     * in the cookie (a login made while logged out).
+     *
+     * @param  list<string>  $cookieProducts
+     * @return list<string>
+     */
+    public function scopesFor(?User $user, array $cookieProducts = []): array
+    {
+        $products = $cookieProducts;
+        if ($user) {
+            $products = [...$products, ...$this->installedProductsNeedingScopes($user)];
+        }
+
+        $scopes = self::REQUIRED_SCOPES;
+        foreach (array_unique($products) as $product) {
+            $scopes = [...$scopes, ...(self::PRODUCT_SCOPES[$product] ?? [])];
+        }
+
+        return array_values(array_unique($scopes));
+    }
+
+    /**
+     * The cookie's product list, keeping only products that actually have
+     * extra scopes (the cookie is user-controlled).
+     *
+     * @return list<string>
+     */
+    public static function productsFromCookie(?string $value): array
+    {
+        return array_values(array_filter(
+            explode(',', (string) $value),
+            fn ($p) => array_key_exists($p, self::PRODUCT_SCOPES),
+        ));
+    }
+
+    /** @return list<string> */
+    private function installedProductsNeedingScopes(User $user): array
+    {
+        return ExternalIntegration::where('user_id', $user->id)
+            ->where('enabled', true)
+            ->whereIn('service', array_keys(self::PRODUCT_SCOPES))
+            ->pluck('service')
+            ->all();
     }
 
     public function hasScope(User $user, string $scope): bool

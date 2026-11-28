@@ -5,6 +5,7 @@ namespace App\Services\Ducks;
 use App\Models\ExternalIntegration;
 use App\Models\User;
 use App\Services\TwitchApiService;
+use App\Services\TwitchScopeService;
 use App\Services\TwitchTokenService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -14,10 +15,10 @@ use Throwable;
  * How chat support feeds a Duck'n Quack pond (milestone M7). Decides HOW MANY
  * pops and for WHOM; DuckService, the only writer, hands them out.
  *
- *  - Starting pops: 1 for everyone, tier 2 subs 2, tier 3 subs 3. Read from
- *    Helix with the scope every account already grants, cached a while.
- *    VIP +1 is NOT here yet: it needs `channel:read:vips`, a permission every
- *    streamer would re-authorize for, left for Jasper to switch on.
+ *  - Starting pops: 1 for everyone, tier 2 subs 2, tier 3 subs 3, VIPs +1 on
+ *    top (may overflow). Read from Helix, cached a while. VIP needs
+ *    `channel:read:vips`, asked only of streamers who install Duck'n Quack
+ *    (TwitchScopeService::PRODUCT_SCOPES); without it, no VIP bonus.
  *  - Follows refill every duck in play (1 per follow), a gift to the pond.
  *  - Subs and resubs refill the subscriber's own duck by tier (1, 2, 3), and
  *    spawn one if they have none. Tier 3 also gets the extra stack above the
@@ -47,6 +48,7 @@ class DuckSupport
         private readonly DuckService $ducks,
         private readonly TwitchApiService $twitch,
         private readonly TwitchTokenService $tokens,
+        private readonly TwitchScopeService $scopes,
     ) {}
 
     /** Pops for a sub tier ('1000', '2000', '3000'), and the magazine they may fill to. */
@@ -60,8 +62,11 @@ class DuckSupport
     }
 
     /**
-     * Starting pops for a chatter joining: 1, or 2 / 3 for a tier 2 / 3 sub.
-     * Helix fails soft: a lookup that cannot be made starts the duck on 1.
+     * Starting pops for a chatter joining: 1, or 2 / 3 for a tier 2 / 3 sub,
+     * and a VIP gets +1 on top, which may overflow the magazine (a VIP tier 3
+     * sub starts on 4). VIP is only asked when the streamer granted
+     * `channel:read:vips` (asked of Duck'n Quack installs only). Helix fails
+     * soft: a lookup that cannot be made counts as no sub and no VIP.
      */
     public function startingPops(User $streamer, ?string $chatterId): int
     {
@@ -69,24 +74,30 @@ class DuckSupport
             return 1;
         }
 
-        $tier = Cache::remember("ducks:tier:{$streamer->id}:{$chatterId}", self::TIER_CACHE_SECONDS, function () use ($streamer, $chatterId) {
+        $standing = Cache::remember("ducks:standing:{$streamer->id}:{$chatterId}", self::TIER_CACHE_SECONDS, function () use ($streamer, $chatterId) {
+            $standing = ['tier' => null, 'vip' => false];
             try {
                 // A bot-internal path: no middleware refreshed the token.
                 $this->tokens->ensureValidToken($streamer);
-
-                return $this->twitch->getUserSubscriptionTier((string) $streamer->access_token, (string) $streamer->twitch_id, $chatterId) ?? 'none';
+                $token = (string) $streamer->access_token;
+                $standing['tier'] = $this->twitch->getUserSubscriptionTier($token, (string) $streamer->twitch_id, $chatterId);
+                if ($this->scopes->hasScope($streamer, 'channel:read:vips')) {
+                    $standing['vip'] = $this->twitch->isVip($token, (string) $streamer->twitch_id, $chatterId);
+                }
             } catch (Throwable $e) {
-                Log::warning('duck starting pops: sub lookup failed', ['user_id' => $streamer->id, 'error' => $e->getMessage()]);
-
-                return 'none';
+                Log::warning('duck starting pops: Helix lookup failed', ['user_id' => $streamer->id, 'error' => $e->getMessage()]);
             }
+
+            return $standing;
         });
 
-        return match ($tier) {
+        $base = match ($standing['tier']) {
             '3000' => 3,
             '2000' => 2,
             default => 1,
         };
+
+        return $base + ($standing['vip'] ? 1 : 0);
     }
 
     /**
