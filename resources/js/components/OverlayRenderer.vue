@@ -68,6 +68,10 @@ import { DEFAULT_PLINKO_COMMAND, isDropCommand, PLINKO_SELECTOR, replacePlinkoTa
 import type { PlinkoInstance } from '@/plinko/plinkoBoard';
 import { replaceSnowTags, SNOW_SELECTOR, sourceUsesSnow } from '@/snow/snowTag';
 import type { SnowInstance } from '@/snow/snowScene';
+import { DUCK_POND_SELECTOR, replaceDuckPondTags, sourceUsesDuckPond } from '@/ducks/duckPondTag';
+import { applyDuckUpdate, EMPTY_POND, pondFromPayload } from '@/ducks/duckPondState';
+import type { PondState } from '@/ducks/duckPondState';
+import type { DuckPondInstance } from '@/ducks/duckPond';
 import type { ChatMessage } from '@/utils/ircParser';
 import { useExpressionEngine } from '@/composables/useExpressionEngine';
 import { useCssCustomProperties } from '@/composables/useCssCustomProperties';
@@ -209,6 +213,13 @@ const templateUsesPlinko = computed(() => sourceUsesPlinko(rawHtml.value ?? ''))
  * the lazy three.js snow chunk. Snow reads nothing from chat or the server.
  */
 const templateUsesSnow = computed(() => sourceUsesSnow(rawHtml.value ?? ''));
+
+/**
+ * Does this template draw a Duck'n Quack pond? Gates the placeholder pre-pass
+ * and the lazy three.js pond chunk. The pond is a consumer: the server sends
+ * the ducks (render payload, then duck.updated deltas) and decides everything.
+ */
+const templateUsesDuckPond = computed(() => sourceUsesDuckPond(rawHtml.value ?? ''));
 
 /**
  * The chat designer's sample feed.
@@ -656,6 +667,7 @@ const compiledHtml = computed(() => {
   if (templateUsesGlobe.value) source = replaceGlobeTags(source);
   if (templateUsesPlinko.value) source = replacePlinkoTags(source);
   if (templateUsesSnow.value) source = replaceSnowTags(source);
+  if (templateUsesDuckPond.value) source = replaceDuckPondTags(source);
   return parseSource(source, true);
 });
 // On the fast path, compiledCss resolves to the statically-rewritten stylesheet
@@ -712,7 +724,10 @@ watchEffect(
       // the compiled HTML always contains the placeholder empty - without
       // this guard every data write would wipe the mounted globe.
       onBeforeElChildrenUpdated: (fromEl) =>
-        !fromEl.hasAttribute('data-checkin-globe') && !fromEl.hasAttribute('data-plinko-board') && !fromEl.hasAttribute('data-snow-scene'),
+        !fromEl.hasAttribute('data-checkin-globe') &&
+        !fromEl.hasAttribute('data-plinko-board') &&
+        !fromEl.hasAttribute('data-snow-scene') &&
+        !fromEl.hasAttribute('data-duck-pond'),
     });
 
     if (templateUsesGlobe.value) {
@@ -723,6 +738,9 @@ watchEffect(
     }
     if (templateUsesSnow.value) {
       syncSnows();
+    }
+    if (templateUsesDuckPond.value) {
+      syncDuckPonds();
     }
   },
   { flush: 'post' },
@@ -898,6 +916,73 @@ function destroySnows() {
     instance.destroy();
   }
   snowInstances.clear();
+}
+
+// ── Duck'n Quack pond ────────────────────────────────────────────────────────
+// Same arrangement as the snow: a lazy chunk, instances keyed by their
+// placeholder. Unlike the snow it is fed: the pond state comes from the render
+// payload and duck.updated deltas, and every instance is handed the latest.
+let duckPondModule: typeof import('@/ducks/duckPond') | null = null;
+let duckPondModuleLoading = false;
+const duckPondInstances = new Map<HTMLElement, DuckPondInstance>();
+let duckPond: PondState = EMPTY_POND;
+
+function loadDuckPondModule() {
+  if (duckPondModule || duckPondModuleLoading) return;
+  duckPondModuleLoading = true;
+  void import('@/ducks/duckPond')
+    .then((mod) => {
+      duckPondModule = mod;
+      syncDuckPonds();
+    })
+    .catch((err) => {
+      console.warn('duck pond failed to load', err);
+    })
+    .finally(() => {
+      duckPondModuleLoading = false;
+    });
+}
+
+function syncDuckPonds() {
+  if (!duckPondModule) {
+    loadDuckPondModule();
+    return;
+  }
+  const container = staticContainer.value;
+  if (!container) return;
+
+  const present = new Set<HTMLElement>();
+  for (const el of container.querySelectorAll<HTMLElement>(DUCK_POND_SELECTOR)) {
+    present.add(el);
+    let instance = duckPondInstances.get(el);
+    if (!instance) {
+      instance = duckPondModule.mountDuckPond(el);
+      duckPondInstances.set(el, instance);
+    }
+    instance.setPond(duckPond);
+  }
+  for (const [el, instance] of duckPondInstances) {
+    if (!present.has(el)) {
+      instance.destroy();
+      duckPondInstances.delete(el);
+    }
+  }
+}
+
+function setDuckPond(next: PondState) {
+  duckPond = next;
+  for (const instance of duckPondInstances.values()) instance.setPond(next);
+}
+
+function destroyDuckPonds() {
+  for (const instance of duckPondInstances.values()) {
+    instance.destroy();
+  }
+  duckPondInstances.clear();
+}
+
+function handleDuckUpdated(event: unknown) {
+  setDuckPond(applyDuckUpdate(duckPond, event));
 }
 
 // The streamer's command word, from the render payload (settings.integrations.plinko).
@@ -1413,6 +1498,12 @@ onMounted(async () => {
     checkinsWindow.value = clampCheckinsWindow(json.checkins_window);
     towerWindow.value = clampTowerWindow(json.tower_window);
 
+    // The Duck'n Quack pond, with this browser's clock measured against the
+    // server's on arrival. null (no pond in the template) is an empty pond.
+    if (templateUsesDuckPond.value) {
+      setDuckPond(pondFromPayload(json.duck_pond, Date.now() / 1000));
+    }
+
     // The designer's sample pins need the payload in place first; say so,
     // and the designer answers with the number it wants shown.
     if (props.sample && window.parent !== window) {
@@ -1526,6 +1617,7 @@ onUnmounted(() => {
   destroyGlobes();
   destroyPlinkos();
   destroySnows();
+  destroyDuckPonds();
   // Closes the socket, cancels the reconnect backoff and drops any queued
   // flush. Without this an OBS source that reloads leaks a connection per
   // reload, and the backoff timer keeps reopening one after the component dies.
@@ -1594,6 +1686,9 @@ function setupAlertListener() {
   // height, appended to the tower.* keys client-side and trimmed from the
   // bottom. `cleared` is a topple, the go-live wipe or the settings reset.
   channel.listen('.tower.updated', handleTowerUpdated);
+
+  // Duck'n Quack: one duck per broadcast, applied to the pond state.
+  channel.listen('.duck.updated', handleDuckUpdated);
 
   // Listen for stream online/offline status
   channel.listen('.stream.status', (event: any) => {

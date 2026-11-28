@@ -1,5 +1,6 @@
 <?php
 
+use App\Events\DuckPondUpdated;
 use App\Models\Duck;
 use App\Models\OverlayAccessToken;
 use App\Models\OverlayTemplate;
@@ -9,6 +10,7 @@ use App\Services\Ducks\DuckService;
 use App\Services\TwitchApiService;
 use App\Services\TwitchTokenService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
 
 uses(RefreshDatabase::class);
@@ -84,6 +86,22 @@ test('the duck a join returns is exactly the duck stored, to the last digit', fu
 
         expect($duck->fresh()->toPond())->toBe($duck->toPond());
     }
+});
+
+test('a new duck is broadcast to the ponds as one small delta, a repeat join is not', function () {
+    Event::fake([DuckPondUpdated::class]);
+    $service = app(DuckService::class);
+
+    $duck = $service->join($this->user, 'quietfox', 'QuietFox');
+    $service->join($this->user, 'quietfox', 'QuietFox');
+
+    Event::assertDispatchedTimes(DuckPondUpdated::class, 1);
+    Event::assertDispatched(DuckPondUpdated::class, function (DuckPondUpdated $e) use ($duck) {
+        return $e->broadcasterId === (string) $this->user->twitch_id
+            && $e->broadcastAs() === 'duck.updated'
+            && $e->broadcastWith() === ['duck' => $duck->toPond()]
+            && strlen(json_encode($e->broadcastWith())) < 1024;
+    });
 });
 
 test('one pond per streamer: the same chatter can have a duck in two channels', function () {

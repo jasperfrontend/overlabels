@@ -2,6 +2,7 @@
 
 namespace App\Services\Ducks;
 
+use App\Events\DuckPondUpdated;
 use App\Models\Duck;
 use App\Models\User;
 use Random\Randomizer;
@@ -44,7 +45,7 @@ final class DuckService
         // value would differ between the model just created and the row
         // every pond and the referee later read. Six decimals of a pond unit
         // and a millisecond of time are far below anything visible.
-        return Duck::create([
+        $duck = Duck::create([
             'user_id' => $streamer->id,
             'chatter_twitch_id' => $twitchId,
             'chatter_login' => $login,
@@ -55,6 +56,10 @@ final class DuckService
             'direction' => $this->random->getInt(0, 1) === 1 ? 1 : -1,
             'spawned_at' => round(microtime(true), 3),
         ]);
+
+        DuckPondUpdated::dispatch((string) $streamer->twitch_id, $duck->toPond());
+
+        return $duck;
     }
 
     /**
