@@ -80,6 +80,8 @@ need, ignore the rest.
 - [**Styling with Tailwind**](/help/tailwind) - utility classes compile at save time, not in the
   browser: which Tailwind v3 syntax works, why borders need one extra line, and when to just write
   CSS.
+- [**Snow Overlay for OBS**](/help/snow-overlay) - snow falling over your stream as one browser
+  source. How to set it up and design your own snow.
 - [**Free Resources**](/help/resources) - colors, fonts, animations, images, and other tools for building
   overlays.
 
@@ -118,6 +120,8 @@ need, ignore the rest.
   tag, the pin feed, counters, distances and alerts.
 - [**Chat Tower**](/help/chat-tower) - one shared tower your chat stacks with !stack. The fall
   rule, the tower iterable, the controls, the record list and the settings.
+- [**Follower Bowling**](/help/follower-bowling) - your ten newest followers are the pins, chat types
+  !bowl to get in line. How to set it up, how a game goes, and its colors.
 
 ### Integrations & testing
 
