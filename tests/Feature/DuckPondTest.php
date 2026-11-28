@@ -99,7 +99,7 @@ test('a new duck is broadcast to the ponds as one small delta, a repeat join is 
     Event::assertDispatched(DuckPondUpdated::class, function (DuckPondUpdated $e) use ($duck) {
         return $e->broadcasterId === (string) $this->user->twitch_id
             && $e->broadcastAs() === 'duck.updated'
-            && $e->broadcastWith() === ['duck' => $duck->toPond()]
+            && $e->broadcastWith() === ['ducks' => [$duck->toPond()], 'pop' => null]
             && strlen(json_encode($e->broadcastWith())) < 1024;
     });
 });
@@ -123,11 +123,12 @@ test('a template that draws a pond gets every duck, its motion inputs and the se
     $response = renderDuckOverlay($this->user, '<div class="pond">[[[duck_pond]]]</div>')->assertOk();
 
     $pond = $response->json('duck_pond');
-    expect(abs($pond['server_now'] - microtime(true)))->toBeLessThan(5.0)
+    expect(array_key_first($pond))->toBe('server_now')
+        ->and(abs($pond['server_now'] - microtime(true)))->toBeLessThan(5.0)
         ->and($pond['ducks'])->toHaveCount(2)
         ->and($pond['ducks'][0])->toBe($a->fresh()->toPond())
         ->and($pond['ducks'][1]['login'])->toBe('noodlebyte')
-        ->and(array_keys($pond['ducks'][0]))->toBe(['id', 'login', 'name', 'species', 'startX', 'speed', 'direction', 'spawnedAt']);
+        ->and(array_keys($pond['ducks'][0]))->toBe(['id', 'login', 'name', 'species', 'startX', 'speed', 'direction', 'spawnedAt', 'pops', 'hitAt']);
 });
 
 test('a template without a pond ships no pond', function () {
@@ -142,6 +143,112 @@ test('the artisan scaffolding adds ducks through the service', function () {
     $this->artisan('ducks:join', ['streamer' => 'pondowner', 'logins' => ['quietfox', 'noodlebyte']])->assertSuccessful();
 
     expect(Duck::where('user_id', $this->user->id)->pluck('chatter_login')->sort()->values()->all())->toBe(['noodlebyte', 'quietfox']);
+});
+
+/** Park a duck at a fixed track spot so a pop's outcome is certain. Test-only write. */
+function parkDuck(Duck $duck, float $x, int $pops = 1): Duck
+{
+    Duck::whereKey($duck->id)->update(['start_x' => $x, 'speed' => 0, 'pops' => $pops]);
+
+    return $duck->fresh();
+}
+
+test('a pop spends one pop and broadcasts the popper and the ball', function () {
+    $service = app(DuckService::class);
+    $popper = parkDuck($service->join($this->user, 'quietfox', 'QuietFox'), 500, pops: 2);
+    Event::fake([DuckPondUpdated::class]);
+
+    $pop = $service->pop($this->user, 'quietfox', 'QuietFox', side: -1, angle: 45);
+
+    expect($pop['byId'])->toBe($popper->id)
+        ->and($pop['side'])->toBe(-1)
+        ->and($pop['angle'])->toBe(45)
+        ->and($pop['hitId'])->toBeNull()
+        ->and($popper->fresh()->pops)->toBe(1);
+    Event::assertDispatched(DuckPondUpdated::class, fn (DuckPondUpdated $e) => $e->pop === $pop
+        && count($e->ducks) === 1
+        && $e->ducks[0]['pops'] === 1);
+});
+
+test('a pop at 0 degrees lands on the popper, a moment later', function () {
+    $service = app(DuckService::class);
+    $popper = parkDuck($service->join($this->user, 'quietfox', 'QuietFox'), 500);
+
+    $pop = $service->pop($this->user, 'quietfox', 'QuietFox', side: 1, angle: 0);
+
+    expect($pop['hitId'])->toBe($popper->id)
+        ->and($popper->fresh()->hit_at)->toBe($pop['landsAt'])
+        ->and($pop['landsAt'])->toBeGreaterThan(microtime(true));
+});
+
+test('a flat pop hits the nearest duck on that side, and only it is marked', function () {
+    $service = app(DuckService::class);
+    parkDuck($service->join($this->user, 'quietfox', 'QuietFox'), 500);
+    $near = parkDuck($service->join($this->user, 'noodlebyte', 'noodlebyte'), 600);
+    $far = parkDuck($service->join($this->user, 'pixelmoth', 'pixelmoth'), 800);
+    Event::fake([DuckPondUpdated::class]);
+
+    $pop = $service->pop($this->user, 'quietfox', 'QuietFox', side: 1, angle: 90);
+
+    expect($pop['hitId'])->toBe($near->id)
+        ->and($near->fresh()->hit_at)->not->toBeNull()
+        ->and($far->fresh()->hit_at)->toBeNull();
+    Event::assertDispatched(DuckPondUpdated::class, fn (DuckPondUpdated $e) => collect($e->ducks)->pluck('id')->sort()->values()->all() === collect([$near->id, $pop['byId']])->sort()->values()->all());
+});
+
+test('a duck already claimed by an earlier ball is never hit twice', function () {
+    $service = app(DuckService::class);
+    parkDuck($service->join($this->user, 'quietfox', 'QuietFox'), 500, pops: 2);
+    $near = parkDuck($service->join($this->user, 'noodlebyte', 'noodlebyte'), 600);
+    $far = parkDuck($service->join($this->user, 'pixelmoth', 'pixelmoth'), 800);
+
+    $service->pop($this->user, 'quietfox', 'QuietFox', side: 1, angle: 90);
+    $second = $service->pop($this->user, 'quietfox', 'QuietFox', side: 1, angle: 90);
+
+    expect($second['hitId'])->toBe($far->id)
+        ->and($near->fresh()->hit_at)->toBeLessThan($far->fresh()->hit_at);
+});
+
+test('an empty magazine pops nothing and broadcasts nothing', function () {
+    $service = app(DuckService::class);
+    $duck = parkDuck($service->join($this->user, 'quietfox', 'QuietFox'), 500, pops: 0);
+    Event::fake([DuckPondUpdated::class]);
+
+    expect($service->pop($this->user, 'quietfox', 'QuietFox', side: 1, angle: 45))->toBeNull()
+        ->and($duck->fresh()->pops)->toBe(0);
+    Event::assertNotDispatched(DuckPondUpdated::class);
+});
+
+test('a duck that has been hit cannot pop any more', function () {
+    $service = app(DuckService::class);
+    $duck = parkDuck($service->join($this->user, 'quietfox', 'QuietFox'), 500, pops: 3);
+    Duck::whereKey($duck->id)->update(['hit_at' => microtime(true) - 1]);
+
+    expect($service->pop($this->user, 'quietfox', 'QuietFox', side: 1, angle: 45))->toBeNull()
+        ->and($duck->fresh()->pops)->toBe(3);
+});
+
+test('popping without a duck joins first, then pops', function () {
+    $service = app(DuckService::class);
+
+    $pop = $service->pop($this->user, 'newcomer', 'Newcomer', side: 1, angle: 45);
+
+    $duck = Duck::where('chatter_login', 'newcomer')->first();
+    expect($duck)->not->toBeNull()
+        ->and($pop['byId'])->toBe($duck->id)
+        ->and($duck->pops)->toBe(0);
+});
+
+test('the render payload drops ducks that sank a while ago, keeps the ones still sinking', function () {
+    $service = app(DuckService::class);
+    $long = $service->join($this->user, 'longgone', 'longgone');
+    $sinking = $service->join($this->user, 'sinking', 'sinking');
+    Duck::whereKey($long->id)->update(['hit_at' => microtime(true) - DuckService::GONE_AFTER - 1]);
+    Duck::whereKey($sinking->id)->update(['hit_at' => microtime(true) - 1]);
+
+    $logins = collect($service->pond($this->user)['ducks'])->pluck('login')->all();
+
+    expect($logins)->toBe(['sinking']);
 });
 
 test('DuckService is the only code that writes ducks', function () {

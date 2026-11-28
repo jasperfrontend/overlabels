@@ -1,12 +1,13 @@
 /**
- * The pond as a consumer holds it: the ducks the server sent, and how far this
- * browser's clock is from the server's. Pure, so it is unit-testable; the
- * three.js scene (duckPond.ts) only draws what this says.
+ * The pond as a consumer holds it: the ducks and balls the server sent, and how
+ * far this browser's clock is from the server's. Pure, so it is unit-testable;
+ * the three.js scene (duckPond.ts) only draws what this says.
  *
- * The server is the referee. Nothing here decides anything: ducks arrive in
- * the render payload (`duck_pond`) and in `duck.updated` deltas, and every
- * duck's position comes from duckMotion.ts on the SERVER's clock, so two ponds
- * open at once show the same ducks in the same places.
+ * The server is the referee. Nothing here decides anything: ducks arrive in the
+ * render payload (`duck_pond`) and in `duck.updated` deltas, a pop arrives fully
+ * decided (angle, landing spot and time, who it hits), and every duck's position
+ * comes from duckMotion.ts on the SERVER's clock, so two ponds open at once show
+ * the same ducks, the same balls and the same hits.
  */
 
 import { TRACK_LENGTH } from './duckMotion';
@@ -21,15 +22,40 @@ export interface PondDuck {
   speed: number;
   direction: 1 | -1;
   spawnedAt: number;
+  pops: number;
+  /** When a ball lands on it (server Unix seconds); null = in play. */
+  hitAt: number | null;
+}
+
+/** A ball in the air, exactly as the server decided it. Track units, server Unix seconds. */
+export interface PondPop {
+  byId: number;
+  angle: number;
+  side: 1 | -1;
+  poppedAt: number;
+  landsAt: number;
+  fromX: number;
+  landX: number;
+  hitId: number | null;
 }
 
 export interface PondState {
   /** Seconds to add to this browser's clock to get the server's. */
   clockOffset: number;
   ducks: PondDuck[];
+  pops: PondPop[];
 }
 
-export const EMPTY_POND: PondState = { clockOffset: 0, ducks: [] };
+/** How long a hit duck takes to sink and fade, in seconds. */
+export const SINK_SECONDS = 1.2;
+
+/** How long a missed ball lies splatted before it vanishes, in seconds. */
+export const SPLAT_SECONDS = 0.35;
+
+/** How long a duck keeps facing the way it popped, in seconds. */
+export const FACE_THROW_SECONDS = 0.6;
+
+export const EMPTY_POND: PondState = { clockOffset: 0, ducks: [], pops: [] };
 
 function isDuck(value: unknown): value is PondDuck {
   const d = value as PondDuck;
@@ -43,29 +69,67 @@ function isDuck(value: unknown): value is PondDuck {
     Number.isFinite(d.startX) &&
     Number.isFinite(d.speed) &&
     (d.direction === 1 || d.direction === -1) &&
-    Number.isFinite(d.spawnedAt)
+    Number.isFinite(d.spawnedAt) &&
+    Number.isFinite(d.pops) &&
+    (d.hitAt === null || Number.isFinite(d.hitAt))
+  );
+}
+
+function isPop(value: unknown): value is PondPop {
+  const p = value as PondPop;
+  return (
+    !!p &&
+    typeof p === 'object' &&
+    Number.isFinite(p.byId) &&
+    Number.isFinite(p.angle) &&
+    (p.side === 1 || p.side === -1) &&
+    Number.isFinite(p.poppedAt) &&
+    Number.isFinite(p.landsAt) &&
+    Number.isFinite(p.fromX) &&
+    Number.isFinite(p.landX) &&
+    (p.hitId === null || Number.isFinite(p.hitId))
   );
 }
 
 /**
- * The render payload's `duck_pond` into pond state. `localNow` is this browser's
- * clock in Unix seconds when the response arrived; the difference from the
- * server's clock is the offset every formula runs on. Anything malformed comes
- * out as an empty pond rather than throwing inside the renderer.
+ * The render payload's `duck_pond` into pond state. `localNow` is this
+ * browser's clock (Unix seconds) when the response ARRIVED. The server stamps
+ * `server_now` as the response leaves, so arrival is the closest local moment.
+ *
+ * Do not use the middle of the round trip instead. Tried in M4 and measured:
+ * the round trip is mostly the server building the render response, not the
+ * network, so the midpoint put every duck about 0.3 s AHEAD of the referee.
+ * Arrival measured a few pixels behind (Duck'n Quack milestones, M3 and M4).
+ *
+ * Anything malformed comes out as an empty pond rather than throwing inside the
+ * renderer.
  */
 export function pondFromPayload(payload: unknown, localNow: number): PondState {
   const p = payload as { server_now?: unknown; ducks?: unknown } | null;
-  if (!p || typeof p !== 'object' || !Number.isFinite(p.server_now)) return { ...EMPTY_POND, ducks: [] };
+  if (!p || typeof p !== 'object' || !Number.isFinite(p.server_now)) return { clockOffset: 0, ducks: [], pops: [] };
   const ducks = Array.isArray(p.ducks) ? p.ducks.filter(isDuck) : [];
-  return { clockOffset: (p.server_now as number) - localNow, ducks };
+  return { clockOffset: (p.server_now as number) - localNow, ducks, pops: [] };
 }
 
-/** A `duck.updated` delta applied: a duck that joined is added, or replaced if its id is already in the pond. */
-export function applyDuckUpdate(state: PondState, event: unknown): PondState {
-  const duck = (event as { duck?: unknown } | null)?.duck;
-  if (!isDuck(duck)) return state;
-  const ducks = state.ducks.some((d) => d.id === duck.id) ? state.ducks.map((d) => (d.id === duck.id ? duck : d)) : [...state.ducks, duck];
-  return { ...state, ducks };
+/**
+ * A `duck.updated` delta applied: every duck in it is replaced by id (or added),
+ * and its pop, if any, joins the balls in the air. Balls long since landed are
+ * dropped on the way, measured on the server's clock.
+ */
+export function applyDuckUpdate(state: PondState, event: unknown, serverNow: number): PondState {
+  const e = event as { ducks?: unknown; pop?: unknown } | null;
+  const incoming = Array.isArray(e?.ducks) ? e.ducks.filter(isDuck) : [];
+  const pop = isPop(e?.pop) ? e.pop : null;
+  if (incoming.length === 0 && !pop) return state;
+
+  const byId = new Map(incoming.map((d) => [d.id, d]));
+  const ducks = state.ducks.map((d) => byId.get(d.id) ?? d);
+  for (const d of incoming) if (!state.ducks.some((s) => s.id === d.id)) ducks.push(d);
+
+  const pops = state.pops.filter((p) => p.landsAt + SPLAT_SECONDS > serverNow);
+  if (pop) pops.push(pop);
+
+  return { ...state, ducks, pops };
 }
 
 /**
@@ -73,10 +137,49 @@ export function applyDuckUpdate(state: PondState, event: unknown): PondState {
  * pond `width` pixels wide drawing ducks `scale` times their 32 px size. The
  * ends of the track are where a duck's edge touches the pond's edge, so a duck
  * turns around without poking out. Rounded to whole pixels, so pixel art does
- * not shimmer as it waddles.
+ * not shimmer as it waddles. A ball flying past the ends extrapolates.
  */
 export function trackToPixels(x: number, width: number, scale: number): number {
   const duckWidth = SPRITE_WIDTH * scale;
   const usable = Math.max(0, width - duckWidth);
   return Math.round(duckWidth / 2 + (x / TRACK_LENGTH) * usable);
+}
+
+/**
+ * Which way each duck that just popped is facing: the side it threw, for
+ * FACE_THROW_SECONDS after the pop, then back to its waddle. Ducks not in the
+ * map face the way they waddle. The latest pop wins.
+ */
+export function throwFacing(pops: PondPop[], serverNow: number): Map<number, 1 | -1> {
+  const facing = new Map<number, 1 | -1>();
+  const latest = new Map<number, number>();
+  for (const pop of pops) {
+    if (serverNow < pop.poppedAt || serverNow >= pop.poppedAt + FACE_THROW_SECONDS) continue;
+    if ((latest.get(pop.byId) ?? -Infinity) > pop.poppedAt) continue;
+    latest.set(pop.byId, pop.poppedAt);
+    facing.set(pop.byId, pop.side);
+  }
+  return facing;
+}
+
+/**
+ * How far into its flight a ball is, 0 at the pop and 1 at landing; below 0 it
+ * has not been thrown yet. Clamped above at 1.
+ */
+export function flightProgress(pop: PondPop, serverNow: number): number {
+  const span = pop.landsAt - pop.poppedAt;
+  if (span <= 0) return serverNow >= pop.landsAt ? 1 : -1;
+  return Math.min(1, (serverNow - pop.poppedAt) / span);
+}
+
+/**
+ * A ball's height above its launch point, in pixels, at a point in its flight.
+ * A lob arcs (higher the steeper it was thrown, straight up highest); a flat
+ * pop stays level. `maxHeight` keeps a straight-up ball inside the pond.
+ */
+export function ballHeight(pop: PondPop, progress: number, maxHeight: number): number {
+  if (pop.angle >= 90 || progress <= 0 || progress >= 1) return 0;
+  const steepness = Math.cos((pop.angle * Math.PI) / 180);
+  const peak = Math.max(24, maxHeight * (0.25 + 0.75 * steepness));
+  return 4 * peak * progress * (1 - progress);
 }

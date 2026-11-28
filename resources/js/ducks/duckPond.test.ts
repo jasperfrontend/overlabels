@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { TRACK_LENGTH } from './duckMotion';
-import { applyDuckUpdate, EMPTY_POND, pondFromPayload, trackToPixels } from './duckPondState';
+import type { PondPop, PondState } from './duckPondState';
+import {
+  applyDuckUpdate,
+  ballHeight,
+  EMPTY_POND,
+  FACE_THROW_SECONDS,
+  flightProgress,
+  pondFromPayload,
+  throwFacing,
+  trackToPixels,
+} from './duckPondState';
 import { DUCK_POND_TAG, replaceDuckPondTags, sourceUsesDuckPond } from './duckPondTag';
 import { duckPixels, SPECIES, SPRITE_HEIGHT, SPRITE_WIDTH } from './duckSprites';
 
@@ -13,6 +23,20 @@ const duck = (id: number, extra: Record<string, unknown> = {}) => ({
   speed: 40,
   direction: 1,
   spawnedAt: 1795900000,
+  pops: 1,
+  hitAt: null,
+  ...extra,
+});
+
+const pop = (extra: Partial<PondPop> = {}): PondPop => ({
+  byId: 1,
+  angle: 45,
+  side: 1,
+  poppedAt: 1000,
+  landsAt: 1001,
+  fromX: 100,
+  landX: 500,
+  hitId: null,
   ...extra,
 });
 
@@ -79,19 +103,35 @@ describe('pond state', () => {
   });
 
   it('adds a duck that joined and replaces one it already has', () => {
-    let pond = { ...EMPTY_POND, ducks: [duck(1)] } as ReturnType<typeof pondFromPayload>;
-    pond = applyDuckUpdate(pond, { duck: duck(2) });
-    pond = applyDuckUpdate(pond, { duck: duck(1, { name: 'Renamed' }) });
+    let pond = { ...EMPTY_POND, ducks: [duck(1)] } as PondState;
+    pond = applyDuckUpdate(pond, { ducks: [duck(2)], pop: null }, 0);
+    pond = applyDuckUpdate(pond, { ducks: [duck(1, { name: 'Renamed' })], pop: null }, 0);
     expect(pond.ducks.map((d) => [d.id, d.name])).toEqual([
       [1, 'Renamed'],
       [2, 'Duck2'],
     ]);
   });
 
+  it('takes a pop: the popper and the hit duck updated, the ball in the air', () => {
+    let pond = { ...EMPTY_POND, ducks: [duck(1, { pops: 2 }), duck(2)] } as PondState;
+    pond = applyDuckUpdate(pond, { ducks: [duck(1, { pops: 1 }), duck(2, { hitAt: 1001 })], pop: pop({ hitId: 2 }) }, 1000);
+    expect(pond.ducks.map((d) => [d.id, d.pops, d.hitAt])).toEqual([
+      [1, 1, null],
+      [2, 1, 1001],
+    ]);
+    expect(pond.pops).toHaveLength(1);
+  });
+
+  it('drops balls that landed a while ago when the next delta arrives', () => {
+    let pond = { ...EMPTY_POND, pops: [pop({ landsAt: 1000 })] } as PondState;
+    pond = applyDuckUpdate(pond, { ducks: [], pop: pop({ poppedAt: 1010, landsAt: 1011 }) }, 1010);
+    expect(pond.pops.map((p) => p.landsAt)).toEqual([1011]);
+  });
+
   it('ignores a malformed delta', () => {
-    const pond = { ...EMPTY_POND, ducks: [duck(1)] } as ReturnType<typeof pondFromPayload>;
-    expect(applyDuckUpdate(pond, { duck: { id: 3 } })).toBe(pond);
-    expect(applyDuckUpdate(pond, null)).toBe(pond);
+    const pond = { ...EMPTY_POND, ducks: [duck(1)] } as PondState;
+    expect(applyDuckUpdate(pond, { ducks: [{ id: 3 }], pop: { byId: 'x' } }, 0)).toBe(pond);
+    expect(applyDuckUpdate(pond, null, 0)).toBe(pond);
   });
 
   it('keeps a duck fully inside the pond at both ends of the track', () => {
@@ -101,5 +141,39 @@ describe('pond state', () => {
     expect(trackToPixels(0, width, scale)).toBe(half);
     expect(trackToPixels(TRACK_LENGTH, width, scale)).toBe(width - half);
     expect(Number.isInteger(trackToPixels(333.3, width, scale))).toBe(true);
+  });
+});
+
+describe('facing a throw', () => {
+  it('faces the way it popped for a moment, then back to its waddle', () => {
+    const pops = [pop({ byId: 7, side: -1, poppedAt: 1000 })];
+    expect(throwFacing(pops, 999.9).get(7)).toBeUndefined();
+    expect(throwFacing(pops, 1000.3).get(7)).toBe(-1);
+    expect(throwFacing(pops, 1000 + FACE_THROW_SECONDS).get(7)).toBeUndefined();
+  });
+
+  it('follows the latest of two quick pops', () => {
+    const pops = [pop({ byId: 7, side: 1, poppedAt: 1000.2 }), pop({ byId: 7, side: -1, poppedAt: 1000 })];
+    expect(throwFacing(pops, 1000.3).get(7)).toBe(1);
+  });
+});
+
+describe('balls in flight', () => {
+  it('runs from 0 at the pop to 1 at landing, below 0 before', () => {
+    const p = pop({ poppedAt: 1000, landsAt: 1002 });
+    expect(flightProgress(p, 999)).toBeLessThan(0);
+    expect(flightProgress(p, 1001)).toBeCloseTo(0.5, 9);
+    expect(flightProgress(p, 1005)).toBe(1);
+  });
+
+  it('arcs a lob, highest for straight up, level for a flat pop, and stays inside the pond', () => {
+    const straightUp = ballHeight(pop({ angle: 0 }), 0.5, 300);
+    const lob = ballHeight(pop({ angle: 60 }), 0.5, 300);
+    expect(straightUp).toBeCloseTo(300, 6);
+    expect(lob).toBeGreaterThan(0);
+    expect(lob).toBeLessThan(straightUp);
+    expect(ballHeight(pop({ angle: 90 }), 0.5, 300)).toBe(0);
+    expect(ballHeight(pop({ angle: 45 }), 0, 300)).toBe(0);
+    expect(ballHeight(pop({ angle: 45 }), 1, 300)).toBe(0);
   });
 });

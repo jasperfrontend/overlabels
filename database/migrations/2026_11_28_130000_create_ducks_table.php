@@ -16,7 +16,8 @@ use Illuminate\Support\Facades\Schema;
  * precision matters to where a waddling duck is.
  *
  * One duck per chatter per pond (the unique index); DuckService is the only
- * writer.
+ * writer. `pops` and `hit_at` are the duck's game state; DuckPhysics decides
+ * every pop the moment it happens.
  */
 return new class extends Migration
 {
@@ -33,6 +34,13 @@ return new class extends Migration
             $table->double('speed');
             $table->smallInteger('direction');
             $table->double('spawned_at');
+            // Pops in the magazine. Everyone starts with at least 1.
+            $table->unsignedSmallInteger('pops')->default(1);
+            // When a ball lands on this duck (Unix seconds), decided at the
+            // moment of the pop and possibly a moment in the future. Null =
+            // still in play. A duck with a hit_at is never targeted again:
+            // the first ball decided wins.
+            $table->double('hit_at')->nullable();
             $table->timestamps();
 
             $table->unique(['user_id', 'chatter_login']);

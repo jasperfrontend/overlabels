@@ -982,7 +982,7 @@ function destroyDuckPonds() {
 }
 
 function handleDuckUpdated(event: unknown) {
-  setDuckPond(applyDuckUpdate(duckPond, event));
+  setDuckPond(applyDuckUpdate(duckPond, event, Date.now() / 1000 + duckPond.clockOffset));
 }
 
 // The streamer's command word, from the render payload (settings.integrations.plinko).
@@ -1499,7 +1499,8 @@ onMounted(async () => {
     towerWindow.value = clampTowerWindow(json.tower_window);
 
     // The Duck'n Quack pond, with this browser's clock measured against the
-    // server's on arrival. null (no pond in the template) is an empty pond.
+    // server's on arrival (see pondFromPayload for why not the round trip's
+    // midpoint). null (no pond in the template) is an empty pond.
     if (templateUsesDuckPond.value) {
       setDuckPond(pondFromPayload(json.duck_pond, Date.now() / 1000));
     }

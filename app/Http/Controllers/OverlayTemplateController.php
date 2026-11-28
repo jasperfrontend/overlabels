@@ -1058,8 +1058,12 @@ class OverlayTemplateController extends Controller
                 // tower, at the platform ceiling. Applied when trimming
                 // after each tower.updated delta.
                 'tower_window' => TowerBlock::WINDOW,
-                // null unless the template draws a pond (see above).
-                'duck_pond' => $duckPond,
+                // null unless the template draws a pond (see above). The
+                // server clock is re-stamped here, as late as the response
+                // allows: the pond measures its own clock against it on
+                // arrival, so every millisecond between this stamp and the
+                // response leaving puts the ducks that far behind the referee.
+                'duck_pond' => $duckPond === null ? null : ['server_now' => microtime(true)] + $duckPond,
             ]);
 
         } catch (Exception $e) {

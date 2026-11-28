@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Ducks\DuckMotion;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -21,6 +22,8 @@ class Duck extends Model
         'speed',
         'direction',
         'spawned_at',
+        'pops',
+        'hit_at',
     ];
 
     protected function casts(): array
@@ -31,6 +34,8 @@ class Duck extends Model
             'speed' => 'float',
             'direction' => 'integer',
             'spawned_at' => 'float',
+            'pops' => 'integer',
+            'hit_at' => 'float',
         ];
     }
 
@@ -44,7 +49,7 @@ class Duck extends Model
      * duck.updated delta. Exactly the inputs duckMotion.ts needs, plus what
      * the pond draws; never a position.
      *
-     * @return array{id: int, login: string, name: string, species: int, startX: float, speed: float, direction: int, spawnedAt: float}
+     * @return array{id: int, login: string, name: string, species: int, startX: float, speed: float, direction: int, spawnedAt: float, pops: int, hitAt: float|null}
      */
     public function toPond(): array
     {
@@ -57,6 +62,14 @@ class Duck extends Model
             'speed' => $this->speed,
             'direction' => $this->direction,
             'spawnedAt' => $this->spawned_at,
+            'pops' => $this->pops,
+            'hitAt' => $this->hit_at,
         ];
+    }
+
+    /** Where this duck is on the track at a moment (Unix seconds). */
+    public function xAt(float $at): float
+    {
+        return DuckMotion::at($this->start_x, $this->speed, $this->direction, $this->spawned_at, $at)['x'];
     }
 }

@@ -16,7 +16,7 @@ use Illuminate\Console\Command;
  */
 class DucksJoin extends Command
 {
-    protected $signature = 'ducks:join {streamer : the streamer\'s Twitch login} {logins* : one or more chatter logins to add}';
+    protected $signature = 'ducks:join {streamer : the streamer\'s Twitch login} {logins* : one or more chatter logins to add} {--pops=1 : starting pops}';
 
     protected $description = 'Add ducks to a streamer\'s Duck\'n Quack pond (development scaffolding)';
 
@@ -32,7 +32,7 @@ class DucksJoin extends Command
         }
 
         foreach ($this->argument('logins') as $chatter) {
-            $duck = $ducks->join($streamer, $chatter, $chatter);
+            $duck = $ducks->join($streamer, $chatter, $chatter, pops: (int) $this->option('pops'));
             $this->line("{$duck->chatter_login}: species {$duck->species}, x {$duck->start_x}, speed {$duck->speed}, direction {$duck->direction}");
         }
 
