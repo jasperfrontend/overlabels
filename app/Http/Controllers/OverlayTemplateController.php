@@ -16,6 +16,7 @@ use App\Models\TowerBlock;
 use App\Models\User;
 use App\Models\UserFreesoundSound;
 use App\Services\Alerts\AlertsOverlay;
+use App\Services\Ducks\DuckService;
 use App\Services\HtmlSanitizationService;
 use App\Services\ImageUploadService;
 use App\Services\OverlayShareService;
@@ -929,6 +930,15 @@ class OverlayTemplateController extends Controller
                 $finalData = array_merge($finalData, $this->buildTowerData($user));
             }
 
+            // The Duck'n Quack pond, only for a template that draws one
+            // ([[[duck_pond]]] puts `duck_pond` on the allowlist). Top-level,
+            // not tag data: the pond is a Three.js scene that needs numbers
+            // (each duck's motion inputs and the server's clock), not strings
+            // for a tag pass. Live changes arrive as duck.updated deltas.
+            $duckPond = in_array('duck_pond', $allowlist, true)
+                ? app(DuckService::class)->pond($user)
+                : null;
+
             // Preload every alert template owned by this user that could fire on
             // this static overlay (no targeting = fires everywhere, or explicitly
             // targets this overlay): its source (head, html, css + a content-hash
@@ -1048,6 +1058,8 @@ class OverlayTemplateController extends Controller
                 // tower, at the platform ceiling. Applied when trimming
                 // after each tower.updated delta.
                 'tower_window' => TowerBlock::WINDOW,
+                // null unless the template draws a pond (see above).
+                'duck_pond' => $duckPond,
             ]);
 
         } catch (Exception $e) {
