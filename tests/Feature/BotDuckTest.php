@@ -10,6 +10,8 @@ use App\Models\User;
 use App\Services\Bot\BotChatAdminService;
 use App\Services\Ducks\DuckPondGate;
 use App\Services\Ducks\DuckService;
+use App\Services\TwitchApiService;
+use App\Services\TwitchTokenService;
 use App\Services\ViewerErasureService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -33,6 +35,10 @@ beforeEach(function () {
         }
     };
     $this->app->instance(DuckPondGate::class, $this->gate);
+
+    // Starting pops ask Helix for the chatter's sub tier; nobody is subscribed here.
+    $this->mock(TwitchTokenService::class, fn ($m) => $m->shouldReceive('ensureValidToken')->andReturnTrue());
+    $this->mock(TwitchApiService::class, fn ($m) => $m->shouldReceive('getUserSubscriptionTier')->andReturnNull());
 });
 
 function installDucks(User $user): ExternalIntegration

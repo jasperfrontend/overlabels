@@ -9,6 +9,7 @@ use App\Jobs\FloodTick;
 use App\Models\TwitchEvent;
 use App\Models\User;
 use App\Services\Alerts\AlertBursts;
+use App\Services\Ducks\DuckSupport;
 use App\Services\EventMeter;
 use App\Services\Lists\EventFeedService;
 use App\Services\LivingTitleService;
@@ -239,6 +240,14 @@ final class FloodGate
             app(BusyStretch::class)->note($user, $eventType, $latest, $n);
         } catch (Throwable $e) {
             Log::warning("Overload Report stretch skipped a flood tick: {$e->getMessage()}");
+        }
+
+        // ...and toward Duck'n Quack's refills, as one count: the magazine cap
+        // absorbs a tick of hundreds of follows in a single top-up.
+        try {
+            app(DuckSupport::class)->note($user, $eventType, $latest, $n);
+        } catch (Throwable $e) {
+            Log::warning("Duck'n Quack skipped a flood tick: {$e->getMessage()}");
         }
 
         // Its own message_id: the overlay drops an event whose id it has seen,

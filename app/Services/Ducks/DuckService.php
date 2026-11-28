@@ -352,6 +352,73 @@ final class DuckService
         });
     }
 
+    /** Whether a chatter has a duck in this pond at all (in play or not). */
+    public function hasDuck(User $streamer, string $login): bool
+    {
+        return Duck::where('user_id', $streamer->id)->where('chatter_login', strtolower($login))->exists();
+    }
+
+    // ------- support (DuckSupport decides how many; this hands them out) -------
+
+    /**
+     * Every duck in play gets `$amount` pops, topping up to `$cap` at most. A
+     * magazine already above the cap (a tier 3 stack) is left alone, never cut.
+     */
+    public function refillAll(User $streamer, int $amount, int $cap): void
+    {
+        $changed = DB::transaction(function () use ($streamer, $amount, $cap) {
+            $now = self::now();
+            $changed = [];
+            foreach (Duck::where('user_id', $streamer->id)->lockForUpdate()->get() as $d) {
+                if ($d->inPlayAt($now) && self::topUp($d, $amount, $cap)) {
+                    $changed[] = $d;
+                }
+            }
+
+            return $changed;
+        });
+
+        if ($changed !== []) {
+            DuckPondUpdated::dispatch((string) $streamer->twitch_id, array_map(fn (Duck $d) => $d->toPond(), $changed));
+        }
+    }
+
+    /**
+     * One viewer's duck gets `$amount` pops, topping up to `$cap`. No duck in
+     * the pond yet: one joins holding them (a sub spawns the subscriber's
+     * duck). A duck that is out waits for the round to end, as on a join.
+     */
+    public function refillOne(User $streamer, string $login, string $displayName, ?string $twitchId, int $amount, int $cap): void
+    {
+        $login = strtolower($login);
+        $duck = DB::transaction(function () use ($streamer, $login, $amount, $cap) {
+            $duck = Duck::where('user_id', $streamer->id)->where('chatter_login', $login)->lockForUpdate()->first();
+            if (! $duck || ! $duck->inPlayAt(self::now())) {
+                return null;
+            }
+
+            return self::topUp($duck, $amount, $cap) ? $duck : false;
+        });
+
+        if ($duck instanceof Duck) {
+            DuckPondUpdated::dispatch((string) $streamer->twitch_id, [$duck->toPond()]);
+        } elseif ($duck === null) {
+            $this->join($streamer, $login, $displayName, $twitchId, pops: min($cap, max(1, $amount)));
+        }
+    }
+
+    /** Top a magazine up; true when it changed. */
+    private static function topUp(Duck $duck, int $amount, int $cap): bool
+    {
+        if ($duck->pops >= $cap || $amount < 1) {
+            return false;
+        }
+        $duck->pops = min($cap, $duck->pops + $amount);
+        $duck->save();
+
+        return true;
+    }
+
     // ------- the streamer's and mods' verbs (`!ol duck ...`) -------
 
     /**

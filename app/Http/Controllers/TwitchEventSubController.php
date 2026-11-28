@@ -23,6 +23,7 @@ use App\Services\Alerts\AlertBursts;
 use App\Services\Alerts\AlertsOverlay;
 use App\Services\Alerts\GiftSubAbsorber;
 use App\Services\DeliveryLedger;
+use App\Services\Ducks\DuckSupport;
 use App\Services\EventMeter;
 use App\Services\Floods\FloodGate;
 use App\Services\Lists\EventFeedService;
@@ -964,6 +965,14 @@ class TwitchEventSubController extends Controller
                     app(BusyStretch::class)->note($user, $eventType, $event, 1, $twitchEvent->created_at);
                 } catch (Throwable $e) {
                     Log::warning("Overload Report stretch skipped an event: {$e->getMessage()}", ['event_type' => $eventType]);
+                }
+
+                // Duck'n Quack: follows, subs, gifts and raids feed the pond
+                // (DuckSupport). Last too, and on its own for the same reason.
+                try {
+                    app(DuckSupport::class)->note($user, $eventType, $event);
+                } catch (Throwable $e) {
+                    Log::warning("Duck'n Quack skipped an event: {$e->getMessage()}", ['event_type' => $eventType]);
                 }
             }
 

@@ -7,6 +7,7 @@ use App\Models\ExternalIntegration;
 use App\Models\User;
 use App\Services\Ducks\DuckPondGate;
 use App\Services\Ducks\DuckService;
+use App\Services\Ducks\DuckSupport;
 use App\Services\ViewerErasureService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,6 +32,7 @@ class BotDuckController extends Controller
 {
     public function __construct(
         private readonly DuckService $ducks,
+        private readonly DuckSupport $support,
         private readonly ViewerErasureService $erasures,
     ) {}
 
@@ -60,8 +62,17 @@ class BotDuckController extends Controller
             return response()->json(['reply' => null]);
         }
 
+        // A chatter joining (or popping without a duck, which joins first)
+        // starts with their sub tier's pops. Looked up only when a duck is
+        // about to be made: Helix is never asked on an ordinary pop or quack.
+        $needsDuck = $data['action'] === 'join' || ($data['action'] === 'pop' && ! $this->ducks->hasDuck($user, $data['chatter_login']));
+        if ($needsDuck) {
+            $pops = $this->support->startingPops($user, $data['chatter_id']);
+            $this->ducks->join($user, $data['chatter_login'], $data['chatter_display_name'], $data['chatter_id'], $pops);
+        }
+
         match ($data['action']) {
-            'join' => $this->ducks->join($user, $data['chatter_login'], $data['chatter_display_name'], $data['chatter_id']),
+            'join' => null,
             'pop' => $this->ducks->pop($user, $data['chatter_login'], $data['chatter_display_name'], self::side($data['args'] ?? '')),
             'quack' => $this->ducks->quack($user, $data['chatter_login']),
         };

@@ -448,6 +448,27 @@ class TwitchApiService
     }
 
     /**
+     * One viewer's sub tier to a channel: '1000', '2000' or '3000', or null when
+     * they are not subscribed. Uses `channel:read:subscriptions`, which every
+     * account already grants. For Duck'n Quack's starting pops.
+     *
+     * @throws Exception
+     */
+    public function getUserSubscriptionTier(string $accessToken, string $broadcasterId, string $userId): ?string
+    {
+        $response = $this->makeApiRequest(
+            $accessToken,
+            'subscriptions',
+            ['broadcaster_id' => $broadcasterId, 'user_id' => $userId],
+            'get one subscription'
+        );
+
+        $tier = $response['data'][0]['tier'] ?? null;
+
+        return in_array($tier, ['1000', '2000', '3000'], true) ? $tier : null;
+    }
+
+    /**
      * Decorate each row in a Helix paginated response with the `profile_image_url`
      * of whichever Twitch user the row references. `$idFields` lists the row keys
      * that hold a user id (e.g. `broadcaster_id`, `user_id`, `gifter_id`). For
