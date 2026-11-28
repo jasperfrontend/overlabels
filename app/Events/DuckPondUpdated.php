@@ -15,7 +15,9 @@ use Illuminate\Queue\SerializesModels;
  * carries only the ducks that changed, in Duck::toPond() shape, and each pond
  * replaces them by id. A join carries the new duck; a pop carries the popper
  * (one pop fewer) and, if it was hit, the target (with its hitAt), plus the
- * `pop` itself so every pond draws the same ball on the same path. A full
+ * `pop` itself so every pond draws the same ball on the same path; a quack
+ * carries the duck with its new lastQuackAt; a round moving on carries the
+ * `round` and the ids of ducks `removed` from the pond. A full
  * pond would overflow Reverb's 10 KB payload limit long before a busy stream
  * fills it; the full pond only ever arrives in the render payload.
  *
@@ -30,13 +32,17 @@ class DuckPondUpdated implements ShouldBroadcastNow
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
     /**
-     * @param  list<array<string, mixed>>  $ducks
-     * @param  array<string, mixed>|null  $pop
+     * @param  list<array<string, mixed>>  $ducks  ducks that changed, replaced by id
+     * @param  array<string, mixed>|null  $pop  a ball just thrown, fully decided
+     * @param  array<string, mixed>|null  $round  the round, when it moved (DuckPond::toPond)
+     * @param  list<int>  $removed  ducks that left the pond for good (cleared at a round's end)
      */
     public function __construct(
         public string $broadcasterId,
         public array $ducks,
         public ?array $pop = null,
+        public ?array $round = null,
+        public array $removed = [],
     ) {}
 
     /**
@@ -51,7 +57,7 @@ class DuckPondUpdated implements ShouldBroadcastNow
 
     public function broadcastWith(): array
     {
-        return ['ducks' => $this->ducks, 'pop' => $this->pop];
+        return ['ducks' => $this->ducks, 'pop' => $this->pop, 'round' => $this->round, 'removed' => $this->removed];
     }
 
     public function broadcastAs(): string

@@ -7,9 +7,9 @@ import fixtures from './duckMotion.fixtures.json';
 // where a duck is, which would make the server referee a hit the ponds never
 // show.
 describe('duckAt matches the shared fixture', () => {
-  it.each(fixtures.cases)('$name', (c) => {
+  it.each(fixtures.cases as Array<(typeof fixtures.cases)[number] & { leavesAt?: number }>)('$name', (c) => {
     const got = duckAt(
-      { startX: c.startX, speed: c.speed, direction: c.direction as 1 | -1, spawnedAt: c.spawnedAt },
+      { startX: c.startX, speed: c.speed, direction: c.direction as 1 | -1, spawnedAt: c.spawnedAt, leavesAt: c.leavesAt ?? null },
       c.at,
       c.trackLength ?? TRACK_LENGTH,
     );

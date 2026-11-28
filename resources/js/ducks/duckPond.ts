@@ -25,12 +25,23 @@
  *   --duck-bubble-bg     name bubble background (default #120c09)
  *   --duck-bubble-color  name bubble text (default #ffffff)
  *   --duck-font          name bubble font (default inherits the page's)
+ *   --duck-highlight     the champion's marker ring (default #f472b6)
  */
 
 import * as THREE from 'three';
 import { duckAt } from './duckMotion';
 import type { PondDuck, PondState } from './duckPondState';
-import { ballHeight, flightProgress, SINK_SECONDS, SPLAT_SECONDS, throwFacing, trackToPixels } from './duckPondState';
+import {
+  ballHeight,
+  EMPTY_POND,
+  flightProgress,
+  isQuacking,
+  roundBanner,
+  SINK_SECONDS,
+  SPLAT_SECONDS,
+  throwFacing,
+  trackToPixels,
+} from './duckPondState';
 import { drawDuckAtlas, SPECIES, SPRITE_HEIGHT, SPRITE_WIDTH } from './duckSprites';
 
 export interface DuckPondInstance {
@@ -99,6 +110,7 @@ interface Look {
   bubbleBg: string;
   bubbleColor: string;
   font: string;
+  highlight: string;
 }
 
 function readLook(el: HTMLElement): Look {
@@ -109,6 +121,7 @@ function readLook(el: HTMLElement): Look {
     bubbleBg: style.getPropertyValue('--duck-bubble-bg').trim() || '#120c09',
     bubbleColor: style.getPropertyValue('--duck-bubble-color').trim() || '#ffffff',
     font: style.getPropertyValue('--duck-font').trim() || 'inherit',
+    highlight: style.getPropertyValue('--duck-highlight').trim() || '#f472b6',
   };
 }
 
@@ -116,6 +129,9 @@ interface Bubble {
   el: HTMLElement;
   name: HTMLElement;
   pips: HTMLElement;
+  quacks: HTMLElement;
+  quacking: boolean;
+  champion: boolean;
 }
 
 export function mountDuckPond(el: HTMLElement): DuckPondInstance {
@@ -194,12 +210,13 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
   scene.add(ballsMesh);
 
   // ── Bubbles ──
-  let state: PondState = { clockOffset: 0, ducks: [], pops: [] };
+  let state: PondState = EMPTY_POND;
   const bubbles = new Map<number, Bubble>();
   let look = readLook(el);
 
-  function styleBubble(b: HTMLElement): void {
-    Object.assign(b.style, {
+  /** A bubble's colours: dark with light text, flipped to light with dark text while it quacks. */
+  function styleBubble(b: Bubble): void {
+    Object.assign(b.el.style, {
       position: 'absolute',
       left: '0',
       top: '0',
@@ -209,9 +226,12 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
       fontSize: '14px',
       lineHeight: '1.3',
       textAlign: 'center',
-      background: look.bubbleBg,
-      color: look.bubbleColor,
+      background: b.quacking ? look.bubbleColor : look.bubbleBg,
+      color: b.quacking ? look.bubbleBg : look.bubbleColor,
       fontFamily: look.font,
+      // The champion's target marker: cosmetic only, it changes nothing.
+      outline: b.champion ? `2px solid ${look.highlight}` : 'none',
+      outlineOffset: '2px',
       willChange: 'transform',
     });
   }
@@ -229,28 +249,58 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
       if (!b) {
         const root = document.createElement('div');
         root.className = 'ol-duck-name';
-        styleBubble(root);
+        const quacks = document.createElement('span');
+        quacks.className = 'ol-duck-quacks';
+        Object.assign(quacks.style, { display: 'block', fontSize: '9px', letterSpacing: '3px', lineHeight: '1', opacity: '0.75' });
         const name = document.createElement('span');
         const pips = document.createElement('span');
         pips.className = 'ol-duck-pips';
         Object.assign(pips.style, { display: 'block', fontSize: '10px', letterSpacing: '2px', lineHeight: '1' });
-        root.append(name, pips);
+        root.append(quacks, name, pips);
         names.appendChild(root);
-        b = { el: root, name, pips };
+        b = { el: root, name, pips, quacks, quacking: false, champion: false };
+        styleBubble(b);
         bubbles.set(d.id, b);
       }
-      if (b.name.textContent !== d.name) b.name.textContent = d.name;
       const pips = '●'.repeat(Math.max(0, Math.min(MAX_PIPS, d.pops)));
       if (b.pips.textContent !== pips) b.pips.textContent = pips;
+      const quacks = '•'.repeat(Math.max(0, d.quacksLeft));
+      if (b.quacks.textContent !== quacks) b.quacks.textContent = quacks;
     }
   }
 
   function applyLook(): void {
     const next = readLook(el);
-    const restyle = next.bubbleBg !== look.bubbleBg || next.bubbleColor !== look.bubbleColor || next.font !== look.font;
+    const restyle =
+      next.bubbleBg !== look.bubbleBg || next.bubbleColor !== look.bubbleColor || next.font !== look.font || next.highlight !== look.highlight;
     look = next;
-    if (restyle) for (const b of bubbles.values()) styleBubble(b.el);
+    if (restyle) {
+      for (const b of bubbles.values()) styleBubble(b);
+      styleBanner();
+    }
   }
+
+  // The round line above the pond: countdown, round number, the winner.
+  const banner = document.createElement('div');
+  banner.className = 'ol-duck-round';
+  function styleBanner(): void {
+    Object.assign(banner.style, {
+      position: 'absolute',
+      top: '8px',
+      left: '50%',
+      transform: 'translateX(-50%)',
+      padding: '4px 14px',
+      borderRadius: '8px',
+      fontSize: '18px',
+      fontWeight: '700',
+      whiteSpace: 'nowrap',
+      background: look.bubbleBg,
+      color: look.bubbleColor,
+      fontFamily: look.font,
+    });
+  }
+  styleBanner();
+  names.appendChild(banner);
 
   function resize(): void {
     width = Math.max(1, el.clientWidth);
@@ -311,6 +361,14 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
       }
 
       const { px, facing } = duckPixelX(d, serverNow);
+      // Swum off the edge: nothing left to draw.
+      const duckWidth = SPRITE_WIDTH * s;
+      if (px < -duckWidth || px > width + duckWidth) {
+        ducksMesh!.setMatrixAt(i, hidden);
+        alphaAttr!.setX(i, 0);
+        if (bubble) bubble.el.style.visibility = 'hidden';
+        continue;
+      }
       const sink = sinking ? (serverNow - d.hitAt!) / SINK_SECONDS : 0;
       // A two-step bob, offset per duck so the pond does not bob in unison.
       const bob = !sinking && Math.sin(((serverNow + d.id * 0.37) / BOB_PERIOD) * Math.PI * 2) > 0 ? s : 0;
@@ -325,10 +383,23 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
 
       if (bubble) {
         bubble.el.style.visibility = sinking ? 'hidden' : 'visible';
+        const quacking = isQuacking(d, serverNow);
+        const champion = state.round.championId === d.id;
+        if (quacking !== bubble.quacking || champion !== bubble.champion) {
+          bubble.quacking = quacking;
+          bubble.champion = champion;
+          styleBubble(bubble);
+        }
+        const label = quacking ? 'QUACK!' : d.name;
+        if (bubble.name.textContent !== label) bubble.name.textContent = label;
         const top = height - (centreY + duckHeight / 2) - bubble.el.offsetHeight - 4;
         bubble.el.style.transform = `translate(${px - bubble.el.offsetWidth / 2}px, ${top}px)`;
       }
     }
+
+    const line = roundBanner(state.round, ducks, serverNow);
+    banner.style.visibility = line === null ? 'hidden' : 'visible';
+    if (line !== null && banner.textContent !== line) banner.textContent = line;
     ducksMesh!.count = ducks.length;
     ducksMesh!.instanceMatrix.needsUpdate = true;
     speciesAttr!.needsUpdate = true;

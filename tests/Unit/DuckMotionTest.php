@@ -23,6 +23,7 @@ test('DuckMotion matches the shared fixture', function (array $case) {
         (float) $case['spawnedAt'],
         (float) $case['at'],
         (float) ($case['trackLength'] ?? DuckMotion::TRACK_LENGTH),
+        isset($case['leavesAt']) ? (float) $case['leavesAt'] : null,
     );
 
     expect(abs($got['x'] - $case['x']))->toBeLessThanOrEqual($fixtures['tolerance'])

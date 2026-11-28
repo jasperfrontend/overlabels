@@ -20,6 +20,7 @@ use Illuminate\Http\Request;
  *   - `private-alerts.<owner_twitch_id>`
  *   - `private-twitch-events.<owner_twitch_id>`
  *   - `private-lists.<owner_twitch_id>.<slug>`  (any of the owner's lists)
+ *   - `private-duck-pond.<owner_twitch_id>`  (a presence signal, carries nothing)
  *
  * The list channel lets external consumers (a custom wheel page) subscribe
  * to a single List's live updates with just an overlay token. The
@@ -56,6 +57,10 @@ class OverlayBroadcastingAuthController extends Controller
         $allowed = [
             'private-alerts.'.$twitchId,
             'private-twitch-events.'.$twitchId,
+            // Duck'n Quack's presence signal: the OBS pond joins it so the
+            // server can ask Reverb whether a pond is on screen (DuckPondGate).
+            // Nothing is ever broadcast on it.
+            'private-duck-pond.'.$twitchId,
         ];
 
         // List-scoped channels: private-lists.<owner_twitch_id>.<slug>. The

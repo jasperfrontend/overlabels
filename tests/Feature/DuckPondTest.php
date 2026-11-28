@@ -2,10 +2,12 @@
 
 use App\Events\DuckPondUpdated;
 use App\Models\Duck;
+use App\Models\DuckPond;
 use App\Models\OverlayAccessToken;
 use App\Models\OverlayTemplate;
 use App\Models\User;
 use App\Services\Ducks\DuckMotion;
+use App\Services\Ducks\DuckPondGate;
 use App\Services\Ducks\DuckService;
 use App\Services\TwitchApiService;
 use App\Services\TwitchTokenService;
@@ -28,7 +30,26 @@ beforeEach(function () {
         $mock->shouldReceive('getExtendedUserData')->andReturn([]);
         $mock->shouldReceive('enrichEventWithUserAvatars')->andReturnUsing(fn ($t, $e) => $e);
     });
+
+    // The gate (live or Test mode, and an OBS pond on screen) is open unless
+    // a test closes it. The real gate asks Reverb.
+    $this->gate = new class extends DuckPondGate
+    {
+        public bool $open = true;
+
+        public function isOpen(User $streamer): bool
+        {
+            return $this->open;
+        }
+    };
+    $this->app->instance(DuckPondGate::class, $this->gate);
 });
+
+/** Put the pond in a live round, for tests about what happens during one. Test-only write. */
+function livePond(User $user): void
+{
+    DuckPond::updateOrCreate(['user_id' => $user->id], ['state' => DuckPond::LIVE, 'state_until' => null, 'round' => 1]);
+}
 
 function renderDuckOverlay(User $user, string $html): TestResponse
 {
@@ -99,7 +120,7 @@ test('a new duck is broadcast to the ponds as one small delta, a repeat join is 
     Event::assertDispatched(DuckPondUpdated::class, function (DuckPondUpdated $e) use ($duck) {
         return $e->broadcasterId === (string) $this->user->twitch_id
             && $e->broadcastAs() === 'duck.updated'
-            && $e->broadcastWith() === ['ducks' => [$duck->toPond()], 'pop' => null]
+            && $e->broadcastWith() === ['ducks' => [$duck->toPond()], 'pop' => null, 'round' => null, 'removed' => []]
             && strlen(json_encode($e->broadcastWith())) < 1024;
     });
 });
@@ -116,6 +137,7 @@ test('one pond per streamer: the same chatter can have a duck in two channels', 
 });
 
 test('a template that draws a pond gets every duck, its motion inputs and the server clock', function () {
+    $this->gate->open = false; // two ducks and an open gate would start a countdown
     $service = app(DuckService::class);
     $a = $service->join($this->user, 'quietfox', 'QuietFox');
     $b = $service->join($this->user, 'noodlebyte', 'noodlebyte');
@@ -128,7 +150,8 @@ test('a template that draws a pond gets every duck, its motion inputs and the se
         ->and($pond['ducks'])->toHaveCount(2)
         ->and($pond['ducks'][0])->toBe($a->fresh()->toPond())
         ->and($pond['ducks'][1]['login'])->toBe('noodlebyte')
-        ->and(array_keys($pond['ducks'][0]))->toBe(['id', 'login', 'name', 'species', 'startX', 'speed', 'direction', 'spawnedAt', 'pops', 'hitAt']);
+        ->and(array_keys($pond['ducks'][0]))->toBe(['id', 'login', 'name', 'species', 'startX', 'speed', 'direction', 'spawnedAt', 'pops', 'hitAt', 'leavesAt', 'quacksLeft', 'lastQuackAt'])
+        ->and($pond['round'])->toBe(['state' => DuckPond::RESTING, 'until' => null, 'number' => 0, 'championId' => null]);
 });
 
 test('a template without a pond ships no pond', function () {
@@ -153,9 +176,21 @@ function parkDuck(Duck $duck, float $x, int $pops = 1): Duck
     return $duck->fresh();
 }
 
+/**
+ * Ducks join BEFORE the round goes live: a live round with a single duck in it
+ * ends on the spot (that duck is champion), so single-duck tests add a
+ * bystander parked far away.
+ */
+function bystander(DuckService $service, User $user): Duck
+{
+    return parkDuck($service->join($user, 'bystander', 'bystander'), 980);
+}
+
 test('a pop spends one pop and broadcasts the popper and the ball', function () {
     $service = app(DuckService::class);
     $popper = parkDuck($service->join($this->user, 'quietfox', 'QuietFox'), 500, pops: 2);
+    bystander($service, $this->user);
+    livePond($this->user);
     Event::fake([DuckPondUpdated::class]);
 
     $pop = $service->pop($this->user, 'quietfox', 'QuietFox', side: -1, angle: 45);
@@ -164,7 +199,8 @@ test('a pop spends one pop and broadcasts the popper and the ball', function () 
         ->and($pop['side'])->toBe(-1)
         ->and($pop['angle'])->toBe(45)
         ->and($pop['hitId'])->toBeNull()
-        ->and($popper->fresh()->pops)->toBe(1);
+        ->and($popper->fresh()->pops)->toBe(1)
+        ->and($popper->fresh()->leaves_at)->toEqualWithDelta(DuckService::now() + DuckService::LEAVE_SECONDS, 0.01);
     Event::assertDispatched(DuckPondUpdated::class, fn (DuckPondUpdated $e) => $e->pop === $pop
         && count($e->ducks) === 1
         && $e->ducks[0]['pops'] === 1);
@@ -173,6 +209,8 @@ test('a pop spends one pop and broadcasts the popper and the ball', function () 
 test('a pop at 0 degrees lands on the popper, a moment later', function () {
     $service = app(DuckService::class);
     $popper = parkDuck($service->join($this->user, 'quietfox', 'QuietFox'), 500);
+    bystander($service, $this->user);
+    livePond($this->user);
 
     $pop = $service->pop($this->user, 'quietfox', 'QuietFox', side: 1, angle: 0);
 
@@ -186,6 +224,7 @@ test('a flat pop hits the nearest duck on that side, and only it is marked', fun
     parkDuck($service->join($this->user, 'quietfox', 'QuietFox'), 500);
     $near = parkDuck($service->join($this->user, 'noodlebyte', 'noodlebyte'), 600);
     $far = parkDuck($service->join($this->user, 'pixelmoth', 'pixelmoth'), 800);
+    livePond($this->user);
     Event::fake([DuckPondUpdated::class]);
 
     $pop = $service->pop($this->user, 'quietfox', 'QuietFox', side: 1, angle: 90);
@@ -201,6 +240,7 @@ test('a duck already claimed by an earlier ball is never hit twice', function ()
     parkDuck($service->join($this->user, 'quietfox', 'QuietFox'), 500, pops: 2);
     $near = parkDuck($service->join($this->user, 'noodlebyte', 'noodlebyte'), 600);
     $far = parkDuck($service->join($this->user, 'pixelmoth', 'pixelmoth'), 800);
+    livePond($this->user);
 
     $service->pop($this->user, 'quietfox', 'QuietFox', side: 1, angle: 90);
     $second = $service->pop($this->user, 'quietfox', 'QuietFox', side: 1, angle: 90);
@@ -212,6 +252,8 @@ test('a duck already claimed by an earlier ball is never hit twice', function ()
 test('an empty magazine pops nothing and broadcasts nothing', function () {
     $service = app(DuckService::class);
     $duck = parkDuck($service->join($this->user, 'quietfox', 'QuietFox'), 500, pops: 0);
+    bystander($service, $this->user);
+    livePond($this->user);
     Event::fake([DuckPondUpdated::class]);
 
     expect($service->pop($this->user, 'quietfox', 'QuietFox', side: 1, angle: 45))->toBeNull()
@@ -222,6 +264,8 @@ test('an empty magazine pops nothing and broadcasts nothing', function () {
 test('a duck that has been hit cannot pop any more', function () {
     $service = app(DuckService::class);
     $duck = parkDuck($service->join($this->user, 'quietfox', 'QuietFox'), 500, pops: 3);
+    bystander($service, $this->user);
+    livePond($this->user);
     Duck::whereKey($duck->id)->update(['hit_at' => microtime(true) - 1]);
 
     expect($service->pop($this->user, 'quietfox', 'QuietFox', side: 1, angle: 45))->toBeNull()
@@ -230,6 +274,8 @@ test('a duck that has been hit cannot pop any more', function () {
 
 test('popping without a duck joins first, then pops', function () {
     $service = app(DuckService::class);
+    bystander($service, $this->user);
+    livePond($this->user);
 
     $pop = $service->pop($this->user, 'newcomer', 'Newcomer', side: 1, angle: 45);
 
@@ -256,7 +302,7 @@ test('DuckService is the only code that writes ducks', function () {
     // nothing can move, add or remove a duck behind the referee's back. A
     // structural scan, the way IntegrationProvisioningTest guards provision().
     $offenders = [];
-    $pattern = '/\bDuck::(create|insert|upsert|updateOrCreate|firstOrCreate|query\(\)->(update|delete)|where\(.*\)->(update|delete))|\$duck->(save|update|delete)\(/';
+    $pattern = '/\bDuck(Pond)?::(create|insert|upsert|updateOrCreate|firstOrCreate|query\(\)->(update|delete)|where\(.*\)->(update|delete))|\$(duck|pond)->(save|update|delete)\(/';
 
     foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(app_path())) as $file) {
         if ($file->getExtension() !== 'php' || str_ends_with($file->getPathname(), 'DuckService.php')) {

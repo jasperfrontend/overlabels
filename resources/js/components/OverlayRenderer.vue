@@ -1660,6 +1660,14 @@ function setupAlertListener() {
   // Listen for alert broadcasts (Laravel Echo requires dot prefix)
   channel.listen('.alert.triggered', handleAlertTriggered);
 
+  // Duck'n Quack: the OBS pond (never the designer preview or a product demo)
+  // joins its own channel and listens to nothing on it. Being there is the
+  // signal: the server asks Reverb whether anyone is, and only starts rounds
+  // while a pond is on screen. Nothing is sent; see DuckPondGate.
+  if (templateUsesDuckPond.value && !props.sample && !props.demo) {
+    window.Echo.private(`duck-pond.${userId.value}`);
+  }
+
   // Pre-synthesized TTS audio for a previously-triggered alert. Arrives
   // asynchronously (synthesis takes ~700ms-2s); we correlate by alert_id
   // and play after the alert's tts_delay_ms relative to when the alert fired.

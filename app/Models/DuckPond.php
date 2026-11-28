@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Where a channel's Duck'n Quack round is. One row per channel; DuckService
+ * is the only writer. See the ducks migration for the columns.
+ */
+class DuckPond extends Model
+{
+    public const string RESTING = 'resting';
+
+    public const string STARTING = 'starting';
+
+    public const string LIVE = 'live';
+
+    public const string CHAMPION = 'champion';
+
+    protected $fillable = [
+        'user_id',
+        'state',
+        'state_until',
+        'round',
+        'champion_duck_id',
+        'next_check_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'state_until' => 'float',
+            'round' => 'integer',
+            'champion_duck_id' => 'integer',
+            'next_check_at' => 'float',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * The round as every pond receives it.
+     *
+     * @return array{state: string, until: float|null, number: int, championId: int|null}
+     */
+    public function toPond(): array
+    {
+        return [
+            'state' => $this->state,
+            'until' => $this->state_until,
+            'number' => $this->round,
+            'championId' => $this->champion_duck_id,
+        ];
+    }
+}

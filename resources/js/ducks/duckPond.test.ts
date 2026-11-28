@@ -1,32 +1,40 @@
 import { describe, expect, it } from 'vitest';
 import { TRACK_LENGTH } from './duckMotion';
-import type { PondPop, PondState } from './duckPondState';
+import type { PondDuck, PondPop, PondState } from './duckPondState';
 import {
   applyDuckUpdate,
   ballHeight,
   EMPTY_POND,
   FACE_THROW_SECONDS,
   flightProgress,
+  isQuacking,
   pondFromPayload,
+  QUACK_SHOW_SECONDS,
+  roundBanner,
   throwFacing,
   trackToPixels,
 } from './duckPondState';
 import { DUCK_POND_TAG, replaceDuckPondTags, sourceUsesDuckPond } from './duckPondTag';
 import { duckPixels, SPECIES, SPRITE_HEIGHT, SPRITE_WIDTH } from './duckSprites';
 
-const duck = (id: number, extra: Record<string, unknown> = {}) => ({
-  id,
-  login: `duck${id}`,
-  name: `Duck${id}`,
-  species: id % 27,
-  startX: 100,
-  speed: 40,
-  direction: 1,
-  spawnedAt: 1795900000,
-  pops: 1,
-  hitAt: null,
-  ...extra,
-});
+// Record rather than Partial<PondDuck>: some tests hand in deliberately malformed values.
+const duck = (id: number, extra: Record<string, unknown> = {}): PondDuck =>
+  ({
+    id,
+    login: `duck${id}`,
+    name: `Duck${id}`,
+    species: id % 27,
+    startX: 100,
+    speed: 40,
+    direction: 1,
+    spawnedAt: 1795900000,
+    pops: 1,
+    hitAt: null,
+    leavesAt: 1795900030,
+    quacksLeft: 3,
+    lastQuackAt: null,
+    ...extra,
+  }) as unknown as PondDuck;
 
 const pop = (extra: Partial<PondPop> = {}): PondPop => ({
   byId: 1,
@@ -141,6 +149,37 @@ describe('pond state', () => {
     expect(trackToPixels(0, width, scale)).toBe(half);
     expect(trackToPixels(TRACK_LENGTH, width, scale)).toBe(width - half);
     expect(Number.isInteger(trackToPixels(333.3, width, scale))).toBe(true);
+  });
+});
+
+describe('rounds', () => {
+  it('reads the round from the payload, resting when it is missing', () => {
+    const live = pondFromPayload({ server_now: 5, round: { state: 'live', until: null, number: 3, championId: null }, ducks: [] }, 5);
+    expect(live.round).toEqual({ state: 'live', until: null, number: 3, championId: null });
+    expect(pondFromPayload({ server_now: 5, ducks: [] }, 5).round.state).toBe('resting');
+  });
+
+  it('takes a round change and clears the ducks it names as removed', () => {
+    let pond = { ...EMPTY_POND, ducks: [duck(1), duck(2)] } as PondState;
+    pond = applyDuckUpdate(pond, { ducks: [], pop: null, round: { state: 'resting', until: null, number: 4, championId: 1 }, removed: [2] }, 0);
+    expect(pond.round.number).toBe(4);
+    expect(pond.ducks.map((d) => d.id)).toEqual([1]);
+  });
+
+  it('says what the round is doing, and nothing while resting', () => {
+    const ducks = [duck(1, { name: 'QuietFox' })];
+    expect(roundBanner({ state: 'starting', until: 1012.2, number: 2, championId: null }, ducks, 1000)).toBe('Round 3 starts in 13');
+    expect(roundBanner({ state: 'live', until: null, number: 3, championId: null }, ducks, 1000)).toBe('Round 3');
+    expect(roundBanner({ state: 'champion', until: 1010, number: 3, championId: 1 }, ducks, 1000)).toBe('QuietFox wins round 3!');
+    expect(roundBanner({ state: 'resting', until: null, number: 3, championId: 1 }, ducks, 1000)).toBeNull();
+  });
+
+  it('shows QUACK for a moment after a quack', () => {
+    const d = duck(1, { lastQuackAt: 1000 });
+    expect(isQuacking(d, 999)).toBe(false);
+    expect(isQuacking(d, 1000.5)).toBe(true);
+    expect(isQuacking(d, 1000 + QUACK_SHOW_SECONDS)).toBe(false);
+    expect(isQuacking(duck(2), 1000)).toBe(false);
   });
 });
 

@@ -50,6 +50,50 @@
       "facing": 1
     },
     { "name": "three hours into a stream", "startX": 0, "speed": 40, "direction": 1, "spawnedAt": 0, "at": 10812.5, "x": 500, "facing": 1 },
-    { "name": "a shorter track", "startX": 450, "speed": 100, "direction": 1, "spawnedAt": 0, "at": 1, "trackLength": 500, "x": 450, "facing": -1 }
+    { "name": "a shorter track", "startX": 450, "speed": 100, "direction": 1, "spawnedAt": 0, "at": 1, "trackLength": 500, "x": 450, "facing": -1 },
+    {
+      "name": "still bouncing before its leave timer",
+      "startX": 100,
+      "speed": 50,
+      "direction": 1,
+      "spawnedAt": 0,
+      "leavesAt": 30,
+      "at": 20,
+      "x": 900,
+      "facing": -1
+    },
+    {
+      "name": "exactly at its leave timer, not gone yet",
+      "startX": 100,
+      "speed": 50,
+      "direction": 1,
+      "spawnedAt": 0,
+      "leavesAt": 4,
+      "at": 4,
+      "x": 300,
+      "facing": 1
+    },
+    {
+      "name": "swims straight off past the edge, no bounce",
+      "startX": 100,
+      "speed": 50,
+      "direction": 1,
+      "spawnedAt": 0,
+      "leavesAt": 4,
+      "at": 20,
+      "x": 1100,
+      "facing": 1
+    },
+    {
+      "name": "just turned around, so swims all the way across",
+      "startX": 100,
+      "speed": 50,
+      "direction": 1,
+      "spawnedAt": 0,
+      "leavesAt": 19,
+      "at": 40,
+      "x": -100,
+      "facing": -1
+    }
   ]
 }

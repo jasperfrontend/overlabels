@@ -23,6 +23,12 @@ namespace App\Services\Ducks;
  *
  * Times are Unix seconds (floats). Before it joined, a duck sits at its
  * starting point. Pure functions, no state.
+ *
+ * Swimming off: from `leavesAt` (its leave timer ran out) a duck stops
+ * bouncing and keeps swimming the way it faced at that moment, straight off
+ * the screen. A duck that had just turned around therefore swims all the way
+ * across first. x then runs past 0 or TRACK_LENGTH; the duck is out of play
+ * from `leavesAt` on.
  */
 final class DuckMotion
 {
@@ -35,10 +41,20 @@ final class DuckMotion
      * @param  int  $direction  1 = set off to the right, -1 = to the left
      * @param  float  $spawnedAt  Unix seconds it joined
      * @param  float  $at  Unix seconds to ask about
+     * @param  float|null  $leavesAt  Unix seconds its leave timer runs out; null = never
      * @return array{x: float, facing: int} facing is 1 (right) or -1 (left)
      */
-    public static function at(float $startX, float $speed, int $direction, float $spawnedAt, float $at, float $trackLength = self::TRACK_LENGTH): array
+    public static function at(float $startX, float $speed, int $direction, float $spawnedAt, float $at, float $trackLength = self::TRACK_LENGTH, ?float $leavesAt = null): array
     {
+        if ($leavesAt !== null && $at > $leavesAt) {
+            $there = self::at($startX, $speed, $direction, $spawnedAt, $leavesAt, $trackLength);
+
+            return [
+                'x' => $there['x'] + $there['facing'] * $speed * ($at - $leavesAt),
+                'facing' => $there['facing'],
+            ];
+        }
+
         $elapsed = max(0.0, $at - $spawnedAt);
 
         // Unfold the bounces: walk a straight line, then fold it back into

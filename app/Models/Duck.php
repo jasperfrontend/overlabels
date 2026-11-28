@@ -24,6 +24,9 @@ class Duck extends Model
         'spawned_at',
         'pops',
         'hit_at',
+        'leaves_at',
+        'quacks_left',
+        'last_quack_at',
     ];
 
     protected function casts(): array
@@ -36,6 +39,9 @@ class Duck extends Model
             'spawned_at' => 'float',
             'pops' => 'integer',
             'hit_at' => 'float',
+            'leaves_at' => 'float',
+            'quacks_left' => 'integer',
+            'last_quack_at' => 'float',
         ];
     }
 
@@ -49,7 +55,7 @@ class Duck extends Model
      * duck.updated delta. Exactly the inputs duckMotion.ts needs, plus what
      * the pond draws; never a position.
      *
-     * @return array{id: int, login: string, name: string, species: int, startX: float, speed: float, direction: int, spawnedAt: float, pops: int, hitAt: float|null}
+     * @return array{id: int, login: string, name: string, species: int, startX: float, speed: float, direction: int, spawnedAt: float, pops: int, hitAt: float|null, leavesAt: float, quacksLeft: int, lastQuackAt: float|null}
      */
     public function toPond(): array
     {
@@ -64,12 +70,25 @@ class Duck extends Model
             'spawnedAt' => $this->spawned_at,
             'pops' => $this->pops,
             'hitAt' => $this->hit_at,
+            'leavesAt' => $this->leaves_at,
+            'quacksLeft' => $this->quacks_left,
+            'lastQuackAt' => $this->last_quack_at,
         ];
     }
 
-    /** Where this duck is on the track at a moment (Unix seconds). */
+    /** Where this duck is on the track at a moment (Unix seconds), swimming off included. */
     public function xAt(float $at): float
     {
-        return DuckMotion::at($this->start_x, $this->speed, $this->direction, $this->spawned_at, $at)['x'];
+        return DuckMotion::at($this->start_x, $this->speed, $this->direction, $this->spawned_at, $at, leavesAt: $this->leaves_at)['x'];
+    }
+
+    /**
+     * Whether the duck is still in play at a moment: not yet hit, not yet
+     * swimming off. A ball already on its way does not take a duck out until
+     * it lands.
+     */
+    public function inPlayAt(float $at): bool
+    {
+        return ($this->hit_at === null || $this->hit_at > $at) && $this->leaves_at > $at;
     }
 }

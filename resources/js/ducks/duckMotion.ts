@@ -25,6 +25,11 @@ export interface DuckPath {
   direction: 1 | -1;
   /** Unix seconds it joined. */
   spawnedAt: number;
+  /**
+   * Unix seconds its leave timer runs out; null or absent = never. From then on
+   * it stops bouncing and swims straight off the way it faced (see the PHP twin).
+   */
+  leavesAt?: number | null;
 }
 
 export interface DuckPosition {
@@ -34,6 +39,12 @@ export interface DuckPosition {
 }
 
 export function duckAt(path: DuckPath, at: number, trackLength: number = TRACK_LENGTH): DuckPosition {
+  const leavesAt = path.leavesAt ?? null;
+  if (leavesAt !== null && at > leavesAt) {
+    const there = duckAt({ ...path, leavesAt: null }, leavesAt, trackLength);
+    return { x: there.x + there.facing * path.speed * (at - leavesAt), facing: there.facing };
+  }
+
   const elapsed = Math.max(0, at - path.spawnedAt);
 
   // Unfold the bounces: walk a straight line, then fold it back into the

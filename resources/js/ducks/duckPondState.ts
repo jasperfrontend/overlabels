@@ -25,6 +25,19 @@ export interface PondDuck {
   pops: number;
   /** When a ball lands on it (server Unix seconds); null = in play. */
   hitAt: number | null;
+  /** When its leave timer runs out and it swims off (server Unix seconds). */
+  leavesAt: number;
+  quacksLeft: number;
+  lastQuackAt: number | null;
+}
+
+/** Where the round is (DuckPond::toPond). */
+export interface PondRound {
+  state: 'resting' | 'starting' | 'live' | 'champion';
+  /** When the countdown or the celebration ends; null otherwise. */
+  until: number | null;
+  number: number;
+  championId: number | null;
 }
 
 /** A ball in the air, exactly as the server decided it. Track units, server Unix seconds. */
@@ -42,9 +55,15 @@ export interface PondPop {
 export interface PondState {
   /** Seconds to add to this browser's clock to get the server's. */
   clockOffset: number;
+  round: PondRound;
   ducks: PondDuck[];
   pops: PondPop[];
 }
+
+/** How long QUACK shows after a quack, in seconds. */
+export const QUACK_SHOW_SECONDS = 1.2;
+
+const RESTING: PondRound = { state: 'resting', until: null, number: 0, championId: null };
 
 /** How long a hit duck takes to sink and fade, in seconds. */
 export const SINK_SECONDS = 1.2;
@@ -55,7 +74,7 @@ export const SPLAT_SECONDS = 0.35;
 /** How long a duck keeps facing the way it popped, in seconds. */
 export const FACE_THROW_SECONDS = 0.6;
 
-export const EMPTY_POND: PondState = { clockOffset: 0, ducks: [], pops: [] };
+export const EMPTY_POND: PondState = { clockOffset: 0, round: RESTING, ducks: [], pops: [] };
 
 function isDuck(value: unknown): value is PondDuck {
   const d = value as PondDuck;
@@ -71,8 +90,22 @@ function isDuck(value: unknown): value is PondDuck {
     (d.direction === 1 || d.direction === -1) &&
     Number.isFinite(d.spawnedAt) &&
     Number.isFinite(d.pops) &&
-    (d.hitAt === null || Number.isFinite(d.hitAt))
+    (d.hitAt === null || Number.isFinite(d.hitAt)) &&
+    Number.isFinite(d.leavesAt) &&
+    Number.isFinite(d.quacksLeft) &&
+    (d.lastQuackAt === null || Number.isFinite(d.lastQuackAt))
   );
+}
+
+function toRound(value: unknown): PondRound | null {
+  const r = value as PondRound | null;
+  if (!r || typeof r !== 'object' || !['resting', 'starting', 'live', 'champion'].includes(r.state)) return null;
+  return {
+    state: r.state,
+    until: Number.isFinite(r.until) ? (r.until as number) : null,
+    number: Number.isFinite(r.number) ? r.number : 0,
+    championId: Number.isFinite(r.championId) ? (r.championId as number) : null,
+  };
 }
 
 function isPop(value: unknown): value is PondPop {
@@ -105,31 +138,56 @@ function isPop(value: unknown): value is PondPop {
  * renderer.
  */
 export function pondFromPayload(payload: unknown, localNow: number): PondState {
-  const p = payload as { server_now?: unknown; ducks?: unknown } | null;
-  if (!p || typeof p !== 'object' || !Number.isFinite(p.server_now)) return { clockOffset: 0, ducks: [], pops: [] };
+  const p = payload as { server_now?: unknown; round?: unknown; ducks?: unknown } | null;
+  if (!p || typeof p !== 'object' || !Number.isFinite(p.server_now)) return { ...EMPTY_POND, ducks: [], pops: [] };
   const ducks = Array.isArray(p.ducks) ? p.ducks.filter(isDuck) : [];
-  return { clockOffset: (p.server_now as number) - localNow, ducks, pops: [] };
+  return { clockOffset: (p.server_now as number) - localNow, round: toRound(p.round) ?? RESTING, ducks, pops: [] };
 }
 
 /**
  * A `duck.updated` delta applied: every duck in it is replaced by id (or added),
- * and its pop, if any, joins the balls in the air. Balls long since landed are
- * dropped on the way, measured on the server's clock.
+ * ducks it names as removed leave, the round is replaced when it moved, and its
+ * pop, if any, joins the balls in the air. Balls long since landed are dropped
+ * on the way, measured on the server's clock.
  */
 export function applyDuckUpdate(state: PondState, event: unknown, serverNow: number): PondState {
-  const e = event as { ducks?: unknown; pop?: unknown } | null;
+  const e = event as { ducks?: unknown; pop?: unknown; round?: unknown; removed?: unknown } | null;
   const incoming = Array.isArray(e?.ducks) ? e.ducks.filter(isDuck) : [];
   const pop = isPop(e?.pop) ? e.pop : null;
-  if (incoming.length === 0 && !pop) return state;
+  const round = toRound(e?.round);
+  const removed = new Set(Array.isArray(e?.removed) ? e.removed.filter((id): id is number => Number.isFinite(id)) : []);
+  if (incoming.length === 0 && !pop && !round && removed.size === 0) return state;
 
   const byId = new Map(incoming.map((d) => [d.id, d]));
-  const ducks = state.ducks.map((d) => byId.get(d.id) ?? d);
+  const ducks = state.ducks.filter((d) => !removed.has(d.id)).map((d) => byId.get(d.id) ?? d);
   for (const d of incoming) if (!state.ducks.some((s) => s.id === d.id)) ducks.push(d);
 
   const pops = state.pops.filter((p) => p.landsAt + SPLAT_SECONDS > serverNow);
   if (pop) pops.push(pop);
 
-  return { ...state, ducks, pops };
+  return { ...state, round: round ?? state.round, ducks, pops };
+}
+
+/** Whether a duck is showing QUACK right now. */
+export function isQuacking(duck: PondDuck, serverNow: number): boolean {
+  return duck.lastQuackAt !== null && serverNow >= duck.lastQuackAt && serverNow < duck.lastQuackAt + QUACK_SHOW_SECONDS;
+}
+
+/**
+ * The line above the pond for where the round is, or null when there is
+ * nothing to say (resting). Never the banned words: pop, hit, gone, waddled off.
+ */
+export function roundBanner(round: PondRound, ducks: PondDuck[], serverNow: number): string | null {
+  if (round.state === 'starting' && round.until !== null) {
+    const seconds = Math.max(0, Math.ceil(round.until - serverNow));
+    return `Round ${round.number + 1} starts in ${seconds}`;
+  }
+  if (round.state === 'live') return `Round ${round.number}`;
+  if (round.state === 'champion') {
+    const champ = ducks.find((d) => d.id === round.championId);
+    return champ ? `${champ.name} wins round ${round.number}!` : `Round ${round.number} is over`;
+  }
+  return null;
 }
 
 /**
