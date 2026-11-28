@@ -88,7 +88,7 @@ it('anchors llms.txt from the homepage', function () {
     expect($html)
         ->toContain('href="/llms.txt"')
         ->toContain('href="/help/llms-txt"')
-        ->toContain('Reading this as a machine?');
+        ->toContain('Machine reading this?');
 });
 
 it('links llms.txt from every reference page, not just the index', function () {
