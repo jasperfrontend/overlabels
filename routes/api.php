@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\Internal\BotCheckinController;
 use App\Http\Controllers\Api\Internal\BotCommandController;
 use App\Http\Controllers\Api\Internal\BotCommandMapController;
 use App\Http\Controllers\Api\Internal\BotControlController;
+use App\Http\Controllers\Api\Internal\BotDuckController;
 use App\Http\Controllers\Api\Internal\BotFollowageController;
 use App\Http\Controllers\Api\Internal\BotForgetMeController;
 use App\Http\Controllers\Api\Internal\BotListActionController;
@@ -290,6 +291,8 @@ Route::prefix('/internal/bot')
             Route::post('/checkin/{login}', [BotCheckinController::class, 'store'])
                 ->where('login', '[a-z0-9_]+');
             Route::post('/tower/{login}', [BotTowerController::class, 'store'])
+                ->where('login', '[a-z0-9_]+');
+            Route::post('/duck/{login}', [BotDuckController::class, 'store'])
                 ->where('login', '[a-z0-9_]+');
             Route::get('/outbox', [BotOutboxController::class, 'index']);
             Route::post('/settings/{login}/controls-access', [BotSettingsController::class, 'setControlsAccess'])

@@ -6,6 +6,7 @@ use App\Events\DuckPondUpdated;
 use App\Jobs\EvaluateDuckPond;
 use App\Models\Duck;
 use App\Models\DuckPond;
+use App\Models\ExternalIntegration;
 use App\Models\User;
 use Illuminate\Queue\SyncQueue;
 use Illuminate\Support\Carbon;
@@ -279,7 +280,7 @@ final class DuckService
                         }
                     }
                     $ducks = $ducks->reject(fn (Duck $d) => in_array($d->id, $removed, true))->values();
-                    if ($inPlay->count() >= self::MIN_DUCKS && $isOpen()) {
+                    if (! $pond->paused && $inPlay->count() >= self::MIN_DUCKS && $isOpen()) {
                         $pond->state = DuckPond::STARTING;
                         $pond->state_until = $now + self::COUNTDOWN_SECONDS;
                     }
@@ -349,6 +350,161 @@ final class DuckService
                 );
             }
         });
+    }
+
+    // ------- the streamer's and mods' verbs (`!ol duck ...`) -------
+
+    /**
+     * `!ol duck start`: a round now, skipping the countdown. Lifts a pause.
+     * Needs MIN_DUCKS ducks in play; with fewer, the pause is still lifted and
+     * the round starts by itself once enough ducks join. Ignores the gate: a
+     * mod asking for a round is the streamer's call.
+     */
+    public function adminStart(User $streamer): string
+    {
+        return DB::transaction(function () use ($streamer) {
+            $pond = $this->pondFor($streamer, lock: true);
+            $ducks = Duck::where('user_id', $streamer->id)->lockForUpdate()->get();
+            $now = self::now();
+            $before = $pond->toPond();
+            $wasPaused = $pond->paused;
+            $pond->paused = false;
+
+            if (in_array($pond->state, [DuckPond::LIVE, DuckPond::CHAMPION], true)) {
+                $pond->save();
+
+                return 'a round is already on';
+            }
+
+            if ($ducks->filter(fn (Duck $d) => $d->inPlayAt($now))->count() < self::MIN_DUCKS) {
+                $pond->save();
+
+                return 'it takes '.self::MIN_DUCKS.' ducks to start a round - !duck to join'.($wasPaused ? ', rounds start by themselves again' : '');
+            }
+
+            $pond->state = DuckPond::LIVE;
+            $pond->state_until = null;
+            $pond->round += 1;
+            $pond->save();
+            $this->afterAdmin($streamer, $pond, $before, [], []);
+
+            return "round {$pond->round} is on!";
+        });
+    }
+
+    /**
+     * `!ol duck stop`: the round ends for good with nothing decided, no winner,
+     * and no round starts by itself until `!ol duck start`. For a stream that
+     * ends suddenly or something going wrong.
+     */
+    public function adminStop(User $streamer): string
+    {
+        return DB::transaction(function () use ($streamer) {
+            $pond = $this->pondFor($streamer, lock: true);
+            $ducks = Duck::where('user_id', $streamer->id)->lockForUpdate()->get();
+            $before = $pond->toPond();
+            $removed = [];
+            $refreshed = [];
+
+            $pond->state = DuckPond::RESTING;
+            $pond->state_until = null;
+            $pond->paused = true;
+            $this->endRound($ducks, self::now(), $removed, $refreshed);
+            $pond->save();
+            $this->afterAdmin($streamer, $pond, $before, $removed, $refreshed);
+
+            return 'the pond rests - !ol duck start for the next round';
+        });
+    }
+
+    /**
+     * `!ol duck reset`: the round is voided and starts fresh, so play carries
+     * on. Every duck hit this round is back in the water, quacks come back, and
+     * a new countdown runs. The voided round does not count.
+     */
+    public function adminReset(User $streamer): string
+    {
+        return DB::transaction(function () use ($streamer) {
+            $pond = $this->pondFor($streamer, lock: true);
+            $ducks = Duck::where('user_id', $streamer->id)->lockForUpdate()->get();
+            $now = self::now();
+            $before = $pond->toPond();
+            $refreshed = [];
+
+            foreach ($ducks as $d) {
+                if ($d->leaves_at <= $now) {
+                    continue; // swam off: gone, a reset does not fetch it back
+                }
+                $d->hit_at = null;
+                $d->quacks_left = self::QUACKS_PER_ROUND;
+                $d->save();
+                $refreshed[$d->id] = $d;
+            }
+
+            $pond->paused = false;
+            if (in_array($pond->state, [DuckPond::LIVE, DuckPond::CHAMPION], true)) {
+                $pond->round = max(0, $pond->round - 1); // the voided round does not count
+            }
+            $pond->state = DuckPond::STARTING;
+            $pond->state_until = $now + self::COUNTDOWN_SECONDS;
+            $pond->save();
+            $this->afterAdmin($streamer, $pond, $before, [], $refreshed);
+
+            return 'round reset - a fresh one starts in '.(int) self::COUNTDOWN_SECONDS.' seconds';
+        });
+    }
+
+    /**
+     * `!ol duck disable` / `enable`: the whole game off and on. Off, the duck
+     * commands are ignored and no round starts; the ducks stay where they are.
+     */
+    public function adminSetEnabled(User $streamer, bool $enabled): string
+    {
+        $integration = ExternalIntegration::where('user_id', $streamer->id)->where('service', DuckPondGate::SERVICE)->first();
+        if (! $integration) {
+            return "Duck'n Quack is not installed on this channel";
+        }
+        $integration->enabled = $enabled;
+        $integration->save();
+
+        if (! $enabled) {
+            $this->adminStop($streamer);
+
+            return "Duck'n Quack is off - !ol duck enable to switch it back on";
+        }
+
+        DB::transaction(function () use ($streamer) {
+            $pond = $this->pondFor($streamer, lock: true);
+            $pond->paused = false;
+            $pond->save();
+        });
+        $this->evaluate($streamer);
+
+        return "Duck'n Quack is on";
+    }
+
+    /**
+     * After a verb: tell every pond and schedule the next moment.
+     *
+     * @param  array<string, mixed>  $before
+     * @param  list<int>  $removed
+     * @param  array<int, Duck>  $refreshed
+     */
+    private function afterAdmin(User $streamer, DuckPond $pond, array $before, array $removed, array $refreshed): void
+    {
+        $ducks = Duck::where('user_id', $streamer->id)->get();
+        $pond->next_check_at = $this->schedule($streamer, $pond, $ducks, self::now(), false);
+        $pond->save();
+
+        if ($pond->toPond() !== $before || $removed !== [] || $refreshed !== []) {
+            DuckPondUpdated::dispatch(
+                (string) $streamer->twitch_id,
+                array_values(array_map(fn (Duck $d) => $d->toPond(), $refreshed)),
+                null,
+                $pond->toPond(),
+                $removed,
+            );
+        }
     }
 
     /**

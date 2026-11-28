@@ -66,6 +66,8 @@ return new class extends Migration
             $table->unsignedInteger('round')->default(0);
             $table->unsignedBigInteger('champion_duck_id')->nullable();
             $table->double('next_check_at')->nullable();
+            // `!ol duck stop`: no round starts by itself until `!ol duck start`.
+            $table->boolean('paused')->default(false);
             $table->timestamps();
         });
     }

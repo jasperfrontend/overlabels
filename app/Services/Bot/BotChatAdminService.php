@@ -6,6 +6,7 @@ use App\Models\BotAlias;
 use App\Models\BotBuiltin;
 use App\Models\BotCommand;
 use App\Models\User;
+use App\Services\Ducks\DuckService;
 use App\Services\LivingTitleService;
 use App\Services\OverloadReports\BusyStretch;
 use Illuminate\Validation\ValidationException;
@@ -31,6 +32,7 @@ readonly class BotChatAdminService
         private BotAliasValidator $aliasValidator,
         private BotCounterService $counters,
         private LivingTitleService $titles,
+        private DuckService $ducks,
     ) {}
 
     /**
@@ -75,9 +77,15 @@ readonly class BotChatAdminService
             'title:resume' => $this->titleResume($owner),
             'title:off' => $this->titleOff($owner),
             'report:stop' => $this->reportStop($owner),
+            'duck:start' => $this->ducks->adminStart($owner),
+            'duck:stop' => $this->ducks->adminStop($owner),
+            'duck:reset' => $this->ducks->adminReset($owner),
+            'duck:disable' => $this->ducks->adminSetEnabled($owner, false),
+            'duck:enable' => $this->ducks->adminSetEnabled($owner, true),
             default => match ($subject) {
                 'title' => 'do you mean !ol title [set, show, resume, off]',
                 'report' => 'do you mean !ol report stop',
+                'duck' => 'do you mean !ol duck [start, stop, reset, disable, enable]',
                 default => 'unknown !ol command - try !ol help',
             },
         };

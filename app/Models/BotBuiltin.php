@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 class BotBuiltin extends Model
 {
@@ -100,16 +101,92 @@ class BotBuiltin extends Model
         }
     }
 
-    /** The DEFAULTS entry for a command, or null for a verb we no longer ship. */
+    /**
+     * Product builtins that exist ONLY for streamers who installed the product,
+     * created by installFor() and removed by uninstallFor(). Deliberately NOT in
+     * DEFAULTS, for two reasons that both come from the words being generic:
+     *
+     *  - DEFAULTS is seeded for every bot user, and a builtin outranks the
+     *    streamer's own custom command of the same name in the command map. A
+     *    channel with its own `!pop` would lose it to a game it never installed.
+     *  - DEFAULTS is also the reserved-word list (BotCommandValidator,
+     *    BotAliasValidator), so nobody could ever make their own `!pop` again.
+     *
+     * Duck'n Quack's three verbs, decided 2026-11-28 while building M6. The
+     * two-edit rule (DEFAULTS + backfill) does not apply: no account has the
+     * product when it ships, and an install is what creates the rows.
+     */
+    public const array INSTALL_ONLY = [
+        ['command' => 'duck', 'permission_level' => 'everyone', 'owner' => self::OWNER_PRODUCT, 'service' => 'ducks'],
+        ['command' => 'pop', 'permission_level' => 'everyone', 'owner' => self::OWNER_PRODUCT, 'service' => 'ducks'],
+        ['command' => 'quack', 'permission_level' => 'everyone', 'owner' => self::OWNER_PRODUCT, 'service' => 'ducks'],
+    ];
+
+    /** Every table a streamer can claim a command name in; builtins outrank all of them in the command map. */
+    private const USER_OWNED_TABLES = [
+        'bot_commands',
+        'bot_aliases',
+        'recipe_chat_triggers',
+        'list_appenders',
+        'list_meta_commands',
+    ];
+
+    /** The DEFAULTS or INSTALL_ONLY entry for a command, or null for a verb we no longer ship. */
     public static function declaration(string $command): ?array
     {
-        foreach (self::DEFAULTS as $def) {
+        foreach ([...self::DEFAULTS, ...self::INSTALL_ONLY] as $def) {
             if ($def['command'] === $command) {
                 return $def;
             }
         }
 
         return null;
+    }
+
+    /**
+     * Give a streamer a product's install-only builtins. A name the streamer
+     * already uses for a command of their own is skipped, so their command
+     * keeps working; the product's settings page can say so. Idempotent.
+     *
+     * @return list<string> the commands skipped because the streamer already uses the name
+     */
+    public static function installFor(User $user, string $service): array
+    {
+        $skipped = [];
+        foreach (self::INSTALL_ONLY as $def) {
+            if (($def['service'] ?? null) !== $service) {
+                continue;
+            }
+            if (self::claimedByUser($user, $def['command'])) {
+                $skipped[] = $def['command'];
+
+                continue;
+            }
+            static::firstOrCreate(
+                ['user_id' => $user->id, 'command' => $def['command']],
+                ['permission_level' => $def['permission_level'], 'enabled' => true],
+            );
+        }
+
+        return $skipped;
+    }
+
+    /** Take a product's install-only builtins away again (an uninstall). */
+    public static function uninstallFor(User $user, string $service): void
+    {
+        $commands = array_column(array_filter(self::INSTALL_ONLY, fn ($d) => ($d['service'] ?? null) === $service), 'command');
+        static::where('user_id', $user->id)->whereIn('command', $commands)->delete();
+    }
+
+    private static function claimedByUser(User $user, string $command): bool
+    {
+        foreach (self::USER_OWNED_TABLES as $table) {
+            if (DB::table($table)->where('user_id', $user->id)->where('command', $command)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

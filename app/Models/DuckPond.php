@@ -26,6 +26,7 @@ class DuckPond extends Model
         'round',
         'champion_duck_id',
         'next_check_at',
+        'paused',
     ];
 
     protected function casts(): array
@@ -35,6 +36,7 @@ class DuckPond extends Model
             'round' => 'integer',
             'champion_duck_id' => 'integer',
             'next_check_at' => 'float',
+            'paused' => 'boolean',
         ];
     }
 
