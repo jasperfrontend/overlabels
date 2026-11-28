@@ -36,6 +36,34 @@ final class DuckService
     public const int SPECIES_COUNT = 27;
 
     /**
+     * The species' names, in duckSprites.ts order (the species number is the
+     * index). Fake ducks are named after them. DuckFakesTest holds this list to
+     * the TypeScript one, so the two cannot drift.
+     */
+    public const array SPECIES_NAMES = [
+        'American Black Duck', 'American Wigeon', 'Black-bellied Whistling Duck', 'Black Scoter',
+        'Blue-winged Teal', 'Bufflehead', 'Canvasback', 'Cinnamon Teal', 'Common Eider',
+        'Common Goldeneye', 'Eurasian Wigeon', 'Gadwall', 'Greater Scaup', 'Green-winged Teal',
+        'Harlequin Duck', 'Hooded Merganser', 'Long-tailed Duck', 'Mallard Duck', 'Mandarin Duck',
+        'Muscovy Duck', 'Northern Pintail', 'Northern Shoveler', 'Pekin Duck', 'Redhead Duck',
+        'Ruddy Duck', 'Tufted Duck', 'Wood Duck',
+    ];
+
+    /** Fake ducks in play at once, however often spawning is asked for. */
+    public const int MAX_FAKES = 10;
+
+    /** Auto-spawn never ticks faster than this, in seconds. */
+    public const int AUTO_INTERVAL_MIN = 10;
+
+    /** A fake duck thinks about acting every this many seconds, at random. */
+    public const float FAKE_ACT_MIN = 4.0;
+
+    public const float FAKE_ACT_MAX = 12.0;
+
+    /** Fake logins carry this prefix; the colon keeps them from ever being a real Twitch login. */
+    public const string FAKE_PREFIX = 'fake:';
+
+    /**
      * A duck's waddle speed, in DuckMotion pond units per second: wide on
      * purpose (Jasper, after the first look), so a slow duck dawdles across in
      * over a minute and a fast one zips over in about twelve seconds.
@@ -253,7 +281,14 @@ final class DuckService
      */
     public function evaluate(User $streamer): void
     {
-        DB::transaction(function () use ($streamer) {
+        // Fake ducks act, and auto-spawn adds them, AFTER the transaction:
+        // their pops and quacks run through pop()/quack(), which evaluate
+        // again. Decided under the lock (and their next moments moved on there,
+        // so nothing acts twice), carried out once it is released.
+        $fakeActs = [];
+        $spawn = 0;
+
+        DB::transaction(function () use ($streamer, &$fakeActs, &$spawn) {
             $pond = $this->pondFor($streamer, lock: true);
             /** @var Collection<int, Duck> $ducks */
             $ducks = Duck::where('user_id', $streamer->id)->orderBy('id')->lockForUpdate()->get();
@@ -337,6 +372,31 @@ final class DuckService
                 break;
             }
 
+            // Fake ducks whose moment has come: pick what each does now, and
+            // when it next thinks about it.
+            foreach ($ducks as $d) {
+                if ($d->is_fake && $d->inPlayAt($now) && $d->next_act_at !== null && $d->next_act_at <= $now) {
+                    $act = $this->fakeChoice($d, $pond, $now);
+                    if ($act !== null) {
+                        $fakeActs[] = [$d->chatter_login, $act];
+                    }
+                    $d->next_act_at = round($now + $this->random->getFloat(self::FAKE_ACT_MIN, self::FAKE_ACT_MAX), 3);
+                    $d->save();
+                }
+            }
+
+            // Auto-spawn, while it is on and the gate is open.
+            $auto = $this->settings($streamer)['auto'];
+            if ($auto === null) {
+                $pond->next_spawn_at = null;
+            } elseif ($pond->next_spawn_at !== null && $pond->next_spawn_at <= $now) {
+                if ($isOpen()) {
+                    $fakesInPlay = $ducks->filter(fn (Duck $d) => $d->is_fake && $d->inPlayAt($now))->count();
+                    $spawn = max(0, min((int) $auto['count'], self::MAX_FAKES - $fakesInPlay));
+                }
+                $pond->next_spawn_at = round($now + max(self::AUTO_INTERVAL_MIN, (int) $auto['interval']), 3);
+            }
+
             $pond->next_check_at = $this->schedule($streamer, $pond, $ducks, $now, $gateOpen === false);
             $pond->save();
 
@@ -349,6 +409,232 @@ final class DuckService
                     $removed,
                 );
             }
+        });
+
+        foreach ($fakeActs as [$login, $act]) {
+            $act === 'pop' ? $this->pop($streamer, $login, $login) : $this->quack($streamer, $login);
+        }
+        if ($spawn > 0) {
+            $this->spawnFakes($streamer, $spawn);
+        }
+    }
+
+    /**
+     * What a fake duck does when its moment comes, or null to just waddle.
+     * In a live round with pops it usually pops (SaveFellowDucks picks the
+     * side, the angle is rolled like anyone's); otherwise it quacks to stay
+     * once its leave timer is past half, while quacks last. Out of quacks and
+     * nobody feeding it, it swims off like any duck.
+     */
+    private function fakeChoice(Duck $duck, DuckPond $pond, float $now): ?string
+    {
+        if ($pond->state === DuckPond::LIVE && $duck->pops > 0 && $this->random->getInt(1, 10) <= 6) {
+            return 'pop';
+        }
+        if ($duck->quacks_left > 0 && $duck->leaves_at - $now < self::LEAVE_SECONDS / 2) {
+            return 'quack';
+        }
+
+        return null;
+    }
+
+    // ------- fake ducks (`!ol duck spawn ...`) -------
+
+    /**
+     * Put up to `$count` fake ducks in the pond, never more than MAX_FAKES in
+     * play at once. Named after their species ("Mallard Duck 2"), never after a
+     * viewer (and never "ducky", a real, banned account). They start with the
+     * streamer's spawn pops (default 0, so real viewers have something to aim
+     * at) and are fed by follows and raids like everyone.
+     *
+     * @return int how many joined
+     */
+    public function spawnFakes(User $streamer, int $count): int
+    {
+        $created = DB::transaction(function () use ($streamer, $count) {
+            $now = self::now();
+            $ducks = Duck::where('user_id', $streamer->id)->lockForUpdate()->get();
+            $room = self::MAX_FAKES - $ducks->filter(fn (Duck $d) => $d->is_fake && $d->inPlayAt($now))->count();
+            $pops = (int) $this->settings($streamer)['spawn_pops'];
+            $taken = $ducks->pluck('chatter_login')->all();
+            $created = [];
+
+            for ($i = 0; $i < min(max(0, $count), $room); $i++) {
+                $species = $this->random->getInt(0, self::SPECIES_COUNT - 1);
+                $name = self::SPECIES_NAMES[$species];
+                $n = 1;
+                while (in_array(self::fakeLogin($name, $n), $taken, true)) {
+                    $n++;
+                }
+                $login = self::fakeLogin($name, $n);
+                $taken[] = $login;
+
+                // A duck that left (row still there until the round ends) frees nothing; a new name is picked above.
+                $created[] = Duck::create([
+                    'user_id' => $streamer->id,
+                    'chatter_twitch_id' => null,
+                    'chatter_login' => $login,
+                    'chatter_display_name' => "{$name} {$n}",
+                    'species' => $species,
+                    'start_x' => round($this->random->getFloat(0, DuckMotion::TRACK_LENGTH), 6),
+                    'speed' => round($this->random->getFloat(self::MIN_SPEED, self::MAX_SPEED), 6),
+                    'direction' => $this->random->getInt(0, 1) === 1 ? 1 : -1,
+                    'spawned_at' => $now,
+                    'pops' => $pops,
+                    'leaves_at' => $now + self::LEAVE_SECONDS,
+                    'quacks_left' => self::QUACKS_PER_ROUND,
+                    'is_fake' => true,
+                    'next_act_at' => round($now + $this->random->getFloat(self::FAKE_ACT_MIN, self::FAKE_ACT_MAX), 3),
+                ]);
+            }
+
+            return $created;
+        });
+
+        if ($created !== []) {
+            DuckPondUpdated::dispatch((string) $streamer->twitch_id, array_map(fn (Duck $d) => $d->toPond(), $created));
+            $this->evaluate($streamer);
+        }
+
+        return count($created);
+    }
+
+    private static function fakeLogin(string $speciesName, int $n): string
+    {
+        return self::FAKE_PREFIX.strtolower(str_replace([' ', '-'], ['_', '_'], $speciesName)).'_'.$n;
+    }
+
+    /**
+     * The duck integration's settings, with their defaults: `spawn_pops` (what
+     * a fake duck starts with), `auto_default` (what a bare `spawn auto`
+     * uses) and `auto` (null while auto-spawn is off).
+     *
+     * @return array{spawn_pops: int, auto_default: array{count: int, interval: int}, auto: array{count: int, interval: int}|null}
+     */
+    public function settings(User $streamer): array
+    {
+        $stored = ExternalIntegration::where('user_id', $streamer->id)->where('service', DuckPondGate::SERVICE)->value('settings') ?? [];
+        if (is_string($stored)) {
+            $stored = json_decode($stored, true) ?: [];
+        }
+
+        return [
+            'spawn_pops' => (int) ($stored['spawn_pops'] ?? 0),
+            'auto_default' => $stored['auto_default'] ?? ['count' => 1, 'interval' => 30],
+            'auto' => $stored['auto'] ?? null,
+        ];
+    }
+
+    /** @param  array<string, mixed>  $changes */
+    private function saveSettings(User $streamer, array $changes): bool
+    {
+        $integration = ExternalIntegration::where('user_id', $streamer->id)->where('service', DuckPondGate::SERVICE)->first();
+        if (! $integration) {
+            return false;
+        }
+        $integration->settings = array_merge($integration->settings ?? [], $changes);
+        $integration->save();
+
+        return true;
+    }
+
+    /**
+     * `!ol duck spawn [1-10]`, `!ol duck spawn auto [N S]`, `!ol duck spawn auto off`.
+     * A bare `spawn` adds one; a bare `spawn auto` uses the saved default.
+     */
+    public function adminSpawn(User $streamer, string $args): string
+    {
+        $words = preg_split('/\s+/', strtolower(trim($args)), -1, PREG_SPLIT_NO_EMPTY);
+
+        if (($words[0] ?? '') === 'auto') {
+            if (($words[1] ?? '') === 'off') {
+                if (! $this->saveSettings($streamer, ['auto' => null])) {
+                    return "Duck'n Quack is not installed on this channel";
+                }
+                $this->setNextSpawn($streamer, null);
+
+                return 'auto-spawn off';
+            }
+
+            $auto = isset($words[1]) ? self::parseAuto($words[1], $words[2] ?? null) : $this->settings($streamer)['auto_default'];
+            if ($auto === null) {
+                return 'usage: !ol duck spawn auto <1-10 ducks> <seconds, at least '.self::AUTO_INTERVAL_MIN.'>, or !ol duck spawn auto off';
+            }
+            if (! $this->saveSettings($streamer, ['auto' => $auto])) {
+                return "Duck'n Quack is not installed on this channel";
+            }
+            $this->setNextSpawn($streamer, self::now());
+            $this->evaluate($streamer);
+
+            return "auto-spawn on: {$auto['count']} every {$auto['interval']} seconds, never more than ".self::MAX_FAKES.' at once';
+        }
+
+        $count = isset($words[0]) ? (int) $words[0] : 1;
+        if ($count < 1 || $count > self::MAX_FAKES) {
+            return 'usage: !ol duck spawn <1-'.self::MAX_FAKES.'>, or !ol duck spawn auto <ducks> <seconds>';
+        }
+        $joined = $this->spawnFakes($streamer, $count);
+
+        return $joined === 0
+            ? 'the pond already holds '.self::MAX_FAKES.' fake ducks'
+            : "{$joined} fake duck".($joined === 1 ? '' : 's').' in the pond';
+    }
+
+    /**
+     * `!ol duck options spawn auto N S` (the default a bare `spawn auto` uses)
+     * and `!ol duck options spawn pops N` (what a fake duck starts with).
+     * The options command mirrors the live one word for word.
+     */
+    public function adminOptions(User $streamer, string $args): string
+    {
+        $words = preg_split('/\s+/', strtolower(trim($args)), -1, PREG_SPLIT_NO_EMPTY);
+        $usage = 'usage: !ol duck options spawn auto <ducks> <seconds>, or !ol duck options spawn pops <0-'.DuckSupport::TIER3_STACK.'>';
+
+        if (($words[0] ?? '') !== 'spawn') {
+            return $usage;
+        }
+
+        if (($words[1] ?? '') === 'auto') {
+            $auto = self::parseAuto($words[2] ?? '', $words[3] ?? null);
+            if ($auto === null) {
+                return $usage;
+            }
+
+            return $this->saveSettings($streamer, ['auto_default' => $auto])
+                ? "saved: !ol duck spawn auto now means {$auto['count']} every {$auto['interval']} seconds"
+                : "Duck'n Quack is not installed on this channel";
+        }
+
+        if (($words[1] ?? '') === 'pops' && isset($words[2]) && ctype_digit($words[2]) && (int) $words[2] <= DuckSupport::TIER3_STACK) {
+            return $this->saveSettings($streamer, ['spawn_pops' => (int) $words[2]])
+                ? "saved: fake ducks start with {$words[2]} pops"
+                : "Duck'n Quack is not installed on this channel";
+        }
+
+        return $usage;
+    }
+
+    /** @return array{count: int, interval: int}|null */
+    private static function parseAuto(string $count, ?string $interval): ?array
+    {
+        if (! ctype_digit($count) || $interval === null || ! ctype_digit($interval)) {
+            return null;
+        }
+        $c = (int) $count;
+        $s = (int) $interval;
+        if ($c < 1 || $c > self::MAX_FAKES || $s < self::AUTO_INTERVAL_MIN) {
+            return null;
+        }
+
+        return ['count' => $c, 'interval' => $s];
+    }
+
+    private function setNextSpawn(User $streamer, ?float $at): void
+    {
+        DB::transaction(function () use ($streamer, $at) {
+            $pond = $this->pondFor($streamer, lock: true);
+            $pond->next_spawn_at = $at;
+            $pond->save();
         });
     }
 
@@ -636,11 +922,17 @@ final class DuckService
         if ($pond->state_until !== null) {
             $due[] = $pond->state_until;
         }
+        if ($pond->next_spawn_at !== null) {
+            $due[] = $pond->next_spawn_at;
+        }
         foreach ($ducks as $d) {
             if ($d->inPlayAt($now)) {
                 $due[] = $d->leaves_at;
                 if ($d->hit_at !== null) {
                     $due[] = $d->hit_at;
+                }
+                if ($d->is_fake && $d->next_act_at !== null) {
+                    $due[] = $d->next_act_at;
                 }
             } elseif ($pond->state === DuckPond::RESTING) {
                 $due[] = self::outSince($d) + self::GONE_AFTER;

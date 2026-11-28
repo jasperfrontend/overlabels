@@ -130,6 +130,7 @@ const STYLE = `
 .ol-duck-pip, .ol-duck-qdot { display: block; flex: none; }
 .ol-duck-pip { width: 4px; height: 4px; background: var(--ol-duck-pip); }
 .ol-duck-qdot { width: 3px; height: 3px; background: currentColor; opacity: 0.7; }
+.ol-duck-name.is-fake .ol-duck-bubble { opacity: 0.85; outline: 1px dashed currentColor; outline-offset: -4px; }
 .ol-duck-name.is-champion .ol-duck-bubble { outline: 2px solid var(--ol-duck-hl); outline-offset: 2px; }
 .ol-duck-name.q-in .ol-duck-bubble, .ol-duck-name.q-hold .ol-duck-bubble { background: var(--ol-duck-fg); color: var(--ol-duck-bg); box-shadow: 0 0 0 2px var(--ol-duck-bg); }
 .ol-duck-name.q-in .ol-duck-bubble { animation: ol-duck-squash 0.45s ease-out both; }
@@ -388,6 +389,7 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
         bubbles.set(d.id, b);
       }
       if (b.name.textContent !== d.name) b.name.textContent = d.name;
+      b.el.classList.toggle('is-fake', d.fake === true);
       const pipCount = Math.max(0, Math.min(MAX_PIPS, d.pops));
       if (pipCount !== b.pipCount) {
         squares(b.pips, pipCount, 'ol-duck-pip');

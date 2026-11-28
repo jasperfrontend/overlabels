@@ -82,10 +82,12 @@ readonly class BotChatAdminService
             'duck:reset' => $this->ducks->adminReset($owner),
             'duck:disable' => $this->ducks->adminSetEnabled($owner, false),
             'duck:enable' => $this->ducks->adminSetEnabled($owner, true),
+            'duck:spawn' => $this->ducks->adminSpawn($owner, (string) ($payload['payload'] ?? '')),
+            'duck:options' => $this->ducks->adminOptions($owner, (string) ($payload['payload'] ?? '')),
             default => match ($subject) {
                 'title' => 'do you mean !ol title [set, show, resume, off]',
                 'report' => 'do you mean !ol report stop',
-                'duck' => 'do you mean !ol duck [start, stop, reset, disable, enable]',
+                'duck' => 'do you mean !ol duck [start, stop, reset, spawn, options, disable, enable]',
                 default => 'unknown !ol command - try !ol help',
             },
         };

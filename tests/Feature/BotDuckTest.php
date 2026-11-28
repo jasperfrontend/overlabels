@@ -196,5 +196,5 @@ test('!ol duck disable switches the game off, enable on again', function () {
 
 test('an unknown !ol duck verb answers with the list', function () {
     expect(app(BotChatAdminService::class)->dispatch($this->user, ['subject' => 'duck', 'action' => 'fly']))
-        ->toBe('do you mean !ol duck [start, stop, reset, disable, enable]');
+        ->toBe('do you mean !ol duck [start, stop, reset, spawn, options, disable, enable]');
 });

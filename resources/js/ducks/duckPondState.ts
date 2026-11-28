@@ -29,6 +29,8 @@ export interface PondDuck {
   leavesAt: number;
   quacksLeft: number;
   lastQuackAt: number | null;
+  /** A fake duck (`!ol duck spawn`), drawn with a marker so it never passes for a viewer. */
+  fake?: boolean;
 }
 
 /** Where the round is (DuckPond::toPond). */

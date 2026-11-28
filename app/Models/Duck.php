@@ -27,6 +27,8 @@ class Duck extends Model
         'leaves_at',
         'quacks_left',
         'last_quack_at',
+        'is_fake',
+        'next_act_at',
     ];
 
     protected function casts(): array
@@ -42,6 +44,8 @@ class Duck extends Model
             'leaves_at' => 'float',
             'quacks_left' => 'integer',
             'last_quack_at' => 'float',
+            'is_fake' => 'boolean',
+            'next_act_at' => 'float',
         ];
     }
 
@@ -73,6 +77,7 @@ class Duck extends Model
             'leavesAt' => $this->leaves_at,
             'quacksLeft' => $this->quacks_left,
             'lastQuackAt' => $this->last_quack_at,
+            'fake' => (bool) $this->is_fake,
         ];
     }
 

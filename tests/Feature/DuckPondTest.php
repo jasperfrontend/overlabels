@@ -150,7 +150,7 @@ test('a template that draws a pond gets every duck, its motion inputs and the se
         ->and($pond['ducks'])->toHaveCount(2)
         ->and($pond['ducks'][0])->toBe($a->fresh()->toPond())
         ->and($pond['ducks'][1]['login'])->toBe('noodlebyte')
-        ->and(array_keys($pond['ducks'][0]))->toBe(['id', 'login', 'name', 'species', 'startX', 'speed', 'direction', 'spawnedAt', 'pops', 'hitAt', 'leavesAt', 'quacksLeft', 'lastQuackAt'])
+        ->and(array_keys($pond['ducks'][0]))->toBe(['id', 'login', 'name', 'species', 'startX', 'speed', 'direction', 'spawnedAt', 'pops', 'hitAt', 'leavesAt', 'quacksLeft', 'lastQuackAt', 'fake'])
         ->and($pond['round'])->toBe(['state' => DuckPond::RESTING, 'until' => null, 'number' => 0, 'championId' => null]);
 });
 

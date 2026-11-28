@@ -49,6 +49,11 @@ return new class extends Migration
             // and how long the pond shows QUACK).
             $table->unsignedSmallInteger('quacks_left')->default(3);
             $table->double('last_quack_at')->nullable();
+            // A fake duck (`!ol duck spawn`): simulated by the server, which
+            // acts for it at `next_act_at`. Its login can never be a real
+            // Twitch login (it carries a colon), so it never collides with one.
+            $table->boolean('is_fake')->default(false);
+            $table->double('next_act_at')->nullable();
             $table->timestamps();
 
             $table->unique(['user_id', 'chatter_login']);
@@ -68,6 +73,8 @@ return new class extends Migration
             $table->double('next_check_at')->nullable();
             // `!ol duck stop`: no round starts by itself until `!ol duck start`.
             $table->boolean('paused')->default(false);
+            // When auto-spawn next adds fake ducks; null while it is off.
+            $table->double('next_spawn_at')->nullable();
             $table->timestamps();
         });
     }
