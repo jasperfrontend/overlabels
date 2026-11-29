@@ -69,7 +69,8 @@ import type { PlinkoInstance } from '@/plinko/plinkoBoard';
 import { replaceSnowTags, SNOW_SELECTOR, sourceUsesSnow } from '@/snow/snowTag';
 import type { SnowInstance } from '@/snow/snowScene';
 import { DUCK_POND_SELECTOR, replaceDuckPondTags, sourceUsesDuckPond } from '@/ducks/duckPondTag';
-import { applyDuckUpdate, EMPTY_POND, pondFromPayload, samplePond } from '@/ducks/duckPondState';
+import { applyDuckUpdate, EMPTY_POND, pondFromPayload } from '@/ducks/duckPondState';
+import { SAMPLE_DUCKS_DEFAULT, sampleDuckPond, stepSampleGame } from '@/ducks/duckSample';
 import type { PondState } from '@/ducks/duckPondState';
 import type { DuckPondInstance } from '@/ducks/duckPond';
 import type { ChatMessage } from '@/utils/ircParser';
@@ -1367,6 +1368,7 @@ onMounted(async () => {
   if (props.sample) {
     window.addEventListener('message', handlePreviewScene);
     window.addEventListener('message', handleCheckinSample);
+    window.addEventListener('message', handleDuckSample);
   }
 
   // Synthetic chat firehose for load-testing the renderer. The condition is
@@ -1506,7 +1508,13 @@ onMounted(async () => {
     if (templateUsesDuckPond.value) {
       // The designer's preview (sample mode) gets made-up sample ducks: a
       // streamer choosing a look has nothing in their pond yet.
-      setDuckPond(props.sample ? samplePond(Date.now() / 1000) : pondFromPayload(json.duck_pond, Date.now() / 1000));
+      setDuckPond(props.sample ? sampleDuckPond(SAMPLE_DUCKS_DEFAULT, Date.now() / 1000) : pondFromPayload(json.duck_pond, Date.now() / 1000));
+    }
+
+    // The designer's sample ducks: say the pond is ready, and the designer
+    // answers with how many ducks it wants and whether they play.
+    if (props.sample && templateUsesDuckPond.value && window.parent !== window) {
+      window.parent.postMessage({ ol: 'duck-sample', ready: true }, '*');
     }
 
     // The designer's sample pins need the payload in place first; say so,
@@ -1629,6 +1637,8 @@ onUnmounted(() => {
   twitchChat.disconnect();
   window.removeEventListener('message', handlePreviewScene);
   window.removeEventListener('message', handleCheckinSample);
+  window.removeEventListener('message', handleDuckSample);
+  stopDuckSampleGame();
   if (sampleFeed) {
     sampleFeed.stop();
     window.removeEventListener('message', handleSampleMessage);
@@ -1876,6 +1886,32 @@ async function fetchDemoPayload(product: string): Promise<{ ok: true; data: any 
  * only the framing page is heard, the same rule as the sample chat.
  */
 let pinsBeforeSample: { pins: CheckinPin[]; count: number } | null = null;
+
+/**
+ * The designer's sample ducks (ducks/duckSample.ts): a count rebuilds the
+ * pond, `playing` runs a little made-up game in it about four times a second.
+ * Sample mode only, and only the framing page is heard.
+ */
+let duckSampleTimer: ReturnType<typeof setInterval> | null = null;
+
+function stopDuckSampleGame(): void {
+  if (duckSampleTimer !== null) clearInterval(duckSampleTimer);
+  duckSampleTimer = null;
+}
+
+function handleDuckSample(event: MessageEvent): void {
+  if (!props.sample || event.source !== window.parent) return;
+  const payload = event.data as { ol?: string; count?: unknown; playing?: unknown } | null;
+  if (!payload || payload.ol !== 'duck-sample' || typeof payload.count !== 'number') return;
+
+  if (payload.count !== duckPond.ducks.length) setDuckPond(sampleDuckPond(payload.count, Date.now() / 1000));
+
+  if (payload.playing === true && duckSampleTimer === null) {
+    duckSampleTimer = setInterval(() => setDuckPond(stepSampleGame(duckPond, Date.now() / 1000)), 250);
+  } else if (payload.playing !== true) {
+    stopDuckSampleGame();
+  }
+}
 
 async function handleCheckinSample(event: MessageEvent): Promise<void> {
   if (event.source !== window.parent) return;

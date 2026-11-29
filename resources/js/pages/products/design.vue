@@ -10,6 +10,7 @@ import RekaToast from '@/components/RekaToast.vue';
 import ControlKnob from '@/components/controls/ControlKnob.vue';
 import { angleColorKeys } from '@/utils/angleKnob';
 import { SAMPLE_CHECKINS_MAX } from '@/utils/checkinSample';
+import { SAMPLE_DUCKS_DEFAULT, SAMPLE_DUCKS_MAX, SAMPLE_DUCKS_MIN } from '@/ducks/duckSample';
 import { type ConditionSubject, disabledReason } from '@/utils/controlConditions';
 import { stageFor, type StageSize } from '@/utils/designerStage';
 import type { AppPageProps, BreadcrumbItem, ForeachCaps } from '@/types';
@@ -46,11 +47,13 @@ interface SavedPreset {
 /**
  * The account-level extras a manifest may switch on beside the knobs.
  * `sample_chat` is the rate, More and Clear above the preview;
+ * `sample_ducks` is a Play button and a duck count above a Duck'n Quack pond:
+ * made-up ducks play a game of their own in the preview (ducks/duckSample.ts).
  * `sample_checkins` is a button and a count of invented checkin pins above
  * it; the other two are the chat foreach cap and the two display filters,
  * which arrive with their own props only when declared.
  */
-type Extra = 'sample_chat' | 'chat_window' | 'chat_filters' | 'sample_checkins';
+type Extra = 'sample_chat' | 'chat_window' | 'chat_filters' | 'sample_checkins' | 'sample_ducks';
 
 /** A manifest scene. Its events are read by the frame (utils/previewScene.ts), never here. */
 interface Scene {
@@ -588,6 +591,30 @@ function setRate(perMinute: number): void {
   postToFrame({ rate: perMinute });
 }
 
+/* ----------------------------------------------------------- sample ducks */
+
+/**
+ * Made-up ducks in a Duck'n Quack preview, playing a little game of their own
+ * in the frame (ducks/duckSample.ts): nothing is stored or broadcast. Play
+ * sets them popping; the slider is how many are in the pond.
+ */
+const duckCount = ref(SAMPLE_DUCKS_DEFAULT);
+const ducksPlaying = ref(false);
+
+function postDuckSample(): void {
+  frame.value?.contentWindow?.postMessage({ ol: 'duck-sample', count: duckCount.value, playing: ducksPlaying.value }, window.location.origin);
+}
+
+function toggleDucksPlaying(): void {
+  ducksPlaying.value = !ducksPlaying.value;
+  postDuckSample();
+}
+
+function setDuckCount(count: number): void {
+  duckCount.value = count;
+  postDuckSample();
+}
+
 /* -------------------------------------------------------- sample checkins */
 
 /**
@@ -755,6 +782,12 @@ function onFrameMessage(event: MessageEvent): void {
   // A frame that (re)loaded has its own pins again; hand it the sample count.
   if (payload?.ol === 'checkin-sample') {
     if (payload.ready && has('sample_checkins') && samplePins.value > 0) postCheckinSample(samplePins.value);
+    return;
+  }
+
+  // A frame that (re)loaded starts its sample pond over; hand it the count and whether it plays.
+  if (payload?.ol === 'duck-sample') {
+    if (payload.ready && has('sample_ducks')) postDuckSample();
     return;
   }
 
@@ -1107,6 +1140,44 @@ const skinControl = computed(() => (props.skin_key ? (controls[props.skin_key] ?
             </div>
           </div>
 
+          <!-- Sample ducks: made-up ducks playing a game of their own, so the
+               look can be judged with a pond in motion. The same bar shape as
+               the sample chat: Play/Pause, a slider, the count read out large. -->
+          <div
+            v-if="has('sample_ducks')"
+            class="-mb-2 flex flex-col gap-3 rounded-t-sm border border-b-0 border-border bg-card p-3 sm:flex-row sm:items-center sm:gap-4"
+          >
+            <button
+              type="button"
+              class="btn min-w-48 shrink-0"
+              :class="ducksPlaying ? 'btn-secondary' : 'btn-primary'"
+              :aria-pressed="ducksPlaying"
+              @click="toggleDucksPlaying"
+            >
+              <Play v-if="!ducksPlaying" class="size-4" />
+              <Pause v-else class="size-4" />
+              {{ ducksPlaying ? 'Pause sample ducks' : 'Play sample ducks' }}
+            </button>
+
+            <div class="flex min-w-0 flex-1 items-center gap-3">
+              <label class="sr-only" for="sample-ducks">Number of sample ducks</label>
+              <input
+                id="sample-ducks"
+                type="range"
+                class="min-w-0 flex-1 cursor-pointer accent-[#1DAAFF]"
+                :min="SAMPLE_DUCKS_MIN"
+                :max="SAMPLE_DUCKS_MAX"
+                step="1"
+                :value="duckCount"
+                @input="setDuckCount(Number(($event.target as HTMLInputElement).value))"
+              />
+              <div class="w-24 shrink-0 text-right leading-tight" aria-live="polite">
+                <span class="block text-xl font-semibold text-foreground tabular-nums">{{ duckCount }}</span>
+                <span class="block text-xs text-muted-foreground">{{ ducksPlaying ? 'ducks playing' : 'sample ducks' }}</span>
+              </div>
+            </div>
+          </div>
+
           <!-- Sample checkins: invented pins on the globe, so the look can be
                judged with a crowd on it. The same bar shape as the sample
                chat: Show/Hide, a slider that takes the spare width, the
@@ -1211,6 +1282,7 @@ const skinControl = computed(() => (props.skin_key ? (controls[props.skin_key] ?
             The real overlay, at {{ sourceSize.w }}&times;{{ sourceSize.h }} - the browser source size this look wants.
             <template v-if="has('sample_chat')">The chat in it is invented, so it reads the same whether or not you are live.</template>
             <template v-if="has('sample_checkins')">Sample checkins are invented viewers and only show here, never on stream.</template>
+            <template v-if="has('sample_ducks')">The ducks in it are invented and play only here, never on stream.</template>
           </p>
         </div>
       </div>

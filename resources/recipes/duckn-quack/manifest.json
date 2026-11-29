@@ -190,6 +190,7 @@
         }
       }
     ],
+    "extras": ["sample_ducks"],
     "stage": [
       {
         "w": 1920,

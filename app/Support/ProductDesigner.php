@@ -47,7 +47,7 @@ class ProductDesigner
      * The account-level extras a manifest may switch on, and nothing else.
      * The schema's enum lists the same four; a test holds them together.
      */
-    public const EXTRAS = ['sample_chat', 'chat_window', 'chat_filters', 'sample_checkins'];
+    public const EXTRAS = ['sample_chat', 'chat_window', 'chat_filters', 'sample_checkins', 'sample_ducks'];
 
     /**
      * The top of the sample-chat rate slider when the block declares no
