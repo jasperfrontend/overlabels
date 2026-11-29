@@ -297,6 +297,11 @@ Browser Mode with the installed Firefox) is still an open decision.
   the command works for exactly one of those two groups and is silent for the other - no error
   anywhere, because the bot's dispatcher drops commands missing from the map by design. This has
   happened twice (`!s` in April, `!followage` / `!accountage` in May).
+  **The exception is a product's own verbs: `BotBuiltin::INSTALL_ONLY`** (Duck'n Quack's `duck`,
+  `pop`, `quack`, Nov 2026). They are not in DEFAULTS and have no backfill: `installFor()` adds them
+  when the product is installed, skipping a name the account already uses, and `uninstallFor()`
+  removes them. Keep them out of DEFAULTS, which doubles as the reserved-word list, so installing
+  nothing never reserves `!pop` in a channel. Each entry still declares its `owner` and `service`.
 - **Every builtin declares an `owner` in that same DEFAULTS entry, and it is not a column** (Sept
   10th 2026, OL-2609-062). `OWNER_USER` is the streamer's to switch off and re-tier on
   `/settings/bot/builtins`; `OWNER_PRODUCT` (plus a `service` key - `!stack`/`!tower`/`!checkin`) and
