@@ -7,6 +7,7 @@ import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 import {
   Activity,
   Bell,
+  Bird,
   BotIcon,
   BookOpen,
   Blocks,
@@ -215,6 +216,7 @@ const adminNavItems = computed<NavItem[]>(() => {
     { title: 'Tokens', href: route('admin.tokens.index'), icon: HashIcon },
     { title: 'Sessions', href: route('admin.sessions.index'), icon: House },
     { title: 'Bans', href: route('admin.bans.index'), icon: ShieldBan },
+    { title: 'Ducks', href: route('admin.ducks.index'), icon: Bird },
     { title: 'User Reports', href: route('admin.reports.index'), icon: Flag },
     { title: 'Access Logs', href: route('admin.logs.index'), icon: ScrollText },
     { title: 'Audit Log', href: route('admin.audit.index'), icon: FileText },

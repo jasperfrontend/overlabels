@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AdminAccessTokenController;
 use App\Http\Controllers\Admin\AdminAuditLogController;
 use App\Http\Controllers\Admin\AdminBanController;
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\AdminDuckDesignController;
 use App\Http\Controllers\Admin\AdminFunnelController;
 use App\Http\Controllers\Admin\AdminHighlightController;
 use App\Http\Controllers\Admin\AdminKitController;
@@ -74,6 +75,12 @@ Route::prefix('admin')
         Route::post('/bans', [AdminBanController::class, 'store'])->name('bans.store');
         Route::delete('/bans/{ban}', [AdminBanController::class, 'destroy'])->name('bans.destroy');
         Route::post('/bans/from-session', [AdminBanController::class, 'banFromSession'])->name('bans.from-session');
+
+        // Viewer-designed ducks (Duck Designer): see each at its true size, delete, ban the author.
+        Route::get('/ducks', [AdminDuckDesignController::class, 'index'])->name('ducks.index');
+        Route::delete('/ducks/{publicId}', [AdminDuckDesignController::class, 'destroy'])
+            ->where('publicId', '[a-z0-9]{10}')
+            ->name('ducks.destroy');
 
         // User reports (public overlays reported by visitors)
         Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index');
