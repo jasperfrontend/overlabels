@@ -177,6 +177,46 @@ function setFormat(next: ColorFormat) {
   format.value = next;
   commit(working.value);
 }
+
+/**
+ * opaqueHex only: the #rrggbb field under the swatches, to copy a colour to
+ * another picker or paste one in. Anything that is not six hex digits (with
+ * or without the #) is ignored and the field shows the current value again.
+ */
+const hexText = ref('');
+watch(
+  () => props.modelValue,
+  (value) => {
+    hexText.value = value ?? '';
+  },
+  { immediate: true },
+);
+
+function commitHexText(): void {
+  const raw = hexText.value.trim().replace(/^#?/, '#').toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(raw)) commit(raw);
+  else hexText.value = props.modelValue ?? '';
+}
+
+const copied = ref(false);
+const hexField = ref<HTMLInputElement | null>(null);
+
+async function copyHex(): Promise<void> {
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(props.modelValue ?? '');
+    ok = true;
+  } catch {
+    // The clipboard API refused (no secure origin, a denied permission): fall
+    // back to selecting the field and the browser's own copy command.
+    hexField.value?.select();
+    ok = document.execCommand?.('copy') ?? false;
+  }
+  if (ok) {
+    copied.value = true;
+    setTimeout(() => (copied.value = false), 1500);
+  }
+}
 </script>
 
 <template>
@@ -240,6 +280,24 @@ function setFormat(next: ColorFormat) {
             </ColorSwatchPickerItemIndicator>
           </ColorSwatchPickerItem>
         </ColorSwatchPickerRoot>
+
+        <div v-if="opaqueHex" class="flex items-center gap-1.5">
+          <input
+            ref="hexField"
+            v-model="hexText"
+            type="text"
+            spellcheck="false"
+            maxlength="7"
+            class="input-border min-w-0 flex-1 font-mono text-xs"
+            :aria-label="`${label} colour as #rrggbb`"
+            @focus="($event.target as HTMLInputElement).select()"
+            @change="commitHexText"
+            @keydown.enter.prevent="commitHexText"
+          />
+          <button type="button" class="btn btn-sm btn-cancel cursor-pointer" :aria-label="`Copy the ${label} colour`" @click="copyHex">
+            {{ copied ? 'Copied' : 'Copy' }}
+          </button>
+        </div>
 
         <div v-if="!opaqueHex" class="flex items-center gap-1">
           <button
