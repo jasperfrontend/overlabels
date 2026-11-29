@@ -22,9 +22,17 @@ const OUTLINE = '#120c09';
 type Region = 'H' | 'K' | 'P' | 'N' | 'R' | 'F' | 'W' | 'S' | 'T' | 'B' | 'E';
 type Patch = keyof typeof PATCH;
 
-interface Species {
-  key: string;
-  name: string;
+/**
+ * What a duck looks like: a colour per region and the template's switches.
+ * This is everything a viewer's own duck is made of (Duck Designer). It has
+ * no pixels of its own on purpose: colours and switches cannot draw a symbol.
+ *
+ * `preset` names one of the 27 built-ins the design started from. Only a
+ * preset brings single-pixel marks and a non-standard outline (a Mallard's
+ * neck ring, the Pekin's soft edge): a design can name them, never author them.
+ * App\Services\Ducks\DuckDesignRules validates the same shape on the server.
+ */
+export interface DuckDesign {
   H: string;
   K: string;
   N: string;
@@ -44,6 +52,13 @@ interface Species {
   longbill?: boolean;
   bigbill?: boolean;
   sail?: boolean;
+  preset?: string;
+}
+
+/** A built-in: a design plus its name, and the marks and outline only a preset may carry. */
+interface Species extends DuckDesign {
+  key: string;
+  name: string;
   out?: string;
   marks?: [number, number, string][];
 }
@@ -558,12 +573,34 @@ function shade(hex: string, f: number): string {
   return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
 }
 
+/** The built-in species with this key, if any. */
+export function speciesByKey(key: string | undefined): Species | undefined {
+  return key === undefined ? undefined : SPECIES.find((s) => s.key === key);
+}
+
+/** A built-in species as a design: its colours and switches, naming itself as the preset. */
+export function speciesDesign(speciesIndex: number): DuckDesign {
+  const sp = SPECIES[((speciesIndex % SPECIES.length) + SPECIES.length) % SPECIES.length];
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { key, name, out, marks, ...design } = sp;
+  return { ...design, preset: key };
+}
+
 /**
  * One species as a 20-row by 32-column grid of CSS colours (null = transparent),
  * facing right. Pure: no canvas, so it is unit-testable.
  */
 export function duckPixels(speciesIndex: number): (string | null)[][] {
-  const sp = SPECIES[((speciesIndex % SPECIES.length) + SPECIES.length) % SPECIES.length];
+  return designPixels(speciesDesign(speciesIndex));
+}
+
+/**
+ * Any design as a 20-row by 32-column grid of CSS colours (null = transparent),
+ * facing right: the one drawing path for the 27 built-ins and every viewer's
+ * own duck. Marks and a non-standard outline come from the named preset only.
+ */
+export function designPixels(sp: DuckDesign): (string | null)[][] {
+  const preset = speciesByKey(sp.preset);
   const W = SPRITE_WIDTH;
   const H = SPRITE_HEIGHT;
   const g: (Region | null)[][] = Array.from({ length: H }, () => Array<Region | null>(W).fill(null));
@@ -646,9 +683,9 @@ export function duckPixels(speciesIndex: number): (string | null)[][] {
       px[y][x] = c;
     }
   }
-  for (const [x, y, c] of sp.marks ?? []) if (g[y]?.[x]) px[y][x] = c;
+  for (const [x, y, c] of preset?.marks ?? []) if (g[y]?.[x]) px[y][x] = c;
 
-  const out = sp.out ?? OUTLINE;
+  const out = preset?.out ?? OUTLINE;
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       if (g[y][x]) continue;
