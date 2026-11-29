@@ -40,8 +40,8 @@
 import * as THREE from 'three';
 import { BALL_SIZE, ballKind, type BallKind, BALLS, DEFAULT_BALL, paintBall } from './duckBalls';
 import { duckAt } from './duckMotion';
-import type { PondDuck, PondPop, PondState } from './duckPondState';
-import { ballAt, confettiProgress, EMPTY_POND, hitLook, quackPhase, roundBanner, throwFacing, trackToPixels } from './duckPondState';
+import type { BubbleSpan, PondDuck, PondPop, PondState } from './duckPondState';
+import { ballAt, confettiProgress, EMPTY_POND, hitLook, quackPhase, roundBanner, stackBubbles, throwFacing, trackToPixels } from './duckPondState';
 import { drawDuckAtlas, SPECIES, SPRITE_HEIGHT, SPRITE_WIDTH } from './duckSprites';
 
 export interface DuckPondInstance {
@@ -206,6 +206,9 @@ interface Bubble {
   champion: boolean;
   pipCount: number;
   qdotCount: number;
+  /** The lane it was stacked into (stackBubbles) and how far up it is drawn right now, easing toward that lane. */
+  lane: number;
+  lift: number;
 }
 
 function squares(row: HTMLElement, count: number, className: string): void {
@@ -386,7 +389,7 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
         bubble.append(normal, quack);
         root.appendChild(bubble);
         names.appendChild(root);
-        b = { el: root, name, pips, qdots, phase: 'none', champion: false, pipCount: -1, qdotCount: -1 };
+        b = { el: root, name, pips, qdots, phase: 'none', champion: false, pipCount: -1, qdotCount: -1, lane: 0, lift: 0 };
         bubbles.set(d.id, b);
       }
       if (b.name.textContent !== d.name) b.name.textContent = d.name;
@@ -454,6 +457,8 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
     const restY = Math.round(duckHeight / 2);
     // A duck faces the way it just popped, for a moment, then back to waddling.
     const throwing = throwFacing(state.pops, serverNow);
+    // Where each shown bubble would sit on its duck, before stacking.
+    const placed: { bubble: Bubble; id: number; left: number; top: number; width: number; height: number }[] = [];
 
     for (let i = 0; i < ducks.length; i++) {
       const d = ducks[i];
@@ -492,9 +497,25 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
           bubble.phase = phase;
           bubble.champion = champion;
         }
-        const top = height - (centreY + duckHeight / 2) - bubble.el.offsetHeight - 6;
-        bubble.el.style.transform = `translate(${px - bubble.el.offsetWidth / 2}px, ${top}px)`;
+        if (!hit) {
+          const w = bubble.el.offsetWidth;
+          const h = bubble.el.offsetHeight;
+          placed.push({ bubble, id: d.id, left: px - w / 2, top: height - (centreY + duckHeight / 2) - h - 6, width: w, height: h });
+        }
       }
+    }
+
+    // Crossing ducks: stack their bubbles instead of printing one name over
+    // the other, and ease each one toward its lane so nothing jumps.
+    const spans: BubbleSpan[] = placed.map((p) => ({ id: p.id, left: p.left, right: p.left + p.width, lane: p.bubble.lane }));
+    const lanes = stackBubbles(spans);
+    for (const p of placed) {
+      const lane = lanes.get(p.id) ?? 0;
+      p.bubble.lane = lane;
+      const target = lane * (p.height + 4);
+      p.bubble.lift += (target - p.bubble.lift) * 0.2;
+      if (Math.abs(target - p.bubble.lift) < 0.5) p.bubble.lift = target;
+      p.bubble.el.style.transform = `translate(${p.left}px, ${Math.round(p.top - p.bubble.lift)}px)`;
     }
     ducksMesh!.count = ducks.length;
     ducksMesh!.instanceMatrix.needsUpdate = true;

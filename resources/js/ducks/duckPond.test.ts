@@ -24,6 +24,7 @@ import {
   roundBanner,
   SINK_SECONDS,
   SPLAT_SECONDS,
+  stackBubbles,
   throwFacing,
   trackToPixels,
 } from './duckPondState';
@@ -292,5 +293,38 @@ describe('balls in flight', () => {
     expect(ballHeight(pop({ angle: 90 }), 0.5, 300)).toBe(0);
     expect(ballHeight(pop({ angle: 45 }), 0, 300)).toBe(0);
     expect(ballHeight(pop({ angle: 45 }), 1, 300)).toBe(0);
+  });
+});
+
+describe('name bubbles of crossing ducks', () => {
+  const span = (id: number, left: number, lane = 0) => ({ id, left, right: left + 80, lane });
+
+  it('leaves bubbles that do not touch on their ducks', () => {
+    const lanes = stackBubbles([span(1, 0), span(2, 200), span(3, 400)]);
+    expect([...lanes.values()]).toEqual([0, 0, 0]);
+  });
+
+  it('lifts an overlapping bubble one lane, and a third one two', () => {
+    const lanes = stackBubbles([span(1, 0), span(2, 40), span(3, 60)]);
+    expect([lanes.get(1), lanes.get(2), lanes.get(3)]).toEqual([0, 1, 2]);
+  });
+
+  it('keeps the bubble that already sat lower where it is as two ducks cross', () => {
+    // Duck 2 sat on its duck, duck 1 was lifted: they keep that while they overlap.
+    const lanes = stackBubbles([span(1, 30, 1), span(2, 0, 0)]);
+    expect([lanes.get(1), lanes.get(2)]).toEqual([1, 0]);
+  });
+
+  it('drops a lifted bubble back down once it has room', () => {
+    expect(stackBubbles([span(1, 300, 1), span(2, 0, 0)]).get(1)).toBe(0);
+  });
+
+  it('never climbs past the top lane', () => {
+    const lanes = stackBubbles(
+      Array.from({ length: 10 }, (_, i) => span(i + 1, i * 5)),
+      4,
+      4,
+    );
+    expect(Math.max(...lanes.values())).toBe(3);
   });
 });

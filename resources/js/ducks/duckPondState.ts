@@ -315,3 +315,35 @@ export function ballHeight(pop: PondPop, progress: number, maxHeight: number): n
   const peak = Math.max(24, maxHeight * (0.25 + 0.75 * steepness));
   return 4 * peak * progress * (1 - progress);
 }
+
+/** A name bubble's span on screen this frame, and the lane it sat in last frame. */
+export interface BubbleSpan {
+  id: number;
+  left: number;
+  right: number;
+  lane: number;
+}
+
+/**
+ * Stack name bubbles that would overlap into lanes above each other, so two
+ * ducks crossing never print one name over the other. Lane 0 sits on the
+ * duck; each lane up is one bubble higher.
+ *
+ * Sticky, so a pond full of crossing ducks does not shuffle: bubbles are
+ * placed in order of the lane they held last frame (then by id), and each
+ * takes the LOWEST lane where it fits, so one that has room again drops back
+ * down. Past `maxLanes` a bubble shares the top lane rather than climbing out
+ * of the pond. Pure: the pond animates the move between lanes itself.
+ */
+export function stackBubbles(spans: BubbleSpan[], gap = 4, maxLanes = 4): Map<number, number> {
+  const order = [...spans].sort((a, b) => a.lane - b.lane || a.id - b.id);
+  const lanes: { left: number; right: number }[][] = [];
+  const result = new Map<number, number>();
+  for (const span of order) {
+    let lane = 0;
+    while (lane < maxLanes - 1 && (lanes[lane] ?? []).some((o) => span.left < o.right + gap && span.right + gap > o.left)) lane++;
+    (lanes[lane] ??= []).push({ left: span.left, right: span.right });
+    result.set(span.id, lane);
+  }
+  return result;
+}
