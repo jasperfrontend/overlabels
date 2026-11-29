@@ -54,7 +54,8 @@ class DuckSettingsController extends Controller
                 'ducks_in_play' => $inPlay->count(),
                 'fakes_in_play' => $inPlay->where('is_fake', true)->count(),
                 'commands_taken' => array_values(array_diff(['duck', 'pop', 'quack'], $have)),
-                'command_words' => $settings['command_words'],
+                // An object even when empty: as JSON [] the page reads `.pop` off Array.prototype.
+                'command_words' => (object) $settings['command_words'],
                 'max_fakes' => DuckService::MAX_FAKES,
                 'auto_interval_min' => DuckService::AUTO_INTERVAL_MIN,
                 'spawn_pops_max' => DuckSupport::TIER3_STACK,

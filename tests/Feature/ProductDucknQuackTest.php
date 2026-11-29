@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\BotAlias;
 use App\Models\BotBuiltin;
 use App\Models\BotCommand;
@@ -116,6 +117,18 @@ it('has a settings page and an integrations row only once installed', function (
         'services',
         fn ($services) => collect($services)->where('key', 'ducks')->where('product', DuckProduct::SLUG)->count() === 1,
     ));
+});
+
+it('sends no command words as a JSON object, so the page never reads Array.prototype.pop', function () {
+    $user = duckProductUser();
+    $this->actingAs($user)->post('/products/duckn-quack/install');
+
+    $json = $this->get('/settings/integrations/ducks', [
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()),
+    ])->assertOk()->getContent();
+
+    expect($json)->toContain('"command_words":{}');
 });
 
 it('saves Test mode and the spawn options from the settings page', function () {
