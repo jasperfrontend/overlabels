@@ -150,6 +150,8 @@ test('a quack in the storm dives under a ball already on its way', function () {
     $duck = stormDuck($this->ducks, $this->user, 'quietfox', 500, ['pops' => 0, 'hit_at' => DuckService::now() + 1]);
     stormDuck($this->ducks, $this->user, 'noodlebyte', 700, ['pops' => 0]);
     stormRaging($this->user, 10);
+    // Only the ball on its way is under test: no hail batch now, which can land past the dive.
+    DuckPond::where('user_id', $this->user->id)->update(['next_hail_at' => DuckService::now() + 60]);
 
     expect($this->ducks->quack($this->user, 'quietfox'))->toBeTrue()
         ->and($duck->fresh()->hit_at)->toBeNull();
