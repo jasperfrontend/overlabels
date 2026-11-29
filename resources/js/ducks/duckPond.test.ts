@@ -16,9 +16,15 @@ import {
   DROP_STEPS,
   EMPTY_POND,
   FACE_THROW_SECONDS,
+  FAREWELL_SECONDS,
+  FAREWELLS,
+  farewellText,
   flightProgress,
   hitLook,
   isQuacking,
+  LEAVE_ALPHA,
+  LEAVE_FADE_SECONDS,
+  leaveLook,
   pondFromPayload,
   QUACK_HOLD_SECONDS,
   QUACK_IN_SECONDS,
@@ -272,6 +278,38 @@ describe('where a ball is', () => {
     expect(mid.py).toBeLessThan(350);
     expect(mid.py).toBeGreaterThan(50);
     expect(ballAt(stone, 1001.1, toPx, 50, 300, null)).toEqual({ px: 400, py: 50, landed: true });
+  });
+});
+
+describe('a duck swimming off', () => {
+  const leaver = duck(1, { leavesAt: 1000 });
+
+  it('is in play, untouched, until its leave timer runs out', () => {
+    expect(leaveLook(leaver, 999.9)).toBeNull();
+  });
+
+  it('drops to half see-through at once and fades to nothing', () => {
+    expect(leaveLook(leaver, 1000)).toEqual({ alpha: LEAVE_ALPHA, farewell: true, gone: false });
+    const mid = leaveLook(leaver, 1000 + LEAVE_FADE_SECONDS / 2)!;
+    expect(mid.alpha).toBeCloseTo(LEAVE_ALPHA / 2, 9);
+    expect(leaveLook(leaver, 1000 + LEAVE_FADE_SECONDS)).toEqual({ alpha: 0, farewell: false, gone: true });
+  });
+
+  it('says goodbye for two seconds, then its tag goes', () => {
+    expect(FAREWELL_SECONDS).toBe(2);
+    expect(leaveLook(leaver, 1000 + 1.9)!.farewell).toBe(true);
+    expect(leaveLook(leaver, 1000 + 2)!.farewell).toBe(false);
+  });
+
+  it('a duck a ball took out sinks instead, it does not swim off', () => {
+    expect(leaveLook(duck(1, { leavesAt: 1000, hitAt: 990 }), 1001)).toBeNull();
+  });
+
+  it('says one of the goodbyes, the same one on every pond, and not always the same one', () => {
+    expect(FAREWELLS).toContain(farewellText(leaver));
+    expect(farewellText(leaver)).toBe(farewellText(duck(1, { leavesAt: 1000 })));
+    const said = new Set(Array.from({ length: 30 }, (_, i) => farewellText(duck(i + 1, { leavesAt: 1000 + i * 1.37 }))));
+    expect(said.size).toBe(FAREWELLS.length);
   });
 });
 

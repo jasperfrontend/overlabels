@@ -46,7 +46,9 @@ import {
   confettiProgress,
   diveDepth,
   EMPTY_POND,
+  farewellText,
   hitLook,
+  leaveLook,
   quackPhase,
   roundBanner,
   stackBubbles,
@@ -76,9 +78,12 @@ const QUACK = 'QUACK!';
 
 const DUCK_VERTEX = /* glsl */ `
   attribute float aSpecies;
+  attribute float aAlpha;
   uniform float uRows;
   varying vec2 vUv;
+  varying float vAlpha;
   void main() {
+    vAlpha = aAlpha;
     // Atlas row 0 is the TOP of the canvas; with flipY the texture's v runs
     // bottom-up, so species s spans v from (rows-1-s)/rows to (rows-s)/rows.
     vUv = vec2(uv.x, (uv.y + (uRows - 1.0 - aSpecies)) / uRows);
@@ -89,10 +94,12 @@ const DUCK_VERTEX = /* glsl */ `
 const DUCK_FRAGMENT = /* glsl */ `
   uniform sampler2D uAtlas;
   varying vec2 vUv;
+  varying float vAlpha;
   void main() {
     vec4 c = texture2D(uAtlas, vUv);
     if (c.a < 0.5) discard;
-    gl_FragColor = vec4(c.rgb, 1.0);
+    // 1 for a duck in play; less while a duck that is out swims off (leaveLook).
+    gl_FragColor = vec4(c.rgb, vAlpha);
   }
 `;
 
@@ -155,6 +162,10 @@ const STYLE = `
 .ol-duck-name.q-out .ol-duck-bubble { animation: ol-duck-squash 0.45s ease-out both; }
 .ol-duck-name.q-out .ol-duck-letter { animation: ol-duck-letter-out 0.28s ease-in both; animation-delay: calc(var(--i) * 0.03s); }
 .ol-duck-name.q-out .ol-duck-normal > * { animation: ol-duck-back 0.35s cubic-bezier(0.3, 1.8, 0.5, 1) both; animation-delay: 0.12s; }
+.ol-duck-bye { display: none; font-weight: 700; }
+.ol-duck-name.is-leaving .ol-duck-bye { display: block; animation: ol-duck-letter-in 0.38s cubic-bezier(0.3, 1.8, 0.5, 1) both; }
+.ol-duck-name.is-leaving .ol-duck-label, .ol-duck-name.is-leaving .ol-duck-row { display: none; }
+.ol-duck-name.is-leaving .ol-duck-quack { visibility: hidden; }
 .ol-duck-round { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); padding: 4px 14px; font-family: var(--ol-duck-font); font-weight: 700; font-size: 18px; white-space: nowrap; background: var(--ol-duck-bg); color: var(--ol-duck-fg); }
 @keyframes ol-duck-squash { 0% { transform: scale(1); } 30% { transform: scale(1.35, 0.7); } 60% { transform: scale(0.85, 1.2); } 100% { transform: scale(1); } }
 @keyframes ol-duck-shake { 0% { transform: rotate(-3deg); } 100% { transform: rotate(3deg); } }
@@ -213,6 +224,9 @@ interface Bubble {
   name: HTMLElement;
   pips: HTMLElement;
   qdots: HTMLElement;
+  /** The goodbye a leaving duck's tag says, and whether it is showing. */
+  bye: HTMLElement;
+  leaving: boolean;
   phase: 'none' | 'in' | 'hold' | 'out';
   champion: boolean;
   pipCount: number;
@@ -269,6 +283,7 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
   let capacity = 0;
   let ducksMesh: THREE.InstancedMesh | null = null;
   let speciesAttr: THREE.InstancedBufferAttribute | null = null;
+  let alphaAttr: THREE.InstancedBufferAttribute | null = null;
 
   function ensureCapacity(count: number): void {
     if (ducksMesh && count <= capacity) return;
@@ -279,6 +294,8 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
     }
     speciesAttr = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1);
     duckGeometry.setAttribute('aSpecies', speciesAttr);
+    alphaAttr = new THREE.InstancedBufferAttribute(new Float32Array(capacity).fill(1), 1);
+    duckGeometry.setAttribute('aAlpha', alphaAttr);
     ducksMesh = new THREE.InstancedMesh(duckGeometry, duckMaterial, capacity);
     ducksMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     ducksMesh.frustumCulled = false;
@@ -389,7 +406,9 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
         name.className = 'ol-duck-label';
         const pips = document.createElement('span');
         pips.className = 'ol-duck-row ol-duck-pips';
-        normal.append(qdots, name, pips);
+        const bye = document.createElement('span');
+        bye.className = 'ol-duck-bye';
+        normal.append(qdots, name, pips, bye);
         const quack = document.createElement('div');
         quack.className = 'ol-duck-quack';
         [...QUACK].forEach((ch, i) => {
@@ -400,7 +419,7 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
         bubble.append(normal, quack);
         root.appendChild(bubble);
         names.appendChild(root);
-        b = { el: root, name, pips, qdots, phase: 'none', champion: false, pipCount: -1, qdotCount: -1, lane: 0, lift: 0 };
+        b = { el: root, name, pips, qdots, bye, leaving: false, phase: 'none', champion: false, pipCount: -1, qdotCount: -1, lane: 0, lift: 0 };
         bubbles.set(d.id, b);
       }
       if (b.name.textContent !== d.name) b.name.textContent = d.name;
@@ -477,12 +496,15 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
       const hit = hitLook(d.hitAt, serverNow);
       const { px, facing } = duckPixelX(d, serverNow);
       const offScreen = px < -duckWidth || px > width + duckWidth; // swum off the edge
+      // Its leave timer ran out: out of the round, fading as it swims off.
+      const leaving = leaveLook(d, serverNow);
 
-      if (offScreen || hit?.gone || hit?.visible === false) {
+      if (offScreen || hit?.gone || hit?.visible === false || leaving?.gone) {
         ducksMesh!.setMatrixAt(i, hidden);
         if (bubble) bubble.el.style.visibility = 'hidden';
         continue;
       }
+      alphaAttr!.setX(i, leaving ? leaving.alpha : 1);
 
       // A diving duck (a quack in a hailstorm) ducks under the bottom edge and
       // comes back up; its name stays at the surface so chat sees who dived.
@@ -502,7 +524,15 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
       speciesAttr!.setX(i, d.species);
 
       if (bubble) {
-        bubble.el.style.visibility = hit ? 'hidden' : 'visible';
+        // A leaving duck's tag says goodbye for a moment, then goes.
+        const sayingBye = leaving?.farewell === true;
+        if (sayingBye !== bubble.leaving) {
+          if (sayingBye) bubble.bye.textContent = farewellText(d);
+          bubble.el.classList.toggle('is-leaving', sayingBye);
+          bubble.leaving = sayingBye;
+        }
+        const tagShown = !hit && (!leaving || sayingBye);
+        bubble.el.style.visibility = tagShown ? 'visible' : 'hidden';
         const phase = quackPhase(d, serverNow);
         const champion = state.round.championId === d.id;
         if (phase !== bubble.phase || champion !== bubble.champion) {
@@ -512,7 +542,7 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
           bubble.phase = phase;
           bubble.champion = champion;
         }
-        if (!hit) {
+        if (tagShown) {
           const w = bubble.el.offsetWidth;
           const h = bubble.el.offsetHeight;
           placed.push({ bubble, id: d.id, left: px - w / 2, top: height - (surfaceY + duckHeight / 2) - h - 6, width: w, height: h });
@@ -535,6 +565,7 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
     ducksMesh!.count = ducks.length;
     ducksMesh!.instanceMatrix.needsUpdate = true;
     speciesAttr!.needsUpdate = true;
+    alphaAttr!.needsUpdate = true;
   }
 
   function drawBalls(serverNow: number): void {

@@ -250,6 +250,39 @@ export function hitLook(hitAt: number | null, serverNow: number): { visible: boo
   return { visible: true, drop: step / DROP_STEPS, gone: false };
 }
 
+/**
+ * A duck whose leave timer ran out is out of the round (it cannot quack, pop
+ * or be hit) but still swims off the screen. So it reads as gone at once: it
+ * drops to LEAVE_ALPHA and fades to nothing over LEAVE_FADE_SECONDS, and its
+ * name tag says goodbye for FAREWELL_SECONDS, then goes. Seconds.
+ */
+export const LEAVE_ALPHA = 0.5;
+export const LEAVE_FADE_SECONDS = 3;
+export const FAREWELL_SECONDS = 2;
+export const FAREWELLS = ['BYEEEE', "I'M OUT!", 'CYA LATER!'] as const;
+
+/**
+ * How a leaving duck looks at a moment, or null while it is still in play (or
+ * when a ball took it out before its timer ran out: then it sinks instead).
+ */
+export function leaveLook(duck: PondDuck, serverNow: number): { alpha: number; farewell: boolean; gone: boolean } | null {
+  if (duck.hitAt !== null && duck.hitAt <= duck.leavesAt) return null;
+  const t = serverNow - duck.leavesAt;
+  if (t < 0) return null;
+  if (t >= LEAVE_FADE_SECONDS) return { alpha: 0, farewell: false, gone: true };
+  return { alpha: LEAVE_ALPHA * (1 - t / LEAVE_FADE_SECONDS), farewell: t < FAREWELL_SECONDS, gone: false };
+}
+
+/**
+ * Which goodbye a leaving duck says. Picked from the duck and the moment it
+ * left rather than Math.random(), so every pond on screen shows the same one
+ * and it never flickers between frames.
+ */
+export function farewellText(duck: PondDuck): string {
+  const seed = Math.abs(Math.floor(duck.id * 7919 + duck.leavesAt * 1000));
+  return FAREWELLS[seed % FAREWELLS.length];
+}
+
 /** How far into the winner's confetti we are, 0 to 1, or null when there is none to show. */
 export function confettiProgress(round: PondRound, serverNow: number): number | null {
   if (round.state !== 'champion' || round.until === null) return null;
