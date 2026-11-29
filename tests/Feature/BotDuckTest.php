@@ -96,6 +96,17 @@ test('!pop during a live round spends a pop; !quack quacks', function () {
         ->and(Duck::where('chatter_login', 'noodlebyte')->value('quacks_left'))->toBe(DuckService::QUACKS_PER_ROUND - 1);
 });
 
+test('!quack without a duck joins first, like !pop, and the new duck quacks', function () {
+    installDucks($this->user);
+
+    duckCommand('quack', 'quietfox', '', '111')->assertOk()->assertJson(['reply' => null]);
+
+    $duck = Duck::where('user_id', $this->user->id)->sole();
+    expect($duck->chatter_login)->toBe('quietfox')
+        ->and($duck->chatter_twitch_id)->toBe('111')
+        ->and($duck->quacks_left)->toBe(DuckService::QUACKS_PER_ROUND - 1);
+});
+
 test('a viewer who asked to be forgotten gets no duck', function () {
     installDucks($this->user);
     $this->mock(ViewerErasureService::class, fn ($m) => $m->shouldReceive('isSuppressed')->andReturnTrue());

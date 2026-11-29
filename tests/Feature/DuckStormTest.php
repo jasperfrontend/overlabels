@@ -169,6 +169,8 @@ test('a thrown ball does not land on a diving duck either', function () {
     stormDuck($this->ducks, $this->user, 'quietfox', 500, ['pops' => 1]);
     $diver = stormDuck($this->ducks, $this->user, 'noodlebyte', 600, ['pops' => 0, 'last_quack_at' => DuckService::now()]);
     stormRaging($this->user, 10);
+    // Only the thrown ball is under test: no hail batch now, which can land past the dive.
+    DuckPond::where('user_id', $this->user->id)->update(['next_hail_at' => DuckService::now() + 60]);
 
     $pop = $this->ducks->pop($this->user, 'quietfox', 'quietfox', side: 1, angle: 90);
 

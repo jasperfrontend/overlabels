@@ -62,10 +62,12 @@ class BotDuckController extends Controller
             return response()->json(['reply' => null]);
         }
 
-        // A chatter joining (or popping without a duck, which joins first)
-        // starts with their sub tier's pops. Looked up only when a duck is
-        // about to be made: Helix is never asked on an ordinary pop or quack.
-        $needsDuck = $data['action'] === 'join' || ($data['action'] === 'pop' && ! $this->ducks->hasDuck($user, $data['chatter_login']));
+        // A chatter joining (or popping or quacking without a duck, which
+        // joins first) starts with their sub tier's pops. Looked up only when
+        // a duck is about to be made: Helix is never asked on an ordinary pop
+        // or quack.
+        $needsDuck = $data['action'] === 'join'
+            || (in_array($data['action'], ['pop', 'quack'], true) && ! $this->ducks->hasDuck($user, $data['chatter_login']));
         if ($needsDuck) {
             $pops = $this->support->startingPops($user, $data['chatter_id']);
             $this->ducks->join($user, $data['chatter_login'], $data['chatter_display_name'], $data['chatter_id'], $pops);
