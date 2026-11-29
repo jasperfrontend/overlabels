@@ -18,6 +18,10 @@
             ];
             $demo = $demos[$product['slug']] ?? null;
 
+            // A product's own strip along the bottom of the hero (Duck'n Quack's
+            // ducks): one view per product, products/strips/<slug>.blade.php.
+            $strip = view()->exists('products.strips.'.$product['slug']) ? 'products.strips.'.$product['slug'] : null;
+
             // Manifest text may wrap a command in backticks and carry a
             // [text](url) link to an https:// or site-relative address; that is
             // all the markup it has. Escape first, so nothing else in it can be
@@ -49,7 +53,9 @@
         @endphp
 
         {{-- 1. Hero: the promise and the button first, then the product running. --}}
-        <section class="bg-card py-16 sm:py-24">
+        {{-- A product's own strip along the bottom of the hero, when it has one
+             (products/strips/<slug>.blade.php): the section grows a floor for it. --}}
+        <section @class(['relative bg-card pt-16 sm:pt-24', 'pb-16 sm:pb-24' => !$strip, 'pb-[210px] sm:pb-[280px]' => $strip])>
             <div class="container mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto max-w-5xl">
                     <div class="mb-10 max-w-3xl">
@@ -104,6 +110,9 @@
                     @endif
                 </div>
             </div>
+            @if ($strip)
+                @include($strip)
+            @endif
         </section>
 
         {{-- Everything under the hero sits in one wrapper so the jump bar sticks

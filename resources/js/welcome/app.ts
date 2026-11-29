@@ -5,6 +5,7 @@ import '../../css/welcome-demos.css';
 import '../../css/welcome-plinko.css';
 import { wireThemeMenus } from '../utils/themeMenu';
 import { initCheckinDemo } from './checkinDemo';
+import { initDuckStrip } from './duckStrip';
 import { initLooksTeasers } from './looksTeaser';
 import { initOverlayDemos } from './overlayDemo';
 import { initPlinkoDemo } from './plinkoDemo';
@@ -126,6 +127,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initPlinkoDemo();
   initOverlayDemos();
   initVideoDemos();
+  initDuckStrip();
 
   // Only the duck gallery page loads the sprite code.
   const duckGallery = document.querySelector<HTMLElement>('[data-duck-gallery]');

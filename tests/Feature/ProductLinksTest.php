@@ -125,3 +125,8 @@ it('never turns a //host address in manifest text into a link', function () {
         ->toContain('[elsewhere](//example.org/x)')
         ->toContain('href="/products"');
 });
+
+it('gives a product its own strip under the hero only when it has one', function () {
+    $this->get(route('products.show', 'duckn-quack'))->assertOk()->assertSee('data-duck-strip', false);
+    $this->get(route('products.show', 'chat-tower'))->assertOk()->assertDontSee('data-duck-strip', false);
+});
