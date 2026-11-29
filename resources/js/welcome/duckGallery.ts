@@ -59,7 +59,12 @@ export function initDuckGallery(root: HTMLElement): void {
     const name = document.createElement('p');
     name.className = 'dg-name';
     name.textContent = species.name;
-    tile.append(pond, name);
+    // Every tile is a way into the designer, starting from this duck.
+    const make = document.createElement('a');
+    make.className = 'dg-make';
+    make.href = `/ducks?from=${encodeURIComponent(species.key)}`;
+    make.textContent = 'Make this one yours';
+    tile.append(pond, name, make);
     grid.appendChild(tile);
   });
 

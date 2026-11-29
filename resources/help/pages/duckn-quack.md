@@ -4,7 +4,7 @@ section: Bot & chat
 description: A lower-third chat game for your stream. Chat joins the pond with !duck, lobs snowballs with !pop and buys time with !quack. Follows, subs and raids refill everyone's pops, and the last duck in the water wins. How to set it up, play it and run it.
 heading: Duck'n Quack
 lead: Your chat joins the pond with !duck and lobs little snowballs at each other with !pop. One hit and a duck is done for the round. Follows, subs and raids fill everyone's pops, and the last duck in the water wins.
-keywords: duck, ducks, duckn quack, duck n quack, quack, pop, pond, chat game, snowball, lower third, brb game, last duck standing, battle royale
+keywords: duck, ducks, duckn quack, duck n quack, quack, pop, pond, chat game, snowball, lower third, brb game, last duck standing, battle royale, custom duck, duck designer, design your own duck
 ---
 
 Duck'n Quack floats a row of pixel ducks along the bottom of your screen, with nothing behind them,
@@ -29,7 +29,8 @@ switch on **Test mode** in the [Duck'n Quack settings](/settings/integrations/du
 
 ## What chat types
 
-- **`!duck`** joins the pond. Every viewer gets one duck, one of 27 pixel species.
+- **`!duck`** joins the pond. Every viewer gets one duck, one of 27 pixel species, or their own duck
+  if they designed one (see below).
 - **`!pop`** throws a snowball. `!pop left` and `!pop right` aim it; a bare `!pop` lets the duck pick
   the side with nobody on it, because ducks do not really want to pop each other. The angle is up to
   the snowball: a high lob, a long arc, a flat throw at the next duck, and once in a while straight up
@@ -38,6 +39,20 @@ switch on **Test mode** in the [Duck'n Quack settings](/settings/integrations/du
   In a hailstorm it is also a dive (see below).
 
 A duck that goes quiet swims off after about 60 seconds. Popping and quacking keep it in.
+
+## Your own duck
+
+Any viewer can design their own duck at [overlabels.com/ducks](/ducks): start from one of the
+[27 ducks](/products/duckn-quack/ducks), pick every colour, the crest, the bill and the tail, save it
+and press "Use this duck". From then on, whenever they type `!duck` in any channel that plays
+Duck'n Quack, their duck swims in instead of a random one.
+
+- Viewers log in with Twitch to save a duck. Overlabels asks Twitch for nothing beyond who they are.
+- A duck is colours and a few shapes from the duck template, never drawn pixels or text, so there
+  is no way to put a picture or a word on one.
+- There is no switch to turn viewers' ducks off in your channel. If you really dislike someone's
+  duck, the answer is the one you already have for anything a viewer does in your chat: ban them
+  on Twitch, and they cannot type `!duck` there. `!ol duck stop` ends a round on the spot.
 
 ## How a round goes
 

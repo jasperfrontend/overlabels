@@ -3,6 +3,7 @@
 use App\Http\Controllers\Ducks\DuckDesignController;
 use App\Models\DuckDesign;
 use App\Models\User;
+use App\Services\UserDeletionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -106,4 +107,27 @@ test('a streamer can design a duck too', function () {
     $this->actingAs($streamer)->post('/ducks/designs', ['design' => validDesign()])->assertRedirect();
 
     expect($streamer->duckDesigns()->count())->toBe(1);
+});
+
+test('erasing an account takes its ducks with it', function () {
+    $viewer = viewer();
+    DuckDesign::factory()->count(2)->create(['user_id' => $viewer->id]);
+
+    app(UserDeletionService::class)->eraseAccount($viewer);
+
+    expect(DuckDesign::count())->toBe(0);
+});
+
+test('the 27-ducks gallery and the product page lead to the designer', function () {
+    $this->get('/products/duckn-quack/ducks')->assertOk()
+        ->assertSee('Design your own duck')
+        ->assertSee('href="'.route('ducks.designer').'"', false);
+
+    $this->get(route('products.show', 'duckn-quack'))->assertOk()->assertSee('href="/ducks"', false);
+});
+
+test('a logged-in viewer\'s navbar points at their duck, never the dashboard', function () {
+    $this->actingAs(viewer())->get('/products/duckn-quack/ducks')->assertOk()
+        ->assertSee('Your duck')
+        ->assertDontSee('href="'.route('dashboard.index').'"', false);
 });

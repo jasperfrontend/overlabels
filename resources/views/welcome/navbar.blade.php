@@ -14,8 +14,9 @@
         <a href="{{ route('about') }}" class="text-sm hover:text-sky-500 cursor-pointer">About</a>
         @include('welcome.theme-toggle')
         @auth
-          <a href="{{ route('dashboard.index') }}" class="btn btn-primary text-sm cursor-pointer">
-            Dashboard
+          {{-- A Duck Designer viewer has no dashboard: their place is their duck. --}}
+          <a href="{{ auth()->user()->isDuckDesigner() ? route('ducks.designer') : route('dashboard.index') }}" class="btn btn-primary text-sm cursor-pointer">
+            {{ auth()->user()->isDuckDesigner() ? 'Your duck' : 'Dashboard' }}
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ml-1.5 h-4 w-4"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
           </a>
         @else
@@ -38,8 +39,8 @@
     </div>
     <div class="container mx-auto px-4 pb-3 sm:px-6 lg:hidden">
       @auth
-        <a href="{{ route('dashboard.index') }}" class="btn btn-primary text-sm flex w-full justify-center cursor-pointer">
-          Dashboard
+        <a href="{{ auth()->user()->isDuckDesigner() ? route('ducks.designer') : route('dashboard.index') }}" class="btn btn-primary text-sm flex w-full justify-center cursor-pointer">
+          {{ auth()->user()->isDuckDesigner() ? 'Your duck' : 'Dashboard' }}
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ml-1.5 h-4 w-4"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
         </a>
       @else

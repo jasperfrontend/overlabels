@@ -413,9 +413,24 @@
 }
 .dg-name {
   margin: 0;
-  padding: 8px 12px 10px;
+  padding: 8px 12px 2px;
   border-top: 1px solid var(--sidebar-border);
   font-size: 15px;
+}
+.dg-make {
+  display: block;
+  padding: 0 12px 10px;
+  font-size: 14px;
+  color: var(--color-sky-600, #0284c7);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.dark .dg-make {
+  color: var(--color-sky-400, #38bdf8);
+}
+.dg-make:hover {
+  text-decoration: none;
 }
 @media (prefers-reduced-motion: no-preference) {
   .dg-bob .dg-pond canvas {
