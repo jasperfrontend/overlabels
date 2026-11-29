@@ -45,8 +45,14 @@ const props = withDefaults(
     disabled?: boolean;
     /** Accessible name for the trigger, e.g. the control's label. */
     label?: string;
+    /**
+     * Opaque hex only: no alpha slider, no format buttons, and every value it
+     * offers is `#rrggbb`. For callers that can store nothing else (a Duck
+     * Designer design). Off by default, so every other caller is unchanged.
+     */
+    opaqueHex?: boolean;
   }>(),
-  { modelValue: '', fallback: '#7c3aed', disabled: false, label: 'color' },
+  { modelValue: '', fallback: '#7c3aed', disabled: false, label: 'color', opaqueHex: false },
 );
 
 const emit = defineEmits<{
@@ -134,6 +140,9 @@ function formatted(next: string | Color): string {
   const hex = typeof next === 'string' ? next : colorToString(next, 'hex');
   working.value = hex;
 
+  // Opaque hex callers get exactly #rrggbb: no alpha digits, no other format.
+  if (props.opaqueHex) return hex.slice(0, 7).toLowerCase();
+
   try {
     return colorToString(parseColor(hex), format.value);
   } catch {
@@ -210,7 +219,7 @@ function setFormat(next: ColorFormat) {
           </ColorSliderTrack>
         </ColorSliderRoot>
 
-        <ColorSliderRoot :model-value="working" channel="alpha" class="relative flex h-4 w-full items-center" @update:model-value="preview" @change-end="commit">
+        <ColorSliderRoot v-if="!opaqueHex" :model-value="working" channel="alpha" class="relative flex h-4 w-full items-center" @update:model-value="preview" @change-end="commit">
           <ColorSliderTrack class="h-3 w-full border border-border">
             <ColorSliderThumb
               class="size-4 -translate-x-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.45)] focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:outline-none"
@@ -232,7 +241,7 @@ function setFormat(next: ColorFormat) {
           </ColorSwatchPickerItem>
         </ColorSwatchPickerRoot>
 
-        <div class="flex items-center gap-1">
+        <div v-if="!opaqueHex" class="flex items-center gap-1">
           <button
             v-for="option in FORMATS"
             :key="option.value"

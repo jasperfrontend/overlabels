@@ -8,6 +8,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import DuckCanvas from '@/components/ducks/DuckCanvas.vue';
+import { ColorPicker } from '@/components/ui/color-picker';
 import { DESIGNER_PREVIEW_SCALE } from '@/ducks/duckDesignCanvas';
 import { DESIGN_PATCHES, type DuckDesign, type Patch, SPECIES, speciesDesign } from '@/ducks/duckSprites';
 
@@ -193,16 +194,15 @@ const presetName = computed(() => SPECIES.find((s) => s.key === design.value.pre
           <section v-for="group in COLOUR_GROUPS" :key="group.title" class="flex flex-col gap-2">
             <h2 class="text-sm font-semibold">{{ group.title }}</h2>
             <div class="grid grid-cols-2 gap-2">
-              <label v-for="region in group.regions" :key="region.key" class="flex items-center gap-2 text-sm">
-                <input
-                  type="color"
-                  :value="colourOf(region.key)"
-                  :aria-label="`${region.label} colour`"
-                  class="h-8 w-10 shrink-0 cursor-pointer border border-border bg-transparent"
-                  @input="setColour(region.key, ($event.target as HTMLInputElement).value)"
+              <div v-for="region in group.regions" :key="region.key" class="flex items-center gap-2 text-sm">
+                <ColorPicker
+                  opaque-hex
+                  :model-value="colourOf(region.key)"
+                  :label="region.label"
+                  @update:model-value="setColour(region.key, $event)"
                 />
                 {{ region.label }}
-              </label>
+              </div>
             </div>
           </section>
 
@@ -219,14 +219,7 @@ const presetName = computed(() => SPECIES.find((s) => s.key === design.value.pre
                   <option value="">None</option>
                   <option v-for="patch in DESIGN_PATCHES" :key="patch" :value="patch">{{ PATCH_LABELS[patch] }}</option>
                 </select>
-                <input
-                  v-if="design.patch"
-                  type="color"
-                  :value="colourOf('P')"
-                  aria-label="Patch colour"
-                  class="h-8 w-10 shrink-0 cursor-pointer border border-border bg-transparent"
-                  @input="setColour('P', ($event.target as HTMLInputElement).value)"
-                />
+                <ColorPicker v-if="design.patch" opaque-hex :model-value="colourOf('P')" label="Patch" @update:model-value="setColour('P', $event)" />
               </div>
             </label>
             <label class="flex flex-col gap-1 text-sm">
