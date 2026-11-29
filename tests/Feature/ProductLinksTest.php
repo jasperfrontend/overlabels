@@ -98,3 +98,30 @@ it('draws the duck gallery page with the product around it', function () {
         ->assertSee('data-duck-gallery', false)
         ->assertSee('<link rel="canonical" href="'.url('/products/duckn-quack/ducks').'" />', false);
 });
+
+it('never turns a //host address in manifest text into a link', function () {
+    $real = app(RecipeCatalog::class);
+    app()->instance(RecipeCatalog::class, new class($real) extends RecipeCatalog
+    {
+        public function __construct(private readonly RecipeCatalog $real)
+        {
+            parent::__construct();
+        }
+
+        public function find(string $slug): ?array
+        {
+            $manifest = $this->real->find($slug);
+            if ($manifest !== null && $slug === 'duckn-quack') {
+                $manifest['pitch']['lede'] = 'See [elsewhere](//example.org/x) and [home](/products).';
+            }
+
+            return $manifest;
+        }
+    });
+
+    $html = $this->get(route('products.show', 'duckn-quack'))->assertOk()->getContent();
+
+    expect($html)->not->toContain('href="//example.org/x"')
+        ->toContain('[elsewhere](//example.org/x)')
+        ->toContain('href="/products"');
+});

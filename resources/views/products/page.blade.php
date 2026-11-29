@@ -24,7 +24,8 @@
             // HTML (e() also turns a quote in the url into &quot;, so it cannot
             // leave the attribute). An off-site link opens in a new tab.
             $md = fn (string $text): string => preg_replace_callback(
-                '/\[([^\]]+)\]\((https:\/\/[^\s)]+|\/[^\s)]*)\)/',
+                // Not //host or /\host: a browser reads both as another site.
+                '/\[([^\]]+)\]\((https:\/\/[^\s)]+|\/(?![\/\\\\])[^\s)]*)\)/',
                 fn (array $m) => '<a href="'.$m[2].'" class="cursor-pointer text-sky-500 hover:underline"'
                     .(str_starts_with($m[2], 'https://') ? ' target="_blank" rel="noopener noreferrer"' : '')
                     .'>'.$m[1].'</a>',
