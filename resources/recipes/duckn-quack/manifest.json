@@ -107,7 +107,7 @@
       }
     ],
     "looks_heading": "Three looks to start from.",
-    "looks_lede": "Pick one in the designer, then change the bubble colors, the duck size and the pond height to suit your stream.",
+    "looks_lede": "Pick one in the designer, then change the bubble colors, the duck size, the pond height and what the ducks throw: a snowball, an egg, a bauble or a pepernoot.",
     "setup_note": "Make the browser source your whole canvas and put it above your game and camera. Switch the bot on, and mod it with /mod overlabels so it can talk in your chat.",
     "faq": [
       {
@@ -143,7 +143,7 @@
       },
       {
         "title": "Ducks",
-        "keys": ["duck_scale", "bob", "pond_height"]
+        "keys": ["duck_scale", "bob", "pond_height", "ball"]
       }
     ],
     "presets": [
@@ -158,7 +158,8 @@
           "pip_color": "#facc15",
           "duck_scale": "3",
           "bob": "1",
-          "pond_height": "360"
+          "pond_height": "360",
+          "ball": "snowball"
         }
       },
       {
@@ -172,7 +173,8 @@
           "pip_color": "#f59e0b",
           "duck_scale": "3",
           "bob": "1",
-          "pond_height": "360"
+          "pond_height": "360",
+          "ball": "snowball"
         }
       },
       {
@@ -186,7 +188,8 @@
           "pip_color": "#facc15",
           "duck_scale": "4",
           "bob": "1",
-          "pond_height": "420"
+          "pond_height": "420",
+          "ball": "snowball"
         }
       }
     ],

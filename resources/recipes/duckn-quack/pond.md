@@ -6,7 +6,7 @@ author: Overlabels
 
 # Duck'n Quack
 
-The pond for Duck'n Quack, the Twitch chat game where ducks pop little snowballs at each other and the last duck in the water wins the round. Chat joins with !duck, pops with !pop and buys time with !quack; follows, subs and raids fill everyone's pops. The ducks float along the bottom of the screen with nothing behind them, so the pond sits over your game or camera. Seven controls set the look: the name bubble colors, the champion's ring, the pop squares, how big the ducks are, whether they bob and how tall the pond is.
+The pond for Duck'n Quack, the Twitch chat game where ducks pop little snowballs at each other and the last duck in the water wins the round. Chat joins with !duck, pops with !pop and buys time with !quack; follows, subs and raids fill everyone's pops. The ducks float along the bottom of the screen with nothing behind them, so the pond sits over your game or camera. Eight controls set the look: the name bubble colors, the champion's ring, the pop squares, how big the ducks are, whether they bob, how tall the pond is and what the ducks throw.
 
 An Overlabels **static overlay** by Overlabels.
 
@@ -64,12 +64,14 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: trans
   --duck-scale: [[[c:duck_scale]]];
   /* 1 bobs the ducks up and down, 0 keeps them level. */
   --duck-bob: [[[c:bob]]];
+  /* What the ducks throw: snowball, egg, bauble or pepernoot. */
+  --duck-ball: [[[c:ball]]];
 }
 ```
 
 ## Controls
 
-Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`. These 7 are defined by the overlay itself and are recreated, with the default values shown, for anyone who copies it.
+Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`. These 8 are defined by the overlay itself and are recreated, with the default values shown, for anyone who copies it.
 
 | Tag | Type | Label | Default | Referenced in source |
 |---|---|---|---|---|
@@ -80,6 +82,7 @@ Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`
 | `[[[c:duck_scale]]]` | number | Duck size | `3` | yes |
 | `[[[c:bob]]]` | text | Bobbing | `1` | yes |
 | `[[[c:pond_height]]]` | number | Pond height | `360` | yes |
+| `[[[c:ball]]]` | text | Season ball | `snowball` | yes |
 
 ### Control detail
 
@@ -93,6 +96,8 @@ Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`
   - choices=[{"value":"1","label":"Bobbing","hint":"Every duck bobs on its own rhythm."},{"value":"0","label":"Level","hint":"The ducks glide without bobbing."}]
 - `c:pond_height` - How tall the pond is, in pixels from the bottom of the screen. Balls are thrown up to the top of it, the round line sits at the top.
   - min=200, max=1080, step=10, reset_value=360, random=false, random_interval=null
+- `c:ball` - What the ducks throw. Only the look changes: every ball flies and lands the same.
+  - choices=[{"value":"snowball","label":"Snowball","hint":"White and round, for winter or any time."},{"value":"egg","label":"Egg","hint":"A cream egg, for Easter."},{"value":"bauble","label":"Bauble","hint":"A red Christmas bauble."},{"value":"pepernoot","label":"Pepernoot","hint":"A little spiced biscuit, for Sinterklaas."}]
 
 Every control also exposes a companion `[[[c:<key>_at]]]` holding the Unix timestamp in seconds of when it last changed.
 
@@ -102,4 +107,4 @@ Every control also exposes a companion `[[[c:<key>_at]]]` holding the Unix times
 
 ## Copying this overlay
 
-Installed by the Duck'n Quack product at <https://overlabels.com/products/duckn-quack>. The install creates your own editable copy of the source above, along with the seven controls listed under Controls.
+Installed by the Duck'n Quack product at <https://overlabels.com/products/duckn-quack>. The install creates your own editable copy of the source above, along with the eight controls listed under Controls.

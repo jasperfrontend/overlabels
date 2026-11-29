@@ -34,9 +34,11 @@
  *   --duck-font          name bubble font (default Pixel Code)
  *   --duck-highlight     the champion's marker ring (default #f472b6)
  *   --duck-pip-color     the pop squares under each name (default #facc15)
+ *   --duck-ball          what they throw: snowball (default), egg, bauble, pepernoot
  */
 
 import * as THREE from 'three';
+import { BALL_SIZE, ballKind, type BallKind, BALLS, DEFAULT_BALL, paintBall } from './duckBalls';
 import { duckAt } from './duckMotion';
 import type { PondDuck, PondPop, PondState } from './duckPondState';
 import { ballAt, confettiProgress, EMPTY_POND, hitLook, quackPhase, roundBanner, throwFacing, trackToPixels } from './duckPondState';
@@ -53,8 +55,6 @@ const DEFAULT_SCALE = 3;
 const BOB_PERIOD = 1.6;
 /** Never draw more pop squares than this, whatever a magazine holds. */
 const MAX_PIPS = 6;
-/** The ball sprite, in sprite pixels. */
-const BALL_SIZE = 7;
 const MAX_BALLS = 128;
 /** The trail behind a ball: this many squares, this far apart in time. */
 const TRAIL_LENGTH = 6;
@@ -110,7 +110,6 @@ const TRAIL_FRAGMENT = /* glsl */ `
   }
 `;
 const TRAIL_OUTLINE = new THREE.Color('#120c09');
-const TRAIL_FILL = new THREE.Color('#ffffff');
 
 /**
  * The bubble's CSS, the font and the quack animation, added to the page once.
@@ -163,26 +162,6 @@ function ensureStyle(): void {
   document.head.appendChild(style);
 }
 
-/** A snowball: a white pixel disc with a dark outline, the default season's ball. */
-function drawBall(): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = BALL_SIZE;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const rows = ['..###..', '.#ooo#.', '#ooooo#', '#ooooo#', '#oooo.#', '.#ooo#.', '..###..'];
-    rows.forEach((row, y) =>
-      [...row].forEach((ch, x) => {
-        if (ch === '.') return;
-        ctx.fillStyle = ch === '#' ? '#120c09' : '#ffffff';
-        ctx.fillRect(x, y, 1, 1);
-      }),
-    );
-    ctx.fillStyle = '#c9dbe6';
-    ctx.fillRect(4, 4, 1, 1);
-  }
-  return canvas;
-}
-
 /** A repeatable 0..1 from a piece number and a seed, so every pond throws the same confetti. */
 function hash01(i: number, seed: number): number {
   let h = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(seed + 0x27d4eb2f, 0xc2b2ae35);
@@ -200,6 +179,7 @@ interface Look {
   font: string;
   highlight: string;
   pip: string;
+  ball: BallKind;
 }
 
 function readLook(el: HTMLElement): Look {
@@ -213,6 +193,7 @@ function readLook(el: HTMLElement): Look {
     font: style.getPropertyValue('--duck-font').trim() || "'Pixel Code', monospace",
     highlight: style.getPropertyValue('--duck-highlight').trim() || '#f472b6',
     pip: style.getPropertyValue('--duck-pip-color').trim() || '#facc15',
+    ball: ballKind(style.getPropertyValue('--duck-ball')),
   };
 }
 
@@ -291,7 +272,9 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
   }
 
   // ── Balls and their trails ──
-  const ballTexture = new THREE.CanvasTexture(drawBall());
+  const ballCanvas = document.createElement('canvas');
+  paintBall(ballCanvas, DEFAULT_BALL);
+  const ballTexture = new THREE.CanvasTexture(ballCanvas);
   ballTexture.magFilter = THREE.NearestFilter;
   ballTexture.minFilter = THREE.NearestFilter;
   ballTexture.generateMipmaps = false;
@@ -316,8 +299,15 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
     depthWrite: false,
   });
   const trailMesh = new THREE.InstancedMesh(trailGeometry, trailMaterial, trailCapacity);
-  // Even instances are the dark outline, odd ones the light square on top.
-  for (let i = 0; i < trailCapacity; i++) trailMesh.setColorAt(i, i % 2 === 0 ? TRAIL_OUTLINE : TRAIL_FILL);
+  // Even instances are the dark outline, odd ones the light square on top,
+  // in the colour of the season's ball.
+  const trailFill = new THREE.Color();
+  function paintTrail(kind: BallKind): void {
+    trailFill.set(BALLS[kind].trail);
+    for (let i = 0; i < trailCapacity; i++) trailMesh.setColorAt(i, i % 2 === 0 ? TRAIL_OUTLINE : trailFill);
+    if (trailMesh.instanceColor) trailMesh.instanceColor.needsUpdate = true;
+  }
+  paintTrail(DEFAULT_BALL);
   trailMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   trailMesh.frustumCulled = false;
   trailMesh.renderOrder = 1;
@@ -341,6 +331,17 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
   let state: PondState = EMPTY_POND;
   const bubbles = new Map<number, Bubble>();
   let look = readLook(el);
+  let ball: BallKind = DEFAULT_BALL;
+
+  /** Swap the sprite and the trail colour when the season's ball changes. */
+  function applyBall(): void {
+    if (look.ball === ball) return;
+    ball = look.ball;
+    paintBall(ballCanvas, ball);
+    ballTexture.needsUpdate = true;
+    paintTrail(ball);
+  }
+  applyBall();
 
   function applyLookVars(): void {
     names.style.setProperty('--ol-duck-bg', look.bubbleBg);
@@ -406,6 +407,7 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
   function applyLook(): void {
     look = readLook(el);
     applyLookVars();
+    applyBall();
   }
 
   // The round line above the pond: countdown, round number, the winner.
