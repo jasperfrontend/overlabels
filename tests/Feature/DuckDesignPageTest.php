@@ -1,0 +1,109 @@
+<?php
+
+use App\Http\Controllers\Ducks\DuckDesignController;
+use App\Models\DuckDesign;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+
+uses(RefreshDatabase::class);
+
+/*
+ * Duck Designer D3 (2026-11-30): the designer page. Save up to ten designs,
+ * pick the one that swims ("Use this duck"), delete; saving never activates.
+ */
+
+function viewer(): User
+{
+    return User::factory()->create(['role' => User::ROLE_DUCK_DESIGNER]);
+}
+
+function validDesign(array $overrides = []): array
+{
+    return [
+        'H' => '#1f6a3a', 'K' => '#1f5a30', 'N' => '#ffffff', 'R' => '#6a3a24', 'F' => '#c8c8c4',
+        'W' => '#8a8478', 'S' => '#3a5fd0', 'T' => '#1d1d1d', 'B' => '#e8c83a', 'preset' => 'mallard',
+        ...$overrides,
+    ];
+}
+
+test('a guest sees the designer and can design, not save', function () {
+    $this->get('/ducks')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('ducks/Designer')
+        ->where('loggedIn', false)
+        ->where('designs', [])
+        ->where('maxSaved', DuckDesignController::MAX_SAVED));
+
+    $this->post('/ducks/designs', ['design' => validDesign()])->assertRedirect();
+    expect(DuckDesign::count())->toBe(0);
+});
+
+test('a viewer saves a design, and saving does not make it swim', function () {
+    $viewer = viewer();
+
+    $this->actingAs($viewer)->post('/ducks/designs', ['design' => validDesign(['H' => '#2255ff', 'sail' => true])])->assertRedirect();
+
+    $saved = $viewer->duckDesigns()->sole();
+    expect($saved->design['H'])->toBe('#2255ff')
+        ->and($saved->design['sail'])->toBeTrue()
+        ->and($viewer->fresh()->active_duck_design_id)->toBeNull();
+
+    $this->actingAs($viewer)->get('/ducks')->assertInertia(fn (Assert $page) => $page
+        ->has('designs', 1)
+        ->where('designs.0.id', $saved->public_id)
+        ->where('designs.0.active', false));
+});
+
+test('a design with pixels, text or a made-up switch is refused', function () {
+    $viewer = viewer();
+
+    foreach ([validDesign(['marks' => [[1, 1, '#000000']]]), validDesign(['patch' => 'swastika']), validDesign(['H' => 'red']), 'not a design'] as $design) {
+        $this->actingAs($viewer)->post('/ducks/designs', ['design' => $design])->assertSessionHasErrors('design');
+    }
+    expect(DuckDesign::count())->toBe(0);
+});
+
+test('ten saved ducks is the most there is room for', function () {
+    $viewer = viewer();
+    DuckDesign::factory()->count(DuckDesignController::MAX_SAVED)->create(['user_id' => $viewer->id]);
+
+    $this->actingAs($viewer)->post('/ducks/designs', ['design' => validDesign()])->assertSessionHasErrors('design');
+
+    expect($viewer->duckDesigns()->count())->toBe(DuckDesignController::MAX_SAVED);
+});
+
+test('use this duck, stop using it, and only your own', function () {
+    $viewer = viewer();
+    $mine = DuckDesign::factory()->create(['user_id' => $viewer->id]);
+    $theirs = DuckDesign::factory()->create();
+
+    $this->actingAs($viewer)->post('/ducks/active', ['id' => $mine->public_id])->assertRedirect();
+    expect($viewer->fresh()->active_duck_design_id)->toBe($mine->id);
+
+    $this->actingAs($viewer)->post('/ducks/active', ['id' => $theirs->public_id])->assertNotFound();
+    expect($viewer->fresh()->active_duck_design_id)->toBe($mine->id);
+
+    $this->actingAs($viewer)->post('/ducks/active', ['id' => null])->assertRedirect();
+    expect($viewer->fresh()->active_duck_design_id)->toBeNull();
+});
+
+test('deleting your active duck clears it, and nobody deletes yours', function () {
+    $viewer = viewer();
+    $mine = DuckDesign::factory()->create(['user_id' => $viewer->id]);
+    $viewer->forceFill(['active_duck_design_id' => $mine->id])->save();
+
+    $this->actingAs(viewer())->delete("/ducks/designs/{$mine->public_id}")->assertNotFound();
+    expect(DuckDesign::find($mine->id))->not->toBeNull();
+
+    $this->actingAs($viewer)->delete("/ducks/designs/{$mine->public_id}")->assertRedirect();
+    expect(DuckDesign::find($mine->id))->toBeNull()
+        ->and($viewer->fresh()->active_duck_design_id)->toBeNull();
+});
+
+test('a streamer can design a duck too', function () {
+    $streamer = User::factory()->create();
+
+    $this->actingAs($streamer)->post('/ducks/designs', ['design' => validDesign()])->assertRedirect();
+
+    expect($streamer->duckDesigns()->count())->toBe(1);
+});

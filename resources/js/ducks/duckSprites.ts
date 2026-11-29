@@ -20,7 +20,7 @@ export const SPRITE_HEIGHT = 20;
 const OUTLINE = '#120c09';
 
 type Region = 'H' | 'K' | 'P' | 'N' | 'R' | 'F' | 'W' | 'S' | 'T' | 'B' | 'E';
-type Patch = keyof typeof PATCH;
+export type Patch = keyof typeof PATCH;
 
 /**
  * What a duck looks like: a colour per region and the template's switches.
@@ -78,6 +78,9 @@ const PATCH = {
   whitecheek: (x: number, y: number) => x >= 21 && x <= 27 && y >= 7 && y <= 9,
   wood: (x: number, y: number) => (y === 4 && x >= 21) || (y === 8 && x >= 21 && x <= 24),
 };
+
+/** The head patches a design may pick, in the template's order (the designer's list). */
+export const DESIGN_PATCHES = Object.keys(PATCH) as Patch[];
 
 const CREST: Record<'tuft' | 'slick', [number, number][]> = {
   tuft: [

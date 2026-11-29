@@ -351,6 +351,13 @@ Route::get('/ducks', [DuckDesignController::class, 'show'])->name('ducks.designe
 Route::get('/ducks/login', [DuckDesignerAuthController::class, 'redirect'])
     ->middleware('throttle:20,1')
     ->name('ducks.login');
+Route::middleware(['auth.redirect', 'throttle:30,1'])->group(function () {
+    Route::post('/ducks/designs', [DuckDesignController::class, 'store'])->name('ducks.designs.store');
+    Route::delete('/ducks/designs/{publicId}', [DuckDesignController::class, 'destroy'])
+        ->where('publicId', '[a-z0-9]{10}')
+        ->name('ducks.designs.destroy');
+    Route::post('/ducks/active', [DuckDesignController::class, 'activate'])->name('ducks.active');
+});
 
 Route::get('/products', [ProductController::class, 'index'])->name('products.index');
 Route::get('/products/{slug}', [ProductController::class, 'pitch'])

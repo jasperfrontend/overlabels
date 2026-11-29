@@ -3,21 +3,86 @@
 namespace App\Http\Controllers\Ducks;
 
 use App\Http\Controllers\Controller;
+use App\Models\DuckDesign;
+use App\Models\User;
+use App\Services\Ducks\DuckDesignRules;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
  * The Duck Designer page (/ducks): a viewer designs their own duck, saves up
- * to ten and picks the one that swims when they type !duck in any channel
- * running Duck'n Quack. Public: a guest sees the designer and a login button.
+ * to MAX_SAVED and picks the one that swims when they type !duck in any
+ * channel running Duck'n Quack ("Use this duck"). Saving never activates.
+ * Public: a guest can design; saving needs a login (/ducks/login).
+ *
+ * Designs are immutable rows: there is no "update", only save a new one.
  */
 class DuckDesignController extends Controller
 {
+    public const MAX_SAVED = 10;
+
     public function show(Request $request): Response
     {
+        /** @var User|null $user */
+        $user = $request->user();
+
         return Inertia::render('ducks/Designer', [
-            'loggedIn' => $request->user() !== null,
+            'loggedIn' => $user !== null,
+            'viewer' => $user ? ['name' => $user->name, 'avatar' => $user->avatar] : null,
+            'designs' => $user ? $user->duckDesigns()->latest('id')->get()->map(fn (DuckDesign $d) => [
+                'id' => $d->public_id,
+                'design' => $d->design,
+                'active' => $d->id === $user->active_duck_design_id,
+            ])->values() : [],
+            'maxSaved' => self::MAX_SAVED,
         ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $design = $request->input('design');
+
+        if (! is_array($design) || ($problems = DuckDesignRules::problems($design)) !== []) {
+            throw ValidationException::withMessages(['design' => $problems ?? ['That is not a duck design.']]);
+        }
+
+        if ($user->duckDesigns()->count() >= self::MAX_SAVED) {
+            throw ValidationException::withMessages([
+                'design' => ['You have '.self::MAX_SAVED.' saved ducks, which is the most there is room for. Delete one to save another.'],
+            ]);
+        }
+
+        $user->duckDesigns()->create(['design' => $design]);
+        $user->touch();
+
+        return back();
+    }
+
+    public function destroy(Request $request, string $publicId): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $user->duckDesigns()->where('public_id', $publicId)->firstOrFail()->delete();
+
+        return back();
+    }
+
+    /** "Use this duck": make one of your own designs the one that swims, or none (null). */
+    public function activate(Request $request): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $publicId = $request->input('id');
+
+        $design = $publicId === null ? null : $user->duckDesigns()->where('public_id', $publicId)->firstOrFail();
+        $user->forceFill(['active_duck_design_id' => $design?->id])->save();
+
+        return back();
     }
 }
