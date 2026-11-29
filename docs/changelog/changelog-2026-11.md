@@ -1,5 +1,38 @@
 # Changelog - November 2026
 
+## OL-2611-056 - November 30th, 2026 - feat(ducks): Duck Designer, viewers design their own Duck'n Quack duck
+
+Viewers can now design their own duck at `/ducks`. Whenever they type `!duck` in any channel that
+plays Duck'n Quack, their duck swims in instead of a random species. It started as "can people
+submit duck designs?", went through offers, invite links and a public library, and landed on the
+smallest version that works: your duck, everywhere you play.
+
+- **A duck is a design.** Colours per body part plus the duck template's switches (head patch,
+  crest, bill, tail, big head, wing sail), optionally starting from one of the 27 ducks as a preset.
+  Never drawn pixels or text, so a design cannot carry a picture or a word. The 27 built-ins now
+  draw through the same path, pinned pixel for pixel to how they looked before.
+- **Viewers log in without becoming streamers.** `/ducks/login` asks Twitch for nothing beyond who
+  you are (not even email, which every login used to request through the provider's default). It
+  makes a narrow `duck_designer` account with no tokens, no EventSub and no onboarding, which reaches
+  the duck pages and public pages and 404s everywhere else. Banned is banned, on this door too. A
+  viewer who later logs in as a streamer is upgraded to a full account and keeps their ducks.
+  Viewer accounts idle for 90 days are deleted; the 48-hour idle sweep leaves them alone.
+- **The designer** (`/ducks`) is laid out like the product designer: the product designer's colour
+  picker (opaque hex only, with a `#rrggbb` field to copy between swatches), the shape switches, a
+  live preview drawn by the pond's own sprite code, the 27 ducks as presets, up to ten saved ducks,
+  and "Use this duck" to pick the one that swims. Saving never changes the active duck.
+- **In the pond,** a joining chatter's active design is looked up by Twitch id, in any channel. Only
+  a 10-character design id rides Reverb (30 custom ducks in one update stay far under the 10 KB
+  limit); every pond fetches a design once and paints it into a spare row of its sprite sheet. A
+  duck already swimming keeps its looks if the design is deleted mid-round.
+- **No streamer switch, on purpose.** A streamer who hates someone's duck bans them on Twitch, and
+  a banned chatter cannot type `!duck`. `!ol duck stop` ends a round on the spot.
+- **Admin > Ducks** shows every design at exactly the size the viewer saw it, plus 1x/2x/4x/6x, with
+  "Delete this" (copied to the audit log) and a permanent ban through the existing ban path.
+- **The 27-ducks gallery leads with the designer**: a new headline and button, a call to action
+  under the grid, and "Make this one yours" on every tile. The product page links to it, a logged-in
+  viewer's navbar button says "Your duck", and the help page has a "Your own duck" section.
+
 ## OL-2611-054 - November 29th, 2026 - feat(ducks): a hailstorm ends a round nobody can pop in, and a quack in it is a dive
 
 Duck'n Quack rounds used to stall once every duck left was out of pops: nobody could hit anybody,
