@@ -7,11 +7,26 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
+# Nothing reaches prod until CI is green (2026-11-29). Until then this workflow
+# fired on push and tests.yml / lint.yml ran beside it, blocking nothing, so a
+# red CI arrived minutes after the broken commit was already live. Now the two
+# run here as reusable workflows and `deploy` waits on both, as in the mauke
+# repo. tests.yml and lint.yml no longer trigger on a push to main themselves,
+# so nothing runs twice; pull requests and develop still run them directly.
 jobs:
+  ci:
+    uses: ./.github/workflows/tests.yml
+
+  quality:
+    uses: ./.github/workflows/lint.yml
+
   deploy:
+    needs: [ci, quality]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     timeout-minutes: 25
     concurrency:
       group: deploy-prod

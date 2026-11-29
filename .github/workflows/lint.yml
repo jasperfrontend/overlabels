@@ -1,10 +1,11 @@
 name: linter
 
 on:
+  # A push to main runs this through deploy.yml, which deploys only when it passes.
   push:
     branches:
       - develop
-      - main
+  workflow_call:
   pull_request:
     branches:
       - develop
