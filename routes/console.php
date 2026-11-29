@@ -257,6 +257,13 @@ Schedule::command('users:prune-idle')
     ->name('users:prune-idle')
     ->appendOutputTo(storage_path('logs/prune-idle-accounts.log'));
 
+// Hard-delete Duck Designer viewer accounts idle for 90 days (no login, no
+// design saved). Banned ones are kept. See PruneIdleDuckDesigners.
+Schedule::command('ducks:prune-designers')
+    ->dailyAt('04:30')
+    ->withoutOverlapping()
+    ->name('ducks:prune-designers');
+
 // Auto-prune list snapshots older than 30 days. Pinned snapshots are
 // exempt - streamers explicitly opt into keeping those forever. Runs
 // daily so the 30-day window is honoured to the day (the privacy policy

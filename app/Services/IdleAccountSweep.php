@@ -78,6 +78,9 @@ class IdleAccountSweep
             ->where('created_at', '<=', now()->subHours(self::GRACE_HOURS))
             ->where('is_system_user', false)
             ->where(fn (Builder $q) => $q->whereNull('role')->orWhere('role', '!=', 'admin'))
+            // A viewer who only designs a duck has none of the activity below,
+            // and has its own 90-day rule (ducks:prune-designers).
+            ->where('role', '!=', User::ROLE_DUCK_DESIGNER)
             // A ban must outlive the account, or deleting it hands a banned
             // streamer a clean signup.
             ->whereDoesntHave('bans')

@@ -465,6 +465,25 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
+    /**
+     * A viewer who logged in only to design their own duck (Duck Designer):
+     * Twitch login with no scopes, no streamer setup, and nothing in the app
+     * beyond the duck pages (RestrictDuckDesigners). Logging in as a streamer
+     * later upgrades the row to `user` and keeps the ducks.
+     */
+    public const ROLE_DUCK_DESIGNER = 'duck_designer';
+
+    public function isDuckDesigner(): bool
+    {
+        return $this->role === self::ROLE_DUCK_DESIGNER;
+    }
+
+    /** @return HasMany<DuckDesign, $this> */
+    public function duckDesigns(): HasMany
+    {
+        return $this->hasMany(DuckDesign::class);
+    }
+
     public function isGhostUser(): bool
     {
         return $this->is_system_user === true;

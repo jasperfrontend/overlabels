@@ -4,6 +4,8 @@ use App\Events\UserRegistered;
 use App\Http\Controllers\AlertMuteController;
 use App\Http\Controllers\AlertsOverlayController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Ducks\DuckDesignController;
+use App\Http\Controllers\Ducks\DuckDesignerAuthController;
 use App\Http\Controllers\EventDeletionController;
 use App\Http\Controllers\EventTemplateMappingController;
 use App\Http\Controllers\ExternalEventController;
@@ -340,6 +342,16 @@ Route::get('/overlay/{slug}/public', [OverlayTemplateController::class, 'servePu
 // Products: listed recipes a streamer installs in one click. Reading the
 // pitch needs no account, which is why these two sit outside the auth group;
 // the install/manage checklist is authed, further down next to kits.
+// Duck Designer: viewers design their own Duck'n Quack duck. The page is
+// public (a guest sees how to start); everything that writes needs a login,
+// and /ducks/login is the viewers' own Twitch door (no scopes). The duck
+// routes are the only ones a duck_designer account can reach
+// (RestrictDuckDesigners).
+Route::get('/ducks', [DuckDesignController::class, 'show'])->name('ducks.designer');
+Route::get('/ducks/login', [DuckDesignerAuthController::class, 'redirect'])
+    ->middleware('throttle:20,1')
+    ->name('ducks.login');
+
 Route::get('/products', [ProductController::class, 'index'])->name('products.index');
 Route::get('/products/{slug}', [ProductController::class, 'pitch'])
     ->name('products.show')
@@ -458,6 +470,12 @@ Route::post('/auth/refresh/twitch', function () {
 })->middleware('auth')->name('auth.refresh.twitch');
 
 Route::get('/auth/callback/twitch', function (TwitchScopeService $scopeService) {
+    // A Duck Designer login (/ducks/login) returns through this registered
+    // URI too. It is a different door: no tokens, no streamer setup.
+    if (session()->pull(DuckDesignerAuthController::FLOW_KEY)) {
+        return app(DuckDesignerAuthController::class)->callback(request());
+    }
+
     try {
         $twitchUser = Socialite::driver('twitch')->user();
 
@@ -470,6 +488,11 @@ Route::get('/auth/callback/twitch', function (TwitchScopeService $scopeService) 
         // Always match by Twitch ID only (including soft-deleted users)
         $user = User::withTrashed()->where('twitch_id', $twitchUser->getId())->first();
         $isNewUser = ! $user;
+
+        // A viewer who designed a duck and now logs in as a streamer becomes a
+        // full account, treated as new (registration, onboarding, EventSub),
+        // and keeps their ducks. One Twitch account is one row.
+        $upgradedViewer = $user?->isDuckDesigner() ?? false;
 
         // Restore soft-deleted users on re-login
         if ($user && $user->trashed()) {
@@ -532,7 +555,17 @@ Route::get('/auth/callback/twitch', function (TwitchScopeService $scopeService) 
                 $updateData['webhook_secret'] = bin2hex(random_bytes(32));
             }
 
+            if ($upgradedViewer) {
+                $updateData['role'] = 'user';
+                $updateData['eventsub_auto_connect'] = true;
+                $updateData['twitch_scopes'] = $approvedScopes ?: null;
+            }
+
             $user->update($updateData);
+
+            if ($upgradedViewer) {
+                UserRegistered::dispatch($user);
+            }
         }
 
         // Remember, always. Sessions expire after SESSION_LIFETIME (120 minutes
@@ -565,6 +598,7 @@ Route::get('/auth/callback/twitch', function (TwitchScopeService $scopeService) 
         // refused because the streamer's authorization was gone, and the
         // monitor never retries it (issue #344).
         $shouldSetup = $isNewUser
+            || $upgradedViewer
             || ($user->eventsub_auto_connect && ! $user->eventsub_connected_at)
             || ($scopesJustUnlocked && $user->eventsub_auto_connect)
             || $user->eventsubSubscriptions()->where('status', UserEventSubManager::STATUS_REFUSED)->exists();
