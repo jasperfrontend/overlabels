@@ -19,6 +19,7 @@ class Duck extends Model
         'chatter_login',
         'chatter_display_name',
         'species',
+        'design_public_id',
         'start_x',
         'speed',
         'direction',
@@ -60,7 +61,11 @@ class Duck extends Model
      * duck.updated delta. Exactly the inputs duckMotion.ts needs, plus what
      * the pond draws; never a position.
      *
-     * @return array{id: int, login: string, name: string, species: int, startX: float, speed: float, direction: int, spawnedAt: float, pops: int, hitAt: float|null, leavesAt: float, quacksLeft: int, lastQuackAt: float|null}
+     * `design` is the public id of a viewer's own duck (Duck Designer), or
+     * null: the pond fetches the design once and draws it, `species` stays
+     * the fallback.
+     *
+     * @return array{id: int, login: string, name: string, species: int, design: string|null, startX: float, speed: float, direction: int, spawnedAt: float, pops: int, hitAt: float|null, leavesAt: float, quacksLeft: int, lastQuackAt: float|null}
      */
     public function toPond(): array
     {
@@ -69,6 +74,7 @@ class Duck extends Model
             'login' => $this->chatter_login,
             'name' => $this->chatter_display_name,
             'species' => $this->species,
+            'design' => $this->design_public_id,
             'startX' => $this->start_x,
             'speed' => $this->speed,
             'direction' => $this->direction,

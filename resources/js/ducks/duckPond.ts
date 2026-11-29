@@ -39,6 +39,7 @@
 
 import * as THREE from 'three';
 import { BALL_SIZE, ballKind, type BallKind, BALLS, DEFAULT_BALL, paintBall } from './duckBalls';
+import { designId, lookupDesign } from './duckDesignStore';
 import { duckAt } from './duckMotion';
 import type { BubbleSpan, PondDuck, PondPop, PondState } from './duckPondState';
 import {
@@ -56,7 +57,7 @@ import {
   throwFacing,
   trackToPixels,
 } from './duckPondState';
-import { drawDuckAtlas, SPECIES, SPRITE_HEIGHT, SPRITE_WIDTH } from './duckSprites';
+import { drawDuckAtlas, paintAtlasRow, SPECIES, SPRITE_HEIGHT, SPRITE_WIDTH } from './duckSprites';
 
 export interface DuckPondInstance {
   setPond(state: PondState): void;
@@ -70,6 +71,8 @@ const BOB_PERIOD = 1.6;
 /** Never draw more pop squares than this, whatever a magazine holds. */
 const MAX_PIPS = 6;
 const MAX_BALLS = 128;
+/** Atlas rows for viewers' own ducks (Duck Designer) in one pond; more falls back to species. */
+const CUSTOM_ROWS = 64;
 /** A hailstone is drawn this many times a thrown ball's size, so it reads as a storm. */
 const HAIL_SCALE = 2;
 /** The trail behind a ball: this many squares, this far apart in time. */
@@ -268,7 +271,11 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
   let height = 1;
 
   // ── Ducks ──
-  const atlas = new THREE.CanvasTexture(drawDuckAtlas());
+  // The 27 species, then CUSTOM_ROWS empty rows for viewers' own ducks (Duck
+  // Designer), allocated as their designs load. Fixed size on purpose: a
+  // texture that changes size after upload has to be rebuilt.
+  const atlasCanvas = drawDuckAtlas(CUSTOM_ROWS);
+  const atlas = new THREE.CanvasTexture(atlasCanvas);
   atlas.magFilter = THREE.NearestFilter;
   atlas.minFilter = THREE.NearestFilter;
   atlas.generateMipmaps = false;
@@ -282,9 +289,31 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
     depthTest: false,
     depthWrite: false,
     side: THREE.DoubleSide, // a duck facing left is mirrored with a negative scale
-    uniforms: { uAtlas: { value: atlas }, uRows: { value: SPECIES.length } },
+    uniforms: { uAtlas: { value: atlas }, uRows: { value: SPECIES.length + CUSTOM_ROWS } },
   });
   const duckGeometry = new THREE.PlaneGeometry(SPRITE_WIDTH, SPRITE_HEIGHT);
+
+  /** design public id -> its atlas row, once painted. */
+  const designRows = new Map<string, number>();
+
+  /**
+   * The atlas row a duck draws from: its own design's row once that design
+   * has loaded (painted on first use), else its random species, which is
+   * also what a gone design or a full atlas falls back to.
+   */
+  function atlasRow(d: PondDuck): number {
+    const id = designId(d.design);
+    if (id === null) return d.species;
+    const row = designRows.get(id);
+    if (row !== undefined) return row;
+    const design = lookupDesign(id);
+    if (!design || designRows.size >= CUSTOM_ROWS) return d.species;
+    const next = SPECIES.length + designRows.size;
+    paintAtlasRow(atlasCanvas, next, design);
+    atlas.needsUpdate = true;
+    designRows.set(id, next);
+    return next;
+  }
 
   let capacity = 0;
   let ducksMesh: THREE.InstancedMesh | null = null;
@@ -533,7 +562,7 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
       rotation.identity();
       matrix.compose(position, rotation, scale);
       ducksMesh!.setMatrixAt(i, matrix);
-      speciesAttr!.setX(i, d.species);
+      speciesAttr!.setX(i, atlasRow(d));
 
       if (bubble) {
         // A leaving duck's tag says goodbye for a moment, then goes.

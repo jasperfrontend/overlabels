@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\DuckDesign;
 use App\Models\User;
 use App\Services\Ducks\DuckDesignRules;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -71,6 +72,25 @@ class DuckDesignController extends Controller
         $user->duckDesigns()->where('public_id', $publicId)->firstOrFail()->delete();
 
         return back();
+    }
+
+    /**
+     * One design by its public id, for every pond that draws a viewer's duck
+     * (api.overlay.duck-design, allowed on the overlay host). Public: a design
+     * swims on public streams anyway. Designs are immutable, so it may be
+     * cached forever. A banned author's design is gone (404): the pond then
+     * draws that duck's random species.
+     */
+    public function fetch(string $publicId): JsonResponse
+    {
+        $design = DuckDesign::with('user')->where('public_id', $publicId)->firstOrFail();
+        if ($design->user === null || $design->user->isBanned()) {
+            abort(404);
+        }
+
+        return response()
+            ->json(['id' => $design->public_id, 'design' => $design->design])
+            ->header('Cache-Control', 'public, max-age=31536000, immutable');
     }
 
     /** "Use this duck": make one of your own designs the one that swims, or none (null). */

@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\Internal\BotTowerController;
 use App\Http\Controllers\Api\Internal\BotUnforgetMeController;
 use App\Http\Controllers\Api\ListReadController;
 use App\Http\Controllers\Api\OverlayAlertSourceController;
+use App\Http\Controllers\Ducks\DuckDesignController;
 use App\Http\Controllers\ExpressionTagController;
 use App\Http\Controllers\OverlayBroadcastingAuthController;
 use App\Http\Controllers\OverlayTemplateController;
@@ -168,6 +169,14 @@ Route::prefix('/overlay')->group(function () {
 
         return response()->json($badges);
     })->name('api.overlay.badges')->middleware(['throttle:60,1'])->withoutMiddleware([EnsureFrontendRequestsAreStateful::class]);
+
+    // A viewer's own Duck'n Quack duck (Duck Designer), by the short id the
+    // pond's updates carry. Immutable and public; the pond draws it.
+    Route::get('/duck-designs/{publicId}', [DuckDesignController::class, 'fetch'])
+        ->where('publicId', '[a-z0-9]{10}')
+        ->name('api.overlay.duck-design')
+        ->middleware(['throttle:120,1'])
+        ->withoutMiddleware([EnsureFrontendRequestsAreStateful::class]);
 });
 
 // Public place lookup for the homepage's !checkin demo: the same resolver and

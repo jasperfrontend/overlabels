@@ -6,6 +6,7 @@ use App\Events\DuckPondUpdated;
 use App\Jobs\EvaluateDuckPond;
 use App\Models\BotAlias;
 use App\Models\Duck;
+use App\Models\DuckDesign;
 use App\Models\DuckPond;
 use App\Models\ExternalIntegration;
 use App\Models\User;
@@ -188,6 +189,7 @@ final class DuckService
             'chatter_login' => $login,
             'chatter_display_name' => $displayName,
             'species' => $this->random->getInt(0, self::SPECIES_COUNT - 1),
+            'design_public_id' => self::activeDesignFor($twitchId),
             'start_x' => round($this->random->getFloat(0, DuckMotion::TRACK_LENGTH), 6),
             'speed' => round($this->random->getFloat(self::MIN_SPEED, self::MAX_SPEED), 6),
             'direction' => $this->random->getInt(0, 1) === 1 ? 1 : -1,
@@ -203,6 +205,27 @@ final class DuckService
         $this->evaluate($streamer);
 
         return $duck;
+    }
+
+    /**
+     * The public id of the chatter's own duck (Duck Designer): the design
+     * they marked "Use this duck", or null for a random species. Keyed on the
+     * Twitch id, so a rename changes nothing. The streamer has no say in it
+     * (decided: a streamer who hates a duck bans the viewer). A banned
+     * Overlabels account's duck never swims.
+     */
+    public static function activeDesignFor(?string $twitchId): ?string
+    {
+        if ($twitchId === null || $twitchId === '') {
+            return null;
+        }
+
+        $owner = User::where('twitch_id', $twitchId)->whereNotNull('active_duck_design_id')->first();
+        if ($owner === null || $owner->isBanned()) {
+            return null;
+        }
+
+        return DuckDesign::whereKey($owner->active_duck_design_id)->value('public_id');
     }
 
     /**

@@ -712,25 +712,30 @@ export function designPixels(sp: DuckDesign): (string | null)[][] {
 
 /**
  * Every species stacked into one canvas, species 0 on the top row, 32 wide and
- * 20 x 27 tall. The pond samples it with NearestFilter as one texture.
+ * 20 x (27 + extraRows) tall. The pond samples it with NearestFilter as one
+ * texture. The extra rows start empty: the pond paints a viewer's own duck
+ * (Duck Designer) into one with paintAtlasRow once its design has loaded.
  */
-export function drawDuckAtlas(): HTMLCanvasElement {
+export function drawDuckAtlas(extraRows = 0): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = SPRITE_WIDTH;
-  canvas.height = SPRITE_HEIGHT * SPECIES.length;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    SPECIES.forEach((_, i) => {
-      const px = duckPixels(i);
-      for (let y = 0; y < SPRITE_HEIGHT; y++) {
-        for (let x = 0; x < SPRITE_WIDTH; x++) {
-          const c = px[y][x];
-          if (!c) continue;
-          ctx.fillStyle = c;
-          ctx.fillRect(x, i * SPRITE_HEIGHT + y, 1, 1);
-        }
-      }
-    });
-  }
+  canvas.height = SPRITE_HEIGHT * (SPECIES.length + Math.max(0, extraRows));
+  SPECIES.forEach((_, i) => paintAtlasRow(canvas, i, speciesDesign(i)));
   return canvas;
+}
+
+/** Draw one design into row `row` of an atlas canvas, clearing the row first. */
+export function paintAtlasRow(canvas: HTMLCanvasElement, row: number, design: DuckDesign): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.clearRect(0, row * SPRITE_HEIGHT, SPRITE_WIDTH, SPRITE_HEIGHT);
+  const px = designPixels(design);
+  for (let y = 0; y < SPRITE_HEIGHT; y++) {
+    for (let x = 0; x < SPRITE_WIDTH; x++) {
+      const c = px[y][x];
+      if (!c) continue;
+      ctx.fillStyle = c;
+      ctx.fillRect(x, row * SPRITE_HEIGHT + y, 1, 1);
+    }
+  }
 }
