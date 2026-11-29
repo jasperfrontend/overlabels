@@ -87,7 +87,7 @@ final class DuckService
     public const float GONE_AFTER = 10.0;
 
     /** No activity for this long and a duck swims off. Streamer setting later (M9), minimum 10. */
-    public const float LEAVE_SECONDS = 30.0;
+    public const float LEAVE_SECONDS = 60.0;
 
     public const int QUACKS_PER_ROUND = 3;
 
@@ -384,6 +384,13 @@ final class DuckService
                         $pond->state = DuckPond::LIVE;
                         $pond->state_until = null;
                         $pond->round += 1;
+                        // The idle timer runs from the start of the round: the
+                        // wait before it never counts against a duck.
+                        foreach ($inPlay as $d) {
+                            $d->leaves_at = $now + self::LEAVE_SECONDS;
+                            $d->save();
+                            $refreshed[$d->id] = $d;
+                        }
                     }
                     break;
                 }

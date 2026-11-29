@@ -37,7 +37,7 @@ switch on **Test mode** in the [Duck'n Quack settings](/settings/integrations/du
 - **`!quack`** shows QUACK! above the duck and keeps it in the pond a little longer. Three a round.
   In a hailstorm it is also a dive (see below).
 
-A duck that goes quiet swims off after about 30 seconds. Popping and quacking keep it in.
+A duck that goes quiet swims off after about 60 seconds. Popping and quacking keep it in.
 
 ## How a round goes
 

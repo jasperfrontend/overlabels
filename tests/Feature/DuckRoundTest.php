@@ -82,6 +82,20 @@ test('the countdown ends in a live round, numbered', function () {
         ->and(roundOf($this->user)->round)->toBe(1);
 });
 
+test('the idle timer starts when the round goes live, not when the duck joined', function () {
+    $this->ducks->join($this->user, 'quietfox', 'QuietFox');
+    $this->travel(10)->seconds();
+    $this->ducks->join($this->user, 'noodlebyte', 'noodlebyte');
+
+    $this->travel((int) DuckService::COUNTDOWN_SECONDS + 1)->seconds();
+    $this->ducks->evaluate($this->user);
+
+    expect(roundOf($this->user)->state)->toBe(DuckPond::LIVE);
+    foreach (Duck::where('user_id', $this->user->id)->get() as $duck) {
+        expect($duck->leaves_at)->toEqualWithDelta(DuckService::now() + DuckService::LEAVE_SECONDS, 0.01);
+    }
+});
+
 test('the countdown falls back to resting when a duck leaves before it ends', function () {
     $this->ducks->join($this->user, 'quietfox', 'QuietFox');
     $leaver = $this->ducks->join($this->user, 'noodlebyte', 'noodlebyte');
