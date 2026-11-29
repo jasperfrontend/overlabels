@@ -179,6 +179,20 @@ test('!ol duck reset brings the hit ducks back and starts a fresh countdown; the
         ->and(Duck::where('chatter_login', 'noodlebyte')->value('hit_at'))->toBeNull();
 });
 
+test('!ol duck reload tops every duck back up to a full magazine and changes nothing else', function () {
+    installDucks($this->user);
+    duckCommand('join', 'quietfox', '', '111');
+    duckCommand('join', 'noodlebyte', '', '222');
+    DuckPond::where('user_id', $this->user->id)->update(['state' => DuckPond::LIVE, 'state_until' => null, 'round' => 2]);
+    Duck::where('chatter_login', 'quietfox')->update(['pops' => 0]);
+
+    $reply = app(BotChatAdminService::class)->dispatch($this->user, ['subject' => 'duck', 'action' => 'reload']);
+
+    expect($reply)->toBe('reloaded - every duck has 3 pops')
+        ->and(Duck::where('user_id', $this->user->id)->pluck('pops')->all())->toBe([3, 3])
+        ->and(DuckPond::where('user_id', $this->user->id)->value('round'))->toBe(2);
+});
+
 test('!ol duck disable switches the game off, enable on again', function () {
     $integration = installDucks($this->user);
     $admin = app(BotChatAdminService::class);
@@ -196,5 +210,5 @@ test('!ol duck disable switches the game off, enable on again', function () {
 
 test('an unknown !ol duck verb answers with the list', function () {
     expect(app(BotChatAdminService::class)->dispatch($this->user, ['subject' => 'duck', 'action' => 'fly']))
-        ->toBe('do you mean !ol duck [start, stop, reset, spawn, options, disable, enable]');
+        ->toBe('do you mean !ol duck [start, stop, reset, reload, spawn, options, disable, enable]');
 });

@@ -1014,6 +1014,18 @@ final class DuckService
     }
 
     /**
+     * `!ol duck reload`: every duck in play is topped back up to a full
+     * magazine. Nothing else changes: the round, the hits and the quacks stay
+     * as they are, and a tier 3 stack above the magazine is left alone.
+     */
+    public function adminReload(User $streamer): string
+    {
+        $this->refillAll($streamer, DuckSupport::MAGAZINE, DuckSupport::MAGAZINE);
+
+        return 'reloaded - every duck has '.DuckSupport::MAGAZINE.' pops';
+    }
+
+    /**
      * `!ol duck disable` / `enable`: the whole game off and on. Off, the duck
      * commands are ignored and no round starts; the ducks stay where they are.
      */
