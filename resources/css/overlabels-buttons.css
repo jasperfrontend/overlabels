@@ -11,10 +11,11 @@
     @apply aria-invalid:border-destructive aria-invalid:ring-destructive dark:aria-invalid:ring-destructive;
   }
 
-  /* Plain — no border, ghost-style */
+  /* Plain — a text link in a button's shape: no border, no fill, underlined
+     at rest, and the underline goes on hover. */
   .btn-plain {
     @apply border-0 bg-transparent text-accent-foreground underline underline-offset-2;
-    @apply hover:bg-none hover:underline hover:underline-offset-2;
+    @apply hover:bg-none hover:no-underline;
     @apply active:bg-none;
     @apply focus-visible:ring-black dark:focus-visible:ring-white;
   }

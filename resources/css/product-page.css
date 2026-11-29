@@ -367,3 +367,67 @@
 .dark .pp-kicker--muted {
   color: var(--muted-foreground);
 }
+
+/* The "All 27 ducks" page (products/extras/duckn-quack/ducks.blade.php,
+   welcome/duckGallery.ts). --dg-scale is screen pixels per sprite pixel. */
+.dg-grid {
+  --dg-scale: 4;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(150px, calc(32px * var(--dg-scale) + 40px)), 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dg-tile {
+  overflow: hidden;
+  border: 1px solid var(--sidebar-border);
+  background: var(--background);
+}
+.dg-pond {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: calc(20px * var(--dg-scale) + max(24px, 6px * var(--dg-scale)) + 20px);
+  overflow: hidden;
+}
+.dg-pond::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: max(14px, 6px * var(--dg-scale));
+  background: color-mix(in oklab, #0ea5e9 22%, transparent);
+  border-top: 2px solid color-mix(in oklab, #0ea5e9 45%, transparent);
+}
+.dg-pond canvas {
+  position: relative;
+  z-index: 1;
+  width: calc(32px * var(--dg-scale));
+  height: calc(20px * var(--dg-scale));
+  margin-bottom: max(4px, 4.5px * var(--dg-scale));
+  image-rendering: pixelated;
+}
+.dg-left .dg-pond canvas {
+  transform: scaleX(-1);
+}
+.dg-name {
+  margin: 0;
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--sidebar-border);
+  font-size: 15px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dg-bob .dg-pond canvas {
+    animation: dg-bob 1.6s steps(2, jump-none) infinite;
+  }
+}
+@keyframes dg-bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 calc(1px * var(--dg-scale));
+  }
+}

@@ -126,4 +126,8 @@ document.addEventListener('DOMContentLoaded', () => {
   initPlinkoDemo();
   initOverlayDemos();
   initVideoDemos();
+
+  // Only the duck gallery page loads the sprite code.
+  const duckGallery = document.querySelector<HTMLElement>('[data-duck-gallery]');
+  if (duckGallery) void import('./duckGallery').then(({ initDuckGallery }) => initDuckGallery(duckGallery));
 });

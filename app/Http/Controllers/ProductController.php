@@ -685,6 +685,11 @@ class ProductController extends Controller
             'plays_nav' => $playsKicker ?? 'What chat does',
             'plays_heading' => $pitch['plays_heading'] ?? 'One command. Three things happen.',
             'plays_note' => $note,
+            // An https:// link leaves the site (new tab); a site path stays.
+            'links' => array_map(
+                fn (array $link) => [...$link, 'external' => str_starts_with($link['url'], 'https://')],
+                $pitch['links'] ?? [],
+            ),
             'looks' => $looks,
             'steps' => $steps,
             'steps_word' => count($steps) === 2 ? 'two' : 'three',
@@ -786,6 +791,31 @@ class ProductController extends Controller
      * moved, and it must be told once, so the old URL never competes with the
      * new one for the same words.
      */
+    /**
+     * One of a product's extra public pages (App\Support\ProductExtras), for a
+     * listed product only. Blade like the product page, for the same reason:
+     * a crawler must be able to read it.
+     */
+    public function extra(Request $request, string $slug, string $page): SymfonyResponse
+    {
+        if ($request->header('X-Inertia')) {
+            return response('', 409)->header('X-Inertia-Location', $request->fullUrl());
+        }
+
+        $manifest = $this->listedManifest($slug);
+
+        return response()->view("products.extras.{$slug}.{$page}", [
+            'product' => [
+                'slug' => $manifest['slug'],
+                'name' => $manifest['name'],
+                'description' => $manifest['description'],
+                'hero' => $manifest['hero'] ?? null,
+            ],
+            'productUrl' => route('products.show', $manifest['slug']),
+            'canonical' => url("/products/{$slug}/{$page}"),
+        ]);
+    }
+
     private function movedPermanently(string $slug, string $route): ?RedirectResponse
     {
         $canonical = $this->catalog->canonicalSlugFor($slug);

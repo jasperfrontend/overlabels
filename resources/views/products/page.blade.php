@@ -75,6 +75,24 @@
                                 <span class="text-sm text-muted-foreground">Free. {{ ucfirst($page['steps_word']) }} steps.</span>
                             </div>
                         @endif
+                        {{-- More to see (pitch.links): a site path opens here, an
+                             https:// one in a new tab, marked as leaving the site.
+                             Long labels wrap inside the button and the row wraps. --}}
+                        @if (!empty($page['links']))
+                            <div class="mt-5 flex flex-wrap gap-x-6 gap-y-2">
+                                @foreach ($page['links'] as $link)
+                                    <a href="{{ $link['url'] }}" @if ($link['external']) target="_blank" rel="noopener noreferrer" @endif class="btn btn-plain max-w-full cursor-pointer justify-start px-0 text-left leading-snug">
+                                        {{ $link['label'] }}
+                                        @if ($link['external'])
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+                                            <span class="sr-only">(opens in a new tab)</span>
+                                        @else
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                                        @endif
+                                    </a>
+                                @endforeach
+                            </div>
+                        @endif
                         @include('products._works-with', ['class' => 'mt-14 sm:mt-16'])
                     </div>
 

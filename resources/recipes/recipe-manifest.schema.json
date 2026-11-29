@@ -264,6 +264,20 @@
           "maxLength": 80,
           "description": "Optional: the heading over the three beats. Without it: \"One command. Three things happen.\", which is only true of a product chat drives with a !command. A product without one names its own (ProductPitchPageTest holds that)."
         },
+        "links": {
+          "type": "array",
+          "description": "Optional: up to three buttons in the hero, under the Get button, to more about the product (a demo, a gallery). A site-relative url (an extra page in resources/views/products/extras/<slug>/) opens in the same tab; an https:// one opens in a new tab and is marked as leaving the site.",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "url"],
+            "properties": {
+              "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+              "url": { "type": "string", "pattern": "^(https://[^\\s]+|/(?![/\\\\])[^\\s]*)$", "maxLength": 300 }
+            }
+          }
+        },
         "plays_note": {
           "type": "object",
           "description": "One quiet line under the three beats, optionally ending in a link to a named route.",

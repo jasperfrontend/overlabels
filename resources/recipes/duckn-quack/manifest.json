@@ -30,6 +30,7 @@
     "tagline": "Do you just waddle around, or !pop your fellow ducks?",
     "plays_heading": "Three commands. One pond full of ducks.",
     "lede": "Your chat joins the pond with `!duck` and lobs little snowballs with `!pop`. One hit and a duck is done for the round. Follows, subs and raids fill everyone's pops, and the last duck in the water wins.",
+    "links": [{ "label": "See all 27 ducks", "url": "/products/duckn-quack/ducks" }],
     "plays": [
       {
         "title": "Chat joins the pond",

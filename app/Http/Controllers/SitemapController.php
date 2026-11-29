@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Update;
 use App\Services\Recipes\RecipeCatalog;
 use App\Support\HelpCorpus;
+use App\Support\ProductExtras;
 use Illuminate\Http\Response;
 
 class SitemapController extends Controller
@@ -93,6 +94,19 @@ class SitemapController extends Controller
                 'changefreq' => 'monthly',
                 'priority' => '0.8',
             ];
+        }
+
+        // Every extra page of a listed product (a demo, a gallery): dropping
+        // the file in is the whole job of getting it indexed, as for /help.
+        $listed = $this->catalog->listed();
+        foreach (ProductExtras::all() as $extra) {
+            if (isset($listed[$extra['slug']])) {
+                $urls[] = [
+                    'loc' => self::BASE_URL.$extra['path'],
+                    'changefreq' => 'monthly',
+                    'priority' => '0.6',
+                ];
+            }
         }
 
         /*

@@ -49,6 +49,7 @@ use App\Services\TwitchScopeService;
 use App\Services\TwitchTokenService;
 use App\Services\UserEventSubManager;
 use App\Support\HelpPage;
+use App\Support\ProductExtras;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -343,6 +344,14 @@ Route::get('/products', [ProductController::class, 'index'])->name('products.ind
 Route::get('/products/{slug}', [ProductController::class, 'pitch'])
     ->name('products.show')
     ->where('slug', '[a-z][a-z0-9_-]*');
+// A product's extra pages (App\Support\ProductExtras): one literal route per
+// file, so none can shadow /products/{slug}/install and friends.
+foreach (ProductExtras::all() as $extra) {
+    Route::get($extra['path'], [ProductController::class, 'extra'])
+        ->name('products.extras.'.$extra['slug'].'.'.$extra['page'])
+        ->defaults('slug', $extra['slug'])
+        ->defaults('page', $extra['page']);
+}
 // A chat game's public demo: its real overlay with sample values, framed by
 // the homepage and the product page (ProductDemo).
 Route::get('/products/{slug}/demo-frame', [ProductDemoController::class, 'frame'])
