@@ -56,6 +56,16 @@ test('!ol duck spawn adds fake ducks named after their species, never like a vie
     }
 });
 
+test('fake ducks joining between rounds give the ducks already waiting a fresh idle timer', function () {
+    $this->gate->open = false; // keep the pond resting
+    $waiting = $this->ducks->join($this->user, 'quietfox', 'QuietFox');
+    $this->travel(50)->seconds();
+
+    $this->ducks->spawnFakes($this->user, 1);
+
+    expect($waiting->fresh()->leaves_at)->toEqualWithDelta(DuckService::now() + DuckService::LEAVE_SECONDS, 0.01);
+});
+
 test('there are never more than 10 fake ducks in play, however often spawning is asked for', function () {
     duckAdmin('spawn', '10');
     expect(duckAdmin('spawn', '5'))->toBe('the pond already holds 10 fake ducks')

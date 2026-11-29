@@ -197,7 +197,9 @@ final class DuckService
             'quacks_left' => self::QUACKS_PER_ROUND,
         ]);
 
-        DuckPondUpdated::dispatch((string) $streamer->twitch_id, [$duck->toPond()]);
+        $changed = [$duck, ...$this->refreshWaiting($streamer, $pond, [$duck->id], $now)];
+
+        DuckPondUpdated::dispatch((string) $streamer->twitch_id, array_map(fn (Duck $d) => $d->toPond(), $changed));
         $this->evaluate($streamer);
 
         return $duck;
@@ -660,11 +662,37 @@ final class DuckService
         });
 
         if ($created !== []) {
-            DuckPondUpdated::dispatch((string) $streamer->twitch_id, array_map(fn (Duck $d) => $d->toPond(), $created));
+            $ids = array_map(fn (Duck $d) => $d->id, $created);
+            $changed = [...$created, ...$this->refreshWaiting($streamer, $this->pondFor($streamer), $ids, self::now())];
+            DuckPondUpdated::dispatch((string) $streamer->twitch_id, array_map(fn (Duck $d) => $d->toPond(), $changed));
             $this->evaluate($streamer);
         }
 
         return count($created);
+    }
+
+    /**
+     * Between rounds, a new duck (a chatter's or a fake) means a round may be
+     * about to start: every other duck waiting gets a fresh idle timer, so
+     * none swims off just before it. A lone duck still leaves on its timer,
+     * and mid-round nothing changes.
+     *
+     * @param  list<int>  $newIds  the ducks that just joined
+     * @return list<Duck> the ducks refreshed
+     */
+    private function refreshWaiting(User $streamer, DuckPond $pond, array $newIds, float $now): array
+    {
+        if (! in_array($pond->state, [DuckPond::RESTING, DuckPond::STARTING], true)) {
+            return [];
+        }
+        $waiting = Duck::where('user_id', $streamer->id)->whereKeyNot($newIds)->get()
+            ->filter(fn (Duck $d) => $d->inPlayAt($now))->values()->all();
+        foreach ($waiting as $d) {
+            $d->leaves_at = $now + self::LEAVE_SECONDS;
+            $d->save();
+        }
+
+        return $waiting;
     }
 
     private static function fakeLogin(string $speciesName, int $n): string

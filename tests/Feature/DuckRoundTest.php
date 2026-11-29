@@ -96,6 +96,26 @@ test('the idle timer starts when the round goes live, not when the duck joined',
     }
 });
 
+test('a duck joining between rounds gives every duck a fresh idle timer, so nobody leaves before the round', function () {
+    $first = $this->ducks->join($this->user, 'quietfox', 'QuietFox');
+    $this->travel(50)->seconds();
+    $this->ducks->join($this->user, 'noodlebyte', 'noodlebyte');
+
+    expect($first->fresh()->leaves_at)->toEqualWithDelta(DuckService::now() + DuckService::LEAVE_SECONDS, 0.01);
+});
+
+test('a duck joining mid-round leaves the other ducks alone', function () {
+    $first = $this->ducks->join($this->user, 'quietfox', 'QuietFox');
+    $second = $this->ducks->join($this->user, 'noodlebyte', 'noodlebyte');
+    liveRound($this->user);
+    $this->travel(20)->seconds();
+    $before = [$first->fresh()->leaves_at, $second->fresh()->leaves_at];
+
+    $this->ducks->join($this->user, 'pixelmoth', 'pixelmoth');
+
+    expect([$first->fresh()->leaves_at, $second->fresh()->leaves_at])->toBe($before);
+});
+
 test('the countdown falls back to resting when a duck leaves before it ends', function () {
     $this->ducks->join($this->user, 'quietfox', 'QuietFox');
     $leaver = $this->ducks->join($this->user, 'noodlebyte', 'noodlebyte');
