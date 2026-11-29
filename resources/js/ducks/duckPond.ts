@@ -136,7 +136,7 @@ const STYLE = `
 .ol-duck-name.q-in .ol-duck-normal > * { animation: ol-duck-away 0.3s cubic-bezier(0.5, -0.6, 0.7, 0.4) both; }
 .ol-duck-name.q-in .ol-duck-normal > :nth-child(2) { animation-delay: 0.04s; }
 .ol-duck-name.q-in .ol-duck-normal > :nth-child(3) { animation-delay: 0.08s; }
-.ol-duck-name.q-in .ol-duck-quack, .ol-duck-name.q-hold .ol-duck-quack, .ol-duck-name.q-out .ol-duck-quack { visibility: visible; }
+.ol-duck-name.q-in .ol-duck-quack, .ol-duck-name.q-hold .ol-duck-quack, .ol-duck-name.q-out .ol-duck-quack { visibility: inherit; }
 .ol-duck-name.q-in .ol-duck-letter { animation: ol-duck-letter-in 0.38s cubic-bezier(0.3, 1.8, 0.5, 1) both; animation-delay: calc(0.12s + var(--i) * 0.04s); }
 .ol-duck-name.q-hold .ol-duck-normal { visibility: hidden; }
 .ol-duck-name.q-hold .ol-duck-bubble { animation: ol-duck-shake 0.5s steps(2) infinite; }
