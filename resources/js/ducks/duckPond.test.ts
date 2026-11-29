@@ -9,6 +9,9 @@ import {
   BLINKS,
   CONFETTI_SECONDS,
   confettiProgress,
+  DIVE_MOVE_SECONDS,
+  DIVE_SECONDS,
+  diveDepth,
   DROP_SECONDS,
   DROP_STEPS,
   EMPTY_POND,
@@ -169,7 +172,7 @@ describe('pond state', () => {
 describe('rounds', () => {
   it('reads the round from the payload, resting when it is missing', () => {
     const live = pondFromPayload({ server_now: 5, round: { state: 'live', until: null, number: 3, championId: null }, ducks: [] }, 5);
-    expect(live.round).toEqual({ state: 'live', until: null, number: 3, championId: null });
+    expect(live.round).toEqual({ state: 'live', until: null, number: 3, championId: null, stormAt: null });
     expect(pondFromPayload({ server_now: 5, ducks: [] }, 5).round.state).toBe('resting');
   });
 
@@ -259,6 +262,53 @@ describe('where a ball is', () => {
 
   it('follows the popper for a straight-up pop', () => {
     expect(ballAt(pop({ angle: 0, fromX: 100 }), 1000.5, toPx, 50, 300, 640)!.px).toBe(640);
+  });
+
+  it('drops a hailstone straight down from the top onto its spot', () => {
+    const stone = pop({ hail: true, byId: 0, angle: 0, poppedAt: 1000, landsAt: 1001, fromX: 400, landX: 400 });
+    expect(ballAt(stone, 1000, toPx, 50, 300, null)).toEqual({ px: 400, py: 350, landed: false });
+    const mid = ballAt(stone, 1000.5, toPx, 50, 300, 999)!;
+    expect(mid.px).toBe(400); // never follows anybody
+    expect(mid.py).toBeLessThan(350);
+    expect(mid.py).toBeGreaterThan(50);
+    expect(ballAt(stone, 1001.1, toPx, 50, 300, null)).toEqual({ px: 400, py: 50, landed: true });
+  });
+});
+
+describe('the hailstorm', () => {
+  const live = { state: 'live' as const, until: null, number: 4, championId: null };
+
+  it('warns before it starts, then tells chat to dive', () => {
+    expect(roundBanner({ ...live, stormAt: 1005 }, [], 1000.2)).toBe('Hailstorm in 5');
+    expect(roundBanner({ ...live, stormAt: 1005 }, [], 1004.9)).toBe('Hailstorm in 1');
+    expect(roundBanner({ ...live, stormAt: 1005 }, [], 1006)).toBe('Round 4 - Hailstorm! Quack to dive');
+    expect(roundBanner({ ...live, stormAt: null }, [], 1006)).toBe('Round 4');
+  });
+
+  it('a quack in the storm dives under in steps, stays down, and comes back up', () => {
+    const round = { ...live, stormAt: 1000 };
+    const d = duck(1, { lastQuackAt: 1010 });
+    expect(diveDepth(d, round, 1009.9)).toBe(0);
+    expect(diveDepth(d, round, 1010.01)).toBeGreaterThan(0);
+    expect(diveDepth(d, round, 1010.01)).toBeLessThan(1);
+    expect(diveDepth(d, round, 1010 + DIVE_MOVE_SECONDS)).toBe(1);
+    expect(diveDepth(d, round, 1010 + DIVE_SECONDS - 0.01)).toBeLessThan(1);
+    expect(diveDepth(d, round, 1010 + DIVE_SECONDS)).toBe(0);
+  });
+
+  it('a quack before the storm, or with no storm, is no dive', () => {
+    expect(diveDepth(duck(1, { lastQuackAt: 999 }), { ...live, stormAt: 1000 }, 1000.5)).toBe(0);
+    expect(diveDepth(duck(1, { lastQuackAt: 1000 }), live, 1000.5)).toBe(0);
+  });
+
+  it('a ball the duck dived under misses after all', () => {
+    let pond = { ...EMPTY_POND, ducks: [duck(1)] } as PondState;
+    const stone = pop({ hail: true, byId: 0, angle: 0, landsAt: 1001.2, hitId: 1 });
+    pond = applyDuckUpdate(pond, { ducks: [duck(1, { hitAt: 1001.2 })], pop: stone }, 1000);
+    expect(pond.pops[0].hitId).toBe(1);
+    // The dive: the duck comes back with no hitAt.
+    pond = applyDuckUpdate(pond, { ducks: [duck(1, { hitAt: null, lastQuackAt: 1000.5 })] }, 1000.5);
+    expect(pond.pops[0].hitId).toBeNull();
   });
 });
 

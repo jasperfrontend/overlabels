@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\Ducks\DuckMotion;
+use App\Services\Ducks\DuckService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -95,5 +96,19 @@ class Duck extends Model
     public function inPlayAt(float $at): bool
     {
         return ($this->hit_at === null || $this->hit_at > $at) && $this->leaves_at > $at;
+    }
+
+    /**
+     * Whether the duck is underwater at a moment: in a hailstorm a quack is a
+     * dive, and nothing lands on a diving duck. A quack before the storm
+     * started is just a quack.
+     */
+    public function divingAt(float $at, ?float $stormAt): bool
+    {
+        return $stormAt !== null
+            && $this->last_quack_at !== null
+            && $this->last_quack_at >= $stormAt
+            && $at >= $this->last_quack_at
+            && $at < $this->last_quack_at + DuckService::DIVE_SECONDS;
     }
 }

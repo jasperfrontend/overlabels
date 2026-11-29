@@ -35,6 +35,7 @@ switch on **Test mode** in the [Duck'n Quack settings](/settings/integrations/du
   the snowball: a high lob, a long arc, a flat throw at the next duck, and once in a while straight up
   and back down on the thrower's own head.
 - **`!quack`** shows QUACK! above the duck and keeps it in the pond a little longer. Three a round.
+  In a hailstorm it is also a dive (see below).
 
 A duck that goes quiet swims off after about 30 seconds. Popping and quacking keep it in.
 
@@ -43,10 +44,21 @@ A duck that goes quiet swims off after about 30 seconds. Popping and quacking ke
 1. Once two ducks are in the pond, a short countdown starts.
 2. The round is on. A snowball that lands on a duck sinks it: it blinks three times and drops away.
    That duck is out until the round ends.
-3. When one duck is left in the water, it wins: confetti, and a ring on its name that carries into
+3. When every duck still in the water is out of pops, a hailstorm starts five seconds later. The
+   sky drops hail on the pond, faster and closer to the ducks the longer it lasts, and a duck the
+   hail lands on is out like any other. The hail never takes the last duck, so the storm always
+   ends with a winner.
+4. When one duck is left in the water, it wins: confetti, and a ring on its name that carries into
    the next round, so chat knows who to aim at.
-4. The pond rests for a moment, everyone who was out can join again, and the next round counts down
+5. The pond rests for a moment, everyone who was out can join again, and the next round counts down
    by itself.
+
+## Dive in the hailstorm
+
+During a hailstorm, `!quack` is a dive: the duck ducks underwater for three seconds and nothing
+lands on it, not hail and not a snowball. Its name stays above the water so chat can see who dived.
+A duck still has only three quacks a round, so the trick is when to use them: dive too early and
+there is nothing left when the hail speeds up.
 
 If the last ducks swim off at the same time, nobody wins and the next round starts over.
 

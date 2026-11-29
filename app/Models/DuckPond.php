@@ -28,6 +28,8 @@ class DuckPond extends Model
         'next_check_at',
         'paused',
         'next_spawn_at',
+        'storm_at',
+        'next_hail_at',
     ];
 
     protected function casts(): array
@@ -39,6 +41,8 @@ class DuckPond extends Model
             'next_check_at' => 'float',
             'paused' => 'boolean',
             'next_spawn_at' => 'float',
+            'storm_at' => 'float',
+            'next_hail_at' => 'float',
         ];
     }
 
@@ -50,7 +54,7 @@ class DuckPond extends Model
     /**
      * The round as every pond receives it.
      *
-     * @return array{state: string, until: float|null, number: int, championId: int|null}
+     * @return array{state: string, until: float|null, number: int, championId: int|null, stormAt: float|null}
      */
     public function toPond(): array
     {
@@ -59,6 +63,8 @@ class DuckPond extends Model
             'until' => $this->state_until,
             'number' => $this->round,
             'championId' => $this->champion_duck_id,
+            // When the hailstorm starts (or started); null = no storm this round.
+            'stormAt' => $this->storm_at,
         ];
     }
 }

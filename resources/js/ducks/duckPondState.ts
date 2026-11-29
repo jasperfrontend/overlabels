@@ -40,6 +40,8 @@ export interface PondRound {
   until: number | null;
   number: number;
   championId: number | null;
+  /** When the hailstorm starts or started (server Unix seconds); null or absent = no storm. */
+  stormAt?: number | null;
 }
 
 /** A ball in the air, exactly as the server decided it. Track units, server Unix seconds. */
@@ -52,6 +54,8 @@ export interface PondPop {
   fromX: number;
   landX: number;
   hitId: number | null;
+  /** A hailstone: it falls straight down onto landX, thrown by nobody (byId 0). */
+  hail?: boolean;
 }
 
 export interface PondState {
@@ -123,6 +127,7 @@ function toRound(value: unknown): PondRound | null {
     until: Number.isFinite(r.until) ? (r.until as number) : null,
     number: Number.isFinite(r.number) ? r.number : 0,
     championId: Number.isFinite(r.championId) ? (r.championId as number) : null,
+    stormAt: Number.isFinite(r.stormAt) ? (r.stormAt as number) : null,
   };
 }
 
@@ -183,7 +188,35 @@ export function applyDuckUpdate(state: PondState, event: unknown, serverNow: num
   const pops = state.pops.filter((p) => p.landsAt + SPLAT_SECONDS > serverNow);
   if (pop) pops.push(pop);
 
-  return { ...state, round: round ?? state.round, ducks, pops };
+  // A duck that dived under a ball already on its way (a quack in a hailstorm)
+  // arrives with no hitAt: that ball misses after all and splats.
+  const dodged = pops.map((p) => {
+    if (p.hitId === null) return p;
+    const target = ducks.find((d) => d.id === p.hitId);
+    return target && target.hitAt !== p.landsAt ? { ...p, hitId: null } : p;
+  });
+
+  return { ...state, round: round ?? state.round, ducks, pops: dodged };
+}
+
+/** A dive: the duck drops under in a few steps, stays down, and comes back up. Seconds; DIVE_SECONDS mirrors DuckService::DIVE_SECONDS. */
+export const DIVE_SECONDS = 3;
+export const DIVE_MOVE_SECONDS = 0.25;
+export const DIVE_STEPS = 4;
+
+/**
+ * How far under a diving duck is, 0 (on the surface) to 1 (all the way down),
+ * in whole steps. In a hailstorm a quack is a dive (Duck::divingAt on the
+ * server, which decides; this only draws it). 0 outside a dive.
+ */
+export function diveDepth(duck: PondDuck, round: PondRound, serverNow: number): number {
+  const stormAt = round.stormAt ?? null;
+  if (stormAt === null || duck.lastQuackAt === null || duck.lastQuackAt < stormAt) return 0;
+  const t = serverNow - duck.lastQuackAt;
+  if (t < 0 || t >= DIVE_SECONDS) return 0;
+  const edge = Math.min(t, DIVE_SECONDS - t);
+  if (edge >= DIVE_MOVE_SECONDS) return 1;
+  return Math.ceil((edge / DIVE_MOVE_SECONDS) * DIVE_STEPS) / DIVE_STEPS;
 }
 
 /** Whether a duck is showing QUACK right now. */
@@ -242,6 +275,11 @@ export function ballAt(
   if (progress < 0) return null;
   const landed = progress >= 1;
   if (landed && (pop.hitId !== null || serverNow >= pop.landsAt + SPLAT_SECONDS)) return null;
+  if (pop.hail) {
+    // Straight down from the top of the pond, speeding up as it falls.
+    const p = Math.min(1, progress);
+    return { px: toPx(pop.landX), py: Math.round(launchY + maxArc * (1 - p * p)), landed };
+  }
   const from = toPx(pop.fromX);
   const px = pop.angle === 0 ? (popperPx ?? from) : Math.round(from + (toPx(pop.landX) - from) * Math.min(1, progress));
   return { px, py: Math.round(launchY + ballHeight(pop, progress, maxArc)), landed };
@@ -256,7 +294,12 @@ export function roundBanner(round: PondRound, ducks: PondDuck[], serverNow: numb
     const seconds = Math.max(0, Math.ceil(round.until - serverNow));
     return `Round ${round.number + 1} starts in ${seconds}`;
   }
-  if (round.state === 'live') return `Round ${round.number}`;
+  if (round.state === 'live') {
+    const stormAt = round.stormAt ?? null;
+    if (stormAt === null) return `Round ${round.number}`;
+    if (serverNow < stormAt) return `Hailstorm in ${Math.max(1, Math.ceil(stormAt - serverNow))}`;
+    return `Round ${round.number} - Hailstorm! Quack to dive`;
+  }
   if (round.state === 'champion') {
     const champ = ducks.find((d) => d.id === round.championId);
     return champ ? `${champ.name} wins round ${round.number}!` : `Round ${round.number} is over`;

@@ -1,5 +1,21 @@
 # Changelog - November 2026
 
+## OL-2611-054 - November 29th, 2026 - feat(ducks): a hailstorm ends a round nobody can pop in, and a quack in it is a dive
+
+Duck'n Quack rounds used to stall once every duck left was out of pops: nobody could hit anybody,
+and the round came down to who quacked last, which is easy to time and dull to watch. Now that
+moment starts a hailstorm.
+
+- **The storm.** Five seconds after every duck still in play is out of pops ("Hailstorm in 5" on the
+  pond), the sky drops hail. It starts at one stone a second and adds one every five seconds, up to
+  four, and the stones land closer to the ducks the longer it lasts. Hail is decided on the server
+  like a pop, so every pond draws the same stones. It never takes the last duck still standing, so
+  a storm ends with a winner unless the last ducks swim off together.
+- **Quack to dive.** During the storm a quack sends the duck underwater for three seconds: nothing
+  lands on it, hail or snowball, and a ball already falling toward it misses. Its name stays at the
+  surface. With three quacks a round, when to dive is the tactic. Fake ducks dive now and then.
+- **Help page** has a new "Dive in the hailstorm" section.
+
 ## OL-2611-052 - November 29th, 2026 - feat(ducks): Duck'n Quack, a chat game refereed by the server
 
 Duck'n Quack is a new product at `/products/duckn-quack`: a lower-third chat game of pixel ducks.

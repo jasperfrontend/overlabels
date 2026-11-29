@@ -32,6 +32,14 @@ use Random\Randomizer;
  *              round's hit and swum-off ducks are cleared and it rests again.
  * The last ducks leaving together means nobody wins: straight back to resting.
  * A round cannot run forever: finite magazines, finite quacks, the leave timer.
+ *
+ * The hailstorm (2026-11-29): when every duck left in a live round is out of
+ * pops, the round used to come down to who quacked last, which is too easy to
+ * time. Now a storm starts STORM_WARNING later and the sky drops hail, more and
+ * better aimed the longer it lasts, until one duck is left. A quack during the
+ * storm is a dive: nothing lands on the duck for DIVE_SECONDS, and with three
+ * quacks a round, when to dive is the tactic. Hail never takes the last duck,
+ * so a storm always ends with a winner unless the last ducks swim off together.
  */
 final class DuckService
 {
@@ -90,6 +98,36 @@ final class DuckService
     public const float COUNTDOWN_SECONDS = 15.0;
 
     public const float CHAMPION_SECONDS = 10.0;
+
+    /** From every duck being out of pops to the first hailstone, in seconds: the pond's "Hailstorm in N". */
+    public const float STORM_WARNING = 5.0;
+
+    /** A quack in a storm keeps the duck underwater, and safe, for this long. */
+    public const float DIVE_SECONDS = 3.0;
+
+    /** Hail is decided in batches this far apart: the database queue keeps whole seconds. */
+    public const float HAIL_TICK = 1.0;
+
+    /** A hailstone's fall from the top of the pond to the ducks, in seconds. */
+    public const float HAIL_FALL = 1.2;
+
+    /** One stone per batch at first, one more every HAIL_RAMP_SECONDS of storm, up to HAIL_MAX_STONES. */
+    public const float HAIL_RAMP_SECONDS = 5.0;
+
+    public const int HAIL_MAX_STONES = 4;
+
+    /**
+     * The chance a stone is aimed at a duck (it still lands up to
+     * HAIL_AIM_SPREAD either side of it) rather than anywhere: starts at the
+     * first, grows by the second every second of storm, never past the third.
+     */
+    public const float HAIL_AIM_START = 0.3;
+
+    public const float HAIL_AIM_GROWTH = 0.05;
+
+    public const float HAIL_AIM_MAX = 0.85;
+
+    public const float HAIL_AIM_SPREAD = 40.0;
 
     /** While ducks wait at a closed gate, look again this often (the stream may go live, OBS may connect). */
     public const float GATE_RECHECK = 10.0;
@@ -200,13 +238,15 @@ final class DuckService
                 fn () => $this->random->getInt(0, 1),
             );
 
+            // A diving duck (a quack in a hailstorm) is underwater: no ball lands on it.
+            $stormAt = $pond->storm_at;
             $result = DuckPhysics::resolve(
                 ['id' => $popper->id, 'x' => $popperX],
                 $side,
                 $angle ?? $this->random->getInt(0, 90),
                 $now,
-                fn (float $at) => $targets->filter(fn (Duck $d) => $d->inPlayAt($at))->map(fn (Duck $d) => ['id' => $d->id, 'x' => $d->xAt($at)])->values()->all(),
-                popperCanBeHit: $popper->hit_at === null,
+                fn (float $at) => $targets->filter(fn (Duck $d) => $d->inPlayAt($at) && ! $d->divingAt($at, $stormAt))->map(fn (Duck $d) => ['id' => $d->id, 'x' => $d->xAt($at)])->values()->all(),
+                popperCanBeHit: $popper->hit_at === null && ! $popper->divingAt($now + DuckPhysics::MAX_FLIGHT, $stormAt),
             );
             $result['landsAt'] = round($result['landsAt'], 3);
             $result['byId'] = $popper->id;
@@ -244,6 +284,10 @@ final class DuckService
      * over. QUACKS_PER_ROUND a round, QUACK_COOLDOWN apart; anything else is
      * ignored silently. Works between rounds too.
      *
+     * In a hailstorm the quack is a dive (Duck::divingAt): for DIVE_SECONDS
+     * nothing lands on the duck, and a ball already on its way that would land
+     * inside the dive misses after all.
+     *
      * @return bool whether it quacked
      */
     public function quack(User $streamer, string $login): bool
@@ -251,6 +295,7 @@ final class DuckService
         $login = strtolower($login);
 
         $duck = DB::transaction(function () use ($streamer, $login) {
+            $pond = $this->pondFor($streamer, lock: true);
             $duck = Duck::where('user_id', $streamer->id)->where('chatter_login', $login)->lockForUpdate()->first();
             $now = self::now();
 
@@ -262,6 +307,9 @@ final class DuckService
             $duck->quacks_left -= 1;
             $duck->last_quack_at = $now;
             $duck->leaves_at = $now + self::LEAVE_SECONDS;
+            if ($pond->state === DuckPond::LIVE && $duck->hit_at !== null && $duck->divingAt($duck->hit_at, $pond->storm_at)) {
+                $duck->hit_at = null;
+            }
             $duck->save();
 
             return $duck;
@@ -357,6 +405,10 @@ final class DuckService
                         $ducks = $ducks->reject(fn (Duck $d) => in_array($d->id, $removed, true))->values();
 
                         continue;
+                    } elseif ($pond->storm_at === null && $inPlay->every(fn (Duck $d) => $d->pops < 1)) {
+                        // Nobody can pop anybody: the hailstorm is coming.
+                        $pond->storm_at = round($now + self::STORM_WARNING, 3);
+                        $pond->next_hail_at = $pond->storm_at;
                     }
                     break;
                 }
@@ -373,6 +425,14 @@ final class DuckService
                     continue;
                 }
                 break;
+            }
+
+            if ($pond->state !== DuckPond::LIVE) {
+                $pond->storm_at = null;
+                $pond->next_hail_at = null;
+            } elseif ($pond->next_hail_at !== null && $pond->next_hail_at <= $now) {
+                $this->dropHail($streamer, $pond, $ducks, $now);
+                $pond->next_hail_at = round($now + self::HAIL_TICK, 3);
             }
 
             // Fake ducks whose moment has come: pick what each does now, and
@@ -434,11 +494,70 @@ final class DuckService
         if ($pond->state === DuckPond::LIVE && $duck->pops > 0 && $this->random->getInt(1, 10) <= 6) {
             return 'pop';
         }
+        // In a hailstorm a quack is a dive; a fake duck dives now and then.
+        if ($pond->storm_at !== null && $pond->storm_at <= $now && $duck->quacks_left > 0 && $this->random->getInt(1, 10) <= 4) {
+            return 'quack';
+        }
         if ($duck->quacks_left > 0 && $duck->leaves_at - $now < self::LEAVE_SECONDS / 2) {
             return 'quack';
         }
 
         return null;
+    }
+
+    /**
+     * One batch of hail, decided completely now like a pop: where each stone
+     * lands, when, and whom it takes. Spread over the next HAIL_TICK, more
+     * stones and better aimed the longer the storm has run. Each stone goes to
+     * every pond as a `pop` with `hail: true`, carrying the duck it takes.
+     *
+     * A stone never takes a diving duck, and never the last duck that is not
+     * already doomed, so a storm ends with a winner.
+     *
+     * @param  Collection<int, Duck>  $ducks
+     */
+    private function dropHail(User $streamer, DuckPond $pond, Collection $ducks, float $now): void
+    {
+        $elapsed = max(0.0, $now - $pond->storm_at);
+        $stones = min(self::HAIL_MAX_STONES, 1 + (int) floor($elapsed / self::HAIL_RAMP_SECONDS));
+        $aim = min(self::HAIL_AIM_MAX, self::HAIL_AIM_START + self::HAIL_AIM_GROWTH * $elapsed);
+
+        for ($i = 0; $i < $stones; $i++) {
+            $droppedAt = round($now + ($i + $this->random->getFloat(0, 1)) * self::HAIL_TICK / $stones, 3);
+            $landsAt = round($droppedAt + self::HAIL_FALL, 3);
+            $standing = $ducks->filter(fn (Duck $d) => $d->hit_at === null && $d->inPlayAt($landsAt))->values();
+
+            if ($standing->isNotEmpty() && $this->random->getFloat(0, 1) < $aim) {
+                $mark = $standing[$this->random->getInt(0, $standing->count() - 1)];
+                $landX = $mark->xAt($landsAt) + $this->random->getFloat(-self::HAIL_AIM_SPREAD, self::HAIL_AIM_SPREAD);
+            } else {
+                $landX = $this->random->getFloat(0, DuckMotion::TRACK_LENGTH);
+            }
+            $landX = round(max(0.0, min(DuckMotion::TRACK_LENGTH, $landX)), 3);
+
+            $hit = null;
+            if ($standing->count() > 1) {
+                foreach ($standing as $d) {
+                    $gap = abs($d->xAt($landsAt) - $landX);
+                    if ($gap <= DuckPhysics::HIT_RADIUS && ! $d->divingAt($landsAt, $pond->storm_at) && ($hit === null || $gap < $hit[1])) {
+                        $hit = [$d, $gap];
+                    }
+                }
+            }
+
+            $changed = [];
+            if ($hit !== null) {
+                $hit[0]->hit_at = $landsAt;
+                $hit[0]->save();
+                $changed[] = $hit[0]->toPond();
+            }
+
+            DuckPondUpdated::dispatch((string) $streamer->twitch_id, $changed, [
+                'hail' => true, 'byId' => 0, 'angle' => 0, 'side' => 1,
+                'poppedAt' => $droppedAt, 'landsAt' => $landsAt, 'fromX' => $landX, 'landX' => $landX,
+                'hitId' => $hit !== null ? $hit[0]->id : null,
+            ]);
+        }
     }
 
     // ------- fake ducks (`!ol duck spawn ...`) -------
@@ -932,6 +1051,9 @@ final class DuckService
      */
     private function afterAdmin(User $streamer, DuckPond $pond, array $before, array $removed, array $refreshed): void
     {
+        // Every verb starts, stops or voids a round: no storm carries over.
+        $pond->storm_at = null;
+        $pond->next_hail_at = null;
         $ducks = Duck::where('user_id', $streamer->id)->get();
         $pond->next_check_at = $this->schedule($streamer, $pond, $ducks, self::now(), false);
         $pond->save();
@@ -1011,6 +1133,9 @@ final class DuckService
         }
         if ($pond->next_spawn_at !== null) {
             $due[] = $pond->next_spawn_at;
+        }
+        if ($pond->next_hail_at !== null) {
+            $due[] = $pond->next_hail_at;
         }
         foreach ($ducks as $d) {
             if ($d->inPlayAt($now)) {

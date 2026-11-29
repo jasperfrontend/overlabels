@@ -87,7 +87,9 @@ test('auto-spawn adds its ducks each tick and can never flood the pond past 10',
         $this->ducks->evaluate($this->user);
     }
 
-    expect(Duck::where('is_fake', true)->count())->toBe(DuckService::MAX_FAKES);
+    // In play: fakes start with no pops, so the round's hailstorm takes some,
+    // and a duck that was hit keeps its row until the round ends.
+    expect(Duck::where('is_fake', true)->get()->filter(fn (Duck $d) => $d->inPlayAt(DuckService::now()))->count())->toBe(DuckService::MAX_FAKES);
 });
 
 test('auto-spawn refuses an interval under 10 seconds or more than 10 ducks', function () {

@@ -41,7 +41,18 @@ import * as THREE from 'three';
 import { BALL_SIZE, ballKind, type BallKind, BALLS, DEFAULT_BALL, paintBall } from './duckBalls';
 import { duckAt } from './duckMotion';
 import type { BubbleSpan, PondDuck, PondPop, PondState } from './duckPondState';
-import { ballAt, confettiProgress, EMPTY_POND, hitLook, quackPhase, roundBanner, stackBubbles, throwFacing, trackToPixels } from './duckPondState';
+import {
+  ballAt,
+  confettiProgress,
+  diveDepth,
+  EMPTY_POND,
+  hitLook,
+  quackPhase,
+  roundBanner,
+  stackBubbles,
+  throwFacing,
+  trackToPixels,
+} from './duckPondState';
 import { drawDuckAtlas, SPECIES, SPRITE_HEIGHT, SPRITE_WIDTH } from './duckSprites';
 
 export interface DuckPondInstance {
@@ -473,11 +484,15 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
         continue;
       }
 
+      // A diving duck (a quack in a hailstorm) ducks under the bottom edge and
+      // comes back up; its name stays at the surface so chat sees who dived.
+      const dive = hit ? 0 : diveDepth(d, state.round, serverNow);
       // A two-step bob, offset per duck so the pond does not bob in unison.
-      const bob = look.bob && !hit && Math.sin(((serverNow + d.id * 0.37) / BOB_PERIOD) * Math.PI * 2) > 0 ? s : 0;
+      const bob = look.bob && !hit && dive === 0 && Math.sin(((serverNow + d.id * 0.37) / BOB_PERIOD) * Math.PI * 2) > 0 ? s : 0;
       // A hit duck drops below the bottom edge in whole sprite-pixel steps.
-      const drop = hit ? Math.round((hit.drop * (restY + duckHeight)) / s) * s : 0;
+      const drop = Math.round((Math.max(hit?.drop ?? 0, dive) * (restY + duckHeight)) / s) * s;
       const centreY = Math.round(restY + bob - drop);
+      const surfaceY = Math.round(restY + bob);
 
       position.set(px, centreY, 0);
       scale.set((throwing.get(d.id) ?? facing) * s, s, 1);
@@ -500,7 +515,7 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
         if (!hit) {
           const w = bubble.el.offsetWidth;
           const h = bubble.el.offsetHeight;
-          placed.push({ bubble, id: d.id, left: px - w / 2, top: height - (centreY + duckHeight / 2) - h - 6, width: w, height: h });
+          placed.push({ bubble, id: d.id, left: px - w / 2, top: height - (surfaceY + duckHeight / 2) - h - 6, width: w, height: h });
         }
       }
     }
