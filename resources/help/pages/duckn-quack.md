@@ -44,8 +44,9 @@ A duck that goes quiet swims off after about 60 seconds. Popping and quacking ke
 1. Once two ducks are in the pond, a short countdown starts.
 2. The round is on. A snowball that lands on a duck sinks it: it blinks three times and drops away.
    That duck is out until the round ends.
-3. When every duck still in the water is out of pops, a hailstorm starts five seconds later. The
-   sky drops hail on the pond, faster and closer to the ducks the longer it lasts, and a duck the
+3. When every duck still in the water is out of pops, the whole pond freezes for five seconds and
+   a big countdown runs in the middle, so viewers watching on a stream delay see it coming. Then the
+   hailstorm starts: the sky drops hail on the pond, faster and closer to the ducks the longer it lasts, and a duck the
    hail lands on is out like any other. The hail never takes the last duck, so the storm always
    ends with a winner.
 4. When one duck is left in the water, it wins: confetti, and a ring on its name that carries into

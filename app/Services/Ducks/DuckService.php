@@ -99,20 +99,29 @@ final class DuckService
 
     public const float CHAMPION_SECONDS = 10.0;
 
-    /** From every duck being out of pops to the first hailstone, in seconds: the pond's "Hailstorm in N". */
+    /**
+     * From every duck being out of pops to the first hailstone, in seconds:
+     * the pond's big "Hailstorm in N". The whole game freezes for it
+     * (DuckPond::frozenAt), so viewers behind a stream delay catch up.
+     */
     public const float STORM_WARNING = 5.0;
 
     /** A quack in a storm keeps the duck underwater, and safe, for this long. */
     public const float DIVE_SECONDS = 3.0;
 
-    /** Hail is decided in batches this far apart: the database queue keeps whole seconds. */
-    public const float HAIL_TICK = 1.0;
+    /**
+     * Hail is decided in batches this far apart: the database queue keeps
+     * whole seconds. With HAIL_RAMP_SECONDS and HAIL_AIM_GROWTH this sets how
+     * long a storm lasts; the three were stretched together (Nov 29th 2026)
+     * to double it, so viewers behind a stream delay still get to dive.
+     */
+    public const float HAIL_TICK = 2.0;
 
     /** A hailstone's fall from the top of the pond to the ducks, in seconds. */
     public const float HAIL_FALL = 1.2;
 
     /** One stone per batch at first, one more every HAIL_RAMP_SECONDS of storm, up to HAIL_MAX_STONES. */
-    public const float HAIL_RAMP_SECONDS = 5.0;
+    public const float HAIL_RAMP_SECONDS = 10.0;
 
     public const int HAIL_MAX_STONES = 4;
 
@@ -123,7 +132,7 @@ final class DuckService
      */
     public const float HAIL_AIM_START = 0.3;
 
-    public const float HAIL_AIM_GROWTH = 0.05;
+    public const float HAIL_AIM_GROWTH = 0.025;
 
     public const float HAIL_AIM_MAX = 0.85;
 
@@ -153,9 +162,9 @@ final class DuckService
         $login = strtolower($login);
         $now = self::now();
 
+        $pond = $this->pondFor($streamer);
         $existing = Duck::where('user_id', $streamer->id)->where('chatter_login', $login)->first();
         if ($existing) {
-            $pond = $this->pondFor($streamer);
             $roundIsOn = in_array($pond->state, [DuckPond::STARTING, DuckPond::LIVE], true);
             if ($existing->inPlayAt($now) || $roundIsOn) {
                 return $existing;
@@ -163,6 +172,9 @@ final class DuckService
             $existing->delete();
             DuckPondUpdated::dispatch((string) $streamer->twitch_id, [], null, null, [$existing->id]);
         }
+
+        // A duck joining while the game is frozen waits it out with the rest.
+        $startsAt = $pond->frozenAt($now) ? $pond->storm_at : $now;
 
         // Every motion input is rounded BEFORE it is stored. The database
         // hands a double back with fewer digits than PHP made it with
@@ -179,9 +191,9 @@ final class DuckService
             'start_x' => round($this->random->getFloat(0, DuckMotion::TRACK_LENGTH), 6),
             'speed' => round($this->random->getFloat(self::MIN_SPEED, self::MAX_SPEED), 6),
             'direction' => $this->random->getInt(0, 1) === 1 ? 1 : -1,
-            'spawned_at' => $now,
+            'spawned_at' => $startsAt,
             'pops' => max(1, $pops),
-            'leaves_at' => $now + self::LEAVE_SECONDS,
+            'leaves_at' => $startsAt + self::LEAVE_SECONDS,
             'quacks_left' => self::QUACKS_PER_ROUND,
         ]);
 
@@ -223,7 +235,7 @@ final class DuckService
             $popper = $ducks->firstWhere('chatter_login', $login);
             $now = self::now();
 
-            if ($pond->state !== DuckPond::LIVE || ! $popper || $popper->pops < 1 || ! $popper->inPlayAt($now)) {
+            if ($pond->state !== DuckPond::LIVE || $pond->frozenAt($now) || ! $popper || $popper->pops < 1 || ! $popper->inPlayAt($now)) {
                 return null;
             }
 
@@ -299,7 +311,7 @@ final class DuckService
             $duck = Duck::where('user_id', $streamer->id)->where('chatter_login', $login)->lockForUpdate()->first();
             $now = self::now();
 
-            if (! $duck || ! $duck->inPlayAt($now) || $duck->quacks_left < 1
+            if (! $duck || $pond->frozenAt($now) || ! $duck->inPlayAt($now) || $duck->quacks_left < 1
                 || ($duck->last_quack_at !== null && $now - $duck->last_quack_at < self::QUACK_COOLDOWN)) {
                 return null;
             }
@@ -416,6 +428,10 @@ final class DuckService
                         // Nobody can pop anybody: the hailstorm is coming.
                         $pond->storm_at = round($now + self::STORM_WARNING, 3);
                         $pond->next_hail_at = $pond->storm_at;
+                        foreach ($inPlay as $d) {
+                            $this->freezeUntil($d, $now, $pond->storm_at);
+                            $refreshed[$d->id] = $d;
+                        }
                     }
                     break;
                 }
@@ -523,6 +539,29 @@ final class DuckService
      *
      * @param  Collection<int, Duck>  $ducks
      */
+    /**
+     * Hold a duck still from now until `$until`. DuckMotion keeps a duck at
+     * its starting point until it joined, so the duck joins again where and
+     * facing the way it is now, at `$until`: every pond and the referee then
+     * draw the pause from the same formula, with nothing new to agree on. Its
+     * leave timer and a fake duck's next move wait out the pause too.
+     */
+    private function freezeUntil(Duck $d, float $now, float $until): void
+    {
+        $there = DuckMotion::at($d->start_x, $d->speed, $d->direction, $d->spawned_at, $now, leavesAt: $d->leaves_at);
+        $pause = $until - $now;
+
+        // At the far end exactly, the formula would read the duck as just turned.
+        $d->start_x = round(min($there['x'], DuckMotion::TRACK_LENGTH - 0.000001), 6);
+        $d->direction = $there['facing'];
+        $d->spawned_at = $until;
+        $d->leaves_at = round($d->leaves_at + $pause, 3);
+        if ($d->next_act_at !== null) {
+            $d->next_act_at = round($d->next_act_at + $pause, 3);
+        }
+        $d->save();
+    }
+
     private function dropHail(User $streamer, DuckPond $pond, Collection $ducks, float $now): void
     {
         $elapsed = max(0.0, $now - $pond->storm_at);

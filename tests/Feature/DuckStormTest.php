@@ -4,6 +4,7 @@ use App\Events\DuckPondUpdated;
 use App\Models\Duck;
 use App\Models\DuckPond;
 use App\Models\User;
+use App\Services\Ducks\DuckMotion;
 use App\Services\Ducks\DuckPondGate;
 use App\Services\Ducks\DuckService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -130,7 +131,10 @@ test('nothing lands on a diving duck', function () {
 
     for ($trial = 0; $trial < 25; $trial++) {
         stormRaging($this->user, 100);
-        Duck::whereKey($diver->id)->update(['last_quack_at' => DuckService::now(), 'hit_at' => null]);
+        // Timed so the dive covers every stone of this batch: they land from
+        // HAIL_FALL to HAIL_TICK + HAIL_FALL from now.
+        $quackAt = DuckService::now() + DuckService::HAIL_TICK + DuckService::HAIL_FALL - DuckService::DIVE_SECONDS;
+        Duck::whereKey($diver->id)->update(['last_quack_at' => $quackAt, 'hit_at' => null]);
         Duck::whereIn('id', $others->pluck('id'))->update(['hit_at' => null]);
 
         $this->ducks->evaluate($this->user);
@@ -170,4 +174,61 @@ test('a thrown ball does not land on a diving duck either', function () {
 
     expect($pop['hitId'])->toBeNull()
         ->and($diver->fresh()->hit_at)->toBeNull();
+});
+
+/** Two moving ducks out of pops in a live round, the storm announced. Test-only writes. */
+function stormAnnounced(DuckService $ducks, User $user): array
+{
+    $a = $ducks->join($user, 'quietfox', 'quietfox');
+    $b = $ducks->join($user, 'noodlebyte', 'noodlebyte');
+    Duck::whereKey($a->id)->update(['start_x' => 200, 'speed' => 40, 'direction' => 1, 'pops' => 0]);
+    Duck::whereKey($b->id)->update(['start_x' => 990, 'speed' => 80, 'direction' => 1, 'pops' => 0]);
+    DuckPond::updateOrCreate(['user_id' => $user->id], ['state' => DuckPond::LIVE, 'state_until' => null, 'round' => 1]);
+    $ducks->evaluate($user);
+
+    return [$a->fresh(), $b->fresh()];
+}
+
+test('the storm warning freezes every duck where it is, then lets it swim on', function () {
+    $a = $this->ducks->join($this->user, 'quietfox', 'quietfox');
+    $b = $this->ducks->join($this->user, 'noodlebyte', 'noodlebyte');
+    // noodlebyte turns around at the far end before the freeze.
+    Duck::whereKey($a->id)->update(['start_x' => 200, 'speed' => 40, 'direction' => 1, 'pops' => 0, 'spawned_at' => DuckService::now() - 3]);
+    Duck::whereKey($b->id)->update(['start_x' => 990, 'speed' => 80, 'direction' => 1, 'pops' => 0, 'spawned_at' => DuckService::now() - 3]);
+    $now = DuckService::now();
+    $before = [$a->id => $a->fresh(), $b->id => $b->fresh()];
+    DuckPond::updateOrCreate(['user_id' => $this->user->id], ['state' => DuckPond::LIVE, 'state_until' => null, 'round' => 1]);
+
+    $this->ducks->evaluate($this->user);
+
+    $stormAt = stormPond($this->user)->storm_at;
+    expect(stormPond($this->user)->frozenAt($now))->toBeTrue();
+    foreach ($before as $id => $old) {
+        $frozen = Duck::find($id);
+        $was = DuckMotion::at($old->start_x, $old->speed, $old->direction, $old->spawned_at, $now);
+        foreach ([$now, $now + 2.5, $stormAt] as $at) {
+            $is = DuckMotion::at($frozen->start_x, $frozen->speed, $frozen->direction, $frozen->spawned_at, $at);
+            expect($is['x'])->toEqualWithDelta($was['x'], 0.001)->and($is['facing'])->toBe($was['facing']);
+        }
+        // After the freeze it swims on the way it was going.
+        $later = DuckMotion::at($frozen->start_x, $frozen->speed, $frozen->direction, $frozen->spawned_at, $stormAt + 1);
+        expect($later['x'])->toEqualWithDelta($was['x'] + $was['facing'] * $old->speed, 0.001)
+            ->and($frozen->leaves_at)->toEqualWithDelta($old->leaves_at + DuckService::STORM_WARNING, 0.01);
+    }
+});
+
+test('pops, quacks and joins wait out the freeze', function () {
+    [$a] = stormAnnounced($this->ducks, $this->user);
+    Duck::whereKey($a->id)->update(['pops' => 1]);
+
+    expect($this->ducks->pop($this->user, 'quietfox', 'quietfox', side: 1, angle: 45))->toBeNull()
+        ->and($this->ducks->quack($this->user, 'quietfox'))->toBeFalse()
+        ->and($a->fresh()->pops)->toBe(1)
+        ->and($a->fresh()->quacks_left)->toBe(DuckService::QUACKS_PER_ROUND);
+
+    $late = $this->ducks->join($this->user, 'pixelmoth', 'pixelmoth');
+    expect($late->spawned_at)->toBe(stormPond($this->user)->storm_at);
+
+    $this->travel((int) DuckService::STORM_WARNING + 1)->seconds();
+    expect($this->ducks->quack($this->user, 'quietfox'))->toBeTrue();
 });

@@ -319,6 +319,17 @@ export function ballAt(
 }
 
 /**
+ * The big number in the middle of the pond while the game is frozen before a
+ * hailstorm (DuckPond::frozenAt), counting down to the first stone; null the
+ * rest of the time. Large on purpose: viewers on a phone must read it.
+ */
+export function stormCountdown(round: PondRound, serverNow: number): number | null {
+  const stormAt = round.stormAt ?? null;
+  if (round.state !== 'live' || stormAt === null || serverNow >= stormAt) return null;
+  return Math.max(1, Math.ceil(stormAt - serverNow));
+}
+
+/**
  * The line above the pond for where the round is, or null when there is
  * nothing to say (resting). Never the banned words: pop, hit, gone, waddled off.
  */

@@ -133,7 +133,9 @@ test('a fake duck pops in a live round when its moment comes, and quacks to stay
     }
     expect((int) Duck::where('is_fake', true)->sum('pops'))->toBeLessThan(6);
 
-    // Out of pops (or not), with the leave timer under half: it quacks.
+    // Out of pops, with the leave timer under half: it quacks. Between rounds,
+    // since every duck out of pops in a live round freezes the game for a storm.
+    DuckPond::where('user_id', $this->user->id)->update(['state' => DuckPond::RESTING]);
     Duck::query()->update(['pops' => 0, 'next_act_at' => DuckService::now() - 1, 'leaves_at' => DuckService::now() + 5, 'hit_at' => null]);
     $this->ducks->evaluate($this->user);
     expect(Duck::where('is_fake', true)->where('quacks_left', '<', DuckService::QUACKS_PER_ROUND)->count())->toBeGreaterThan(0);

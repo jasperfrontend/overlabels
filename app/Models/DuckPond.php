@@ -52,6 +52,16 @@ class DuckPond extends Model
     }
 
     /**
+     * Whether the game stands still at a moment: the countdown before a
+     * hailstorm. Every duck waits where it is and pops and quacks do nothing,
+     * so viewers behind a stream delay see it coming before the hail starts.
+     */
+    public function frozenAt(float $at): bool
+    {
+        return $this->state === self::LIVE && $this->storm_at !== null && $at < $this->storm_at;
+    }
+
+    /**
      * The round as every pond receives it.
      *
      * @return array{state: string, until: float|null, number: int, championId: int|null, stormAt: float|null}

@@ -52,6 +52,7 @@ import {
   quackPhase,
   roundBanner,
   stackBubbles,
+  stormCountdown,
   throwFacing,
   trackToPixels,
 } from './duckPondState';
@@ -69,6 +70,8 @@ const BOB_PERIOD = 1.6;
 /** Never draw more pop squares than this, whatever a magazine holds. */
 const MAX_PIPS = 6;
 const MAX_BALLS = 128;
+/** A hailstone is drawn this many times a thrown ball's size, so it reads as a storm. */
+const HAIL_SCALE = 2;
 /** The trail behind a ball: this many squares, this far apart in time. */
 const TRAIL_LENGTH = 6;
 const TRAIL_SPACING = 0.035;
@@ -166,6 +169,9 @@ const STYLE = `
 .ol-duck-name.is-leaving .ol-duck-bye { display: block; animation: ol-duck-letter-in 0.38s cubic-bezier(0.3, 1.8, 0.5, 1) both; }
 .ol-duck-name.is-leaving .ol-duck-label, .ol-duck-name.is-leaving .ol-duck-row { display: none; }
 .ol-duck-name.is-leaving .ol-duck-quack { visibility: hidden; }
+.ol-duck-countdown { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-family: var(--ol-duck-font); font-weight: 700; line-height: 1; color: var(--ol-duck-fg); -webkit-text-stroke: 0.08em var(--ol-duck-bg); paint-order: stroke fill; visibility: hidden; }
+.ol-duck-countdown.is-tick { animation: ol-duck-tick 0.45s cubic-bezier(0.3, 1.8, 0.5, 1) both; }
+@keyframes ol-duck-tick { from { transform: translate(-50%, -50%) scale(1.6); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 .ol-duck-round { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); padding: 4px 14px; font-family: var(--ol-duck-font); font-weight: 700; font-size: 18px; white-space: nowrap; background: var(--ol-duck-bg); color: var(--ol-duck-fg); }
 @keyframes ol-duck-squash { 0% { transform: scale(1); } 30% { transform: scale(1.35, 0.7); } 60% { transform: scale(0.85, 1.2); } 100% { transform: scale(1); } }
 @keyframes ol-duck-shake { 0% { transform: rotate(-3deg); } 100% { transform: rotate(3deg); } }
@@ -448,9 +454,15 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
   banner.className = 'ol-duck-round';
   names.appendChild(banner);
 
+  // The freeze before a hailstorm: a big countdown in the middle of the pond.
+  const countdown = document.createElement('div');
+  countdown.className = 'ol-duck-countdown';
+  names.appendChild(countdown);
+
   function resize(): void {
     width = Math.max(1, el.clientWidth);
     height = Math.max(1, el.clientHeight);
+    countdown.style.fontSize = `${Math.round(Math.min(260, Math.max(72, height * 0.6)))}px`;
     renderer.setSize(width, height, false);
     camera.right = width;
     camera.top = height;
@@ -588,9 +600,10 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
       const ball = ballAt(pop, serverNow, toPx, launchY, maxArc, popperPx(pop, serverNow));
       if (!ball) continue;
 
-      // A miss lies squashed where it landed.
+      // A miss lies squashed where it landed. Hail is drawn bigger.
+      const bs = pop.hail ? s * HAIL_SCALE : s;
       position.set(ball.px, ball.py, 0);
-      scale.set(ball.landed ? s * 1.6 : s, ball.landed ? s * 0.45 : s, 1);
+      scale.set(ball.landed ? bs * 1.6 : bs, ball.landed ? bs * 0.45 : bs, 1);
       rotation.identity();
       matrix.compose(position, rotation, scale);
       ballsMesh.setMatrixAt(balls++, matrix);
@@ -602,7 +615,7 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
         if (at < pop.poppedAt) break;
         const ghost = ballAt(pop, at, toPx, launchY, maxArc, popperPx(pop, at));
         if (!ghost) break;
-        const size = Math.max(1, Math.round(4 - k * 0.5)) * s;
+        const size = Math.max(1, Math.round(4 - k * 0.5)) * (pop.hail ? s * HAIL_SCALE : s);
         const alpha = 0.75 * (1 - k / (TRAIL_LENGTH + 1));
         position.set(ghost.px, ghost.py, 0);
         // The outline: one sprite pixel bigger all round.
@@ -664,6 +677,19 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
     const line = roundBanner(state.round, state.ducks, serverNow);
     banner.style.visibility = line === null ? 'hidden' : 'visible';
     if (line !== null && banner.textContent !== line) banner.textContent = line;
+
+    const left = stormCountdown(state.round, serverNow);
+    countdown.style.visibility = left === null ? 'hidden' : 'visible';
+    const digit = left === null ? '' : String(left);
+    if (countdown.textContent !== digit) {
+      countdown.textContent = digit;
+      // Restart the pop-in on every new number.
+      countdown.classList.remove('is-tick');
+      if (left !== null) {
+        void countdown.offsetWidth;
+        countdown.classList.add('is-tick');
+      }
+    }
 
     renderer.render(scene, camera);
     raf = requestAnimationFrame(frame);

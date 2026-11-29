@@ -34,6 +34,7 @@ import {
   SINK_SECONDS,
   SPLAT_SECONDS,
   stackBubbles,
+  stormCountdown,
   throwFacing,
   trackToPixels,
 } from './duckPondState';
@@ -321,6 +322,14 @@ describe('the hailstorm', () => {
     expect(roundBanner({ ...live, stormAt: 1005 }, [], 1004.9)).toBe('Hailstorm in 1');
     expect(roundBanner({ ...live, stormAt: 1005 }, [], 1006)).toBe('Round 4 - Hailstorm! Quack to dive');
     expect(roundBanner({ ...live, stormAt: null }, [], 1006)).toBe('Round 4');
+  });
+
+  it('counts the freeze down in big numbers, and only the freeze', () => {
+    expect(stormCountdown({ ...live, stormAt: 1005 }, 1000.2)).toBe(5);
+    expect(stormCountdown({ ...live, stormAt: 1005 }, 1004.9)).toBe(1);
+    expect(stormCountdown({ ...live, stormAt: 1005 }, 1005)).toBeNull();
+    expect(stormCountdown({ ...live, stormAt: null }, 1000)).toBeNull();
+    expect(stormCountdown({ state: 'champion', until: 1010, number: 4, championId: 1, stormAt: 1005 }, 1000)).toBeNull();
   });
 
   it('a quack in the storm dives under in steps, stays down, and comes back up', () => {
