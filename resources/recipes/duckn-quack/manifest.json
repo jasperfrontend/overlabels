@@ -28,6 +28,7 @@
     "meta_title": "Duck'n Quack - a Twitch chat game of pixel ducks and snowballs",
     "meta_description": "A free Twitch chat game for your lower third. Chat joins with !duck, pops snowballs with !pop and buys time with !quack. Last duck in the water wins.",
     "tagline": "Do you just waddle around, or !pop your fellow ducks?",
+    "plays_heading": "Three commands. One pond full of ducks.",
     "lede": "Your chat joins the pond with `!duck` and lobs little snowballs with `!pop`. One hit and a duck is done for the round. Follows, subs and raids fill everyone's pops, and the last duck in the water wins.",
     "plays": [
       {

@@ -1,5 +1,33 @@
 # Changelog - November 2026
 
+## OL-2611-052 - November 29th, 2026 - feat(ducks): Duck'n Quack, a chat game refereed by the server
+
+Duck'n Quack is a new product at `/products/duckn-quack`: a lower-third chat game of pixel ducks.
+Chat joins the pond with `!duck`, lobs little snowballs with `!pop` (`!pop left`, `!pop right`) and
+buys time with `!quack`. One hit and a duck is done for the round; the last duck in the water wins,
+with confetti and a ring it carries into the next round. It is the first product whose game is
+refereed entirely by the server: every pond on screen, in OBS or in the designer, draws the same
+round.
+
+- **The server referees, the pond only draws.** A duck's position is a formula of when it joined,
+  its speed and direction, computed the same way in PHP and in the overlay and pinned by one shared
+  fixture. Pops, hits and rounds are decided on the server and arrive as small updates.
+- **Rounds run themselves.** Two ducks in and a round counts down. Rounds only start while the
+  streamer is live and the pond is open in OBS, or in Test mode.
+- **Support fills the pond.** Everyone starts with one pop, tier 2 and tier 3 subs with more, a VIP
+  with one extra. Follows refill every duck, subs and resubs the subscriber's own, raids the whole
+  pond plus a duck for the raider. A follow flood counts once per tick, never per follow.
+- **Fake ducks for a quiet chat.** `!ol duck spawn` adds species-named fakes that waddle, quack and
+  pop on their own, never more than 10 at once, by hand or on a timer.
+- **The streamer's controls.** `!ol duck start`, `stop`, `reset`, `spawn`, `disable`, `enable` for
+  the streamer and mods. A settings page with Test mode, fake ducks and their own command words for
+  a channel whose `!pop` is already taken. The three commands are added only for accounts that
+  install the game and never take a command name the account already uses.
+- **The look.** 27 duck species in pixel art, the Pixel Code font, a QUACK animation, name bubbles
+  that step aside when ducks cross, and a season ball: snowball, egg, bauble or pepernoot. The
+  designer has three looks and a pond of up to 30 sample ducks playing a game of their own.
+- **Help page** at `/help/duckn-quack`.
+
 ## OL-2611-050 - November 28th, 2026 - feat(products): rename Twitch Chat Plinko to Chat Plinko, per-product beat headings, Discord links
 
 Twitch Chat Plinko is now Chat Plinko, at `/products/chat-plinko`. A product URL that pairs a

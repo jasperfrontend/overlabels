@@ -87,8 +87,9 @@ You and your mods have these:
 
 ## Change the look
 
-From the product page, open the designer. It shows the pond with a few sample ducks and its settings
-beside it. Start from one of three looks, Midnight, Daylight or Reed bed, then change the bubble
+From the product page, open the designer. It shows the pond with its settings beside it. Press
+**Play sample ducks** and up to 30 made-up ducks play a game of their own, so you can judge the look
+with snowballs flying; they only ever show in the designer. Start from one of three looks, Midnight, Daylight or Reed bed, then change the bubble
 colors, the champion's ring, the pop squares, the duck size, whether the ducks bob and how tall the
 pond is. Season ball picks what the ducks throw: a snowball, an Easter egg, a Christmas bauble or a
 pepernoot for Sinterklaas. Only the look changes, every ball flies the same. Every change reaches OBS
