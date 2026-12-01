@@ -3,6 +3,11 @@ name: Deploy
 on:
   push:
     branches: [main]
+    # A push touching only these never builds or deploys. One file outside the
+    # list and the whole push runs as usual.
+    paths-ignore:
+      - 'README.md'
+      - 'docs/**'
   workflow_dispatch:
 
 permissions:
