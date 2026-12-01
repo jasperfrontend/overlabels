@@ -1,5 +1,77 @@
 # Overlabels
 
+Overlabels has grown a lot since its inception in July 2025. What started out as a tool for developers to
+create interactive overlays and alerts, grew into a realtime data engine powerful enough to build
+[Products](https://overlabels.com/products) on myself. These Twitch Chat Games and OBS Overlay product in their current 
+shape are quickly explained and linked below. If you want the nerdy-gritty version, 
+scroll past the products to [The syntax](#the-syntax), or read the full [Documentation](#documentation).
+
+## Products
+
+Small Twitch chat games and stream additions, each installed into OBS in one click from
+[overlabels.com/products](https://overlabels.com/products).
+
+### [Chat Checkin](https://overlabels.com/products/chat-checkin)
+
+Viewers type !checkin in Twitch chat and their city lands as a pin on a spinning globe in your OBS overlay, with a count of
+checkins and countries and who checked in from farthest away. Choose from 7 design presets and make it fully
+your own style with the included Designer. You switch the bot on and put the overlay in OBS.
+
+### [Chat Emote Bubbles](https://overlabels.com/products/chat-emote-bubbles)
+
+Every emote your chat types floats across your OBS scene in a soap bubble. Type PogChamp five times and five
+PogChamps drift up and away. Twitch, 7TV, BTTV and FFZ emotes all count, read straight from Twitch chat with
+nothing to connect and no bot to add. Sixteen controls set the look (bubble, snowflake, heart, twenty shapes
+or plain), a two-color gradient, the speed, the direction, how many can be on screen, where they appear and
+whether they pop.
+
+### [Chat Plinko](https://overlabels.com/products/chat-plinko)
+
+Type !drop in Twitch chat, or any command you choose yourself, and a chip with your name on it drops through
+a Plinko board in OBS. Every drop plays in the order chat sent it, one chip per chatter at a time, bouncing
+off every peg into a slot worth 5 in the middle and 1000 at the rare edges. Read straight from your chat with
+nothing to connect and no bot to add.
+
+### [Chat Tower](https://overlabels.com/products/chat-tower)
+
+One shared tower your whole Twitch chat builds with !stack. Every block lands a little off the one below, the tower
+sways more the taller it gets, and when it falls the viewer who placed the last block gets named. Installs
+the tower overlay, connects the Chat Tower integration and creates the all-time record list. You switch the
+bot on and put the overlay in OBS.
+
+### [Duck'n Quack](https://overlabels.com/products/duckn-quack)
+
+A Twitch chat game for the lower third of your OBS scene. Chat joins the pond with !duck, lobs little snowballs at each other
+with !pop and buys time with !quack. Follows, subs and raids fill everyone's pops, and the last duck in the
+water wins the round. Rounds start by themselves once two ducks are in, so it runs while you are away.
+Installs the pond overlay and the three chat commands. You switch the bot on and put the overlay in OBS.
+
+### [Follower Bowling](https://overlabels.com/products/follower-bowling)
+
+Your ten newest Twitch followers get racked as pins. Chat types !bowl to get in line, first come first served, and
+the lane sends the next one down every fifteen seconds. A full-screen scene for when you are away from the
+keyboard: put it on its own OBS scene and it runs itself. Installs the lane overlay, the queue List and the
+!bowl command. You switch the bot on and put the overlay in OBS.
+
+### [Snow Overlay for OBS](https://overlabels.com/products/snow-overlay)
+
+Snow falling over your stream, as one browser source in OBS. Choose from design presets and make it fully
+your own style with the included Designer. Every flake falls at its own speed and drifts a little on its own
+rhythm, so it looks like real snow and never like a sheet moving in step. Pick round flakes, square pixel
+flakes or real six-armed snowflake crystals, a color or a two-color gradient, how much snow and how fast it
+falls, over a transparent or colored background.
+
+### [Twitch Chat Overlay](https://overlabels.com/products/twitch-chat-overlay)
+
+Your chat on stream, with badges and emotes, read straight from Twitch. Nothing to connect and no bot to add:
+it works the moment the overlay is in OBS. Ten looks to pick from, from a terminal to speech bubbles to a news
+ticker, and thirteen controls behind them for the font, the colors, the layout and how long a message stays.
+Every change lands in OBS as you make it.
+
+---
+
+## For developers
+
 Build custom Twitch overlays and alerts in HTML and CSS, powered by live data tags, real-time controls,
 and external integrations.
 
@@ -186,9 +258,7 @@ use [ngrok](https://ngrok.com) or a similar tunnel.
 
 ## Sustainability
 
-Overlabels is free forever, for anyone. Its footprint is small: the whole backend runs on a few instances
-and hosting costs less than a PhpStorm licence. There are plans beyond that, but nothing that turns the
-overlays into a paywall.
+Overlabels is free forever, for anyone. There will never be a paywall for any contents you can use right now.
 
 If you like what this is, a [Ko-fi](https://ko-fi.com/jasperfromoverlabels) tip is always welcome. Mention
 this README in your tip so I can link your support back to Overlabels.
