@@ -13,6 +13,7 @@ use App\Support\ProductDesigner;
 use App\Support\WelcomeFunnel;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -38,6 +39,9 @@ class AdminFunnelController extends Controller
     /** Enough for every signup this project has had, several times over. */
     private const int ROW_LIMIT = 500;
 
+    /** Signup rows per page. The totals still count every row in the window. */
+    public const int ROWS_PER_PAGE = 50;
+
     public function index(Request $request, RecipeCatalog $catalog): Response
     {
         $days = (int) $request->query('days', (string) self::DEFAULT_WINDOW);
@@ -48,8 +52,17 @@ class AdminFunnelController extends Controller
 
         $count = fn (string $key) => $rows->whereNotNull($key)->count();
 
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $pageOfRows = new LengthAwarePaginator(
+            $rows->forPage($page, self::ROWS_PER_PAGE)->values(),
+            $rows->count(),
+            self::ROWS_PER_PAGE,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()],
+        );
+
         return Inertia::render('admin/funnel/index', [
-            'rows' => $rows->all(),
+            'rows' => $pageOfRows,
             'totals' => [
                 'signed_up' => $rows->count(),
                 'welcomed' => $count('welcomed_at'),

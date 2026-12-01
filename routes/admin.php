@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AdminBanController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminDuckDesignController;
 use App\Http\Controllers\Admin\AdminFunnelController;
+use App\Http\Controllers\Admin\AdminGrowthController;
 use App\Http\Controllers\Admin\AdminHighlightController;
 use App\Http\Controllers\Admin\AdminKitController;
 use App\Http\Controllers\Admin\AdminLockdownController;
@@ -39,6 +40,9 @@ Route::prefix('admin')
 
         // Welcome funnel: signup -> products -> install
         Route::get('/funnel', [AdminFunnelController::class, 'index'])->name('funnel.index');
+
+        // Sign-ups over time
+        Route::get('/growth', [AdminGrowthController::class, 'index'])->name('growth.index');
 
         // Kits
         Route::get('/kits', [AdminKitController::class, 'index'])->name('kits.index');

@@ -35,6 +35,7 @@ import {
   ListIcon,
   Sigma,
   SlidersHorizontal,
+  TrendingUp,
   Users,
 } from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
@@ -211,6 +212,7 @@ const adminNavItems = computed<NavItem[]>(() => {
     dashboard,
     { title: 'Users', href: route('admin.users.index'), icon: Users },
     { title: 'Funnel', href: route('admin.funnel.index'), icon: Filter },
+    { title: 'Growth', href: route('admin.growth.index'), icon: TrendingUp },
     { title: 'Overlays', href: route('admin.templates.index'), icon: Layers },
     { title: 'Events', href: route('admin.events.index'), icon: Radio },
     { title: 'Tokens', href: route('admin.tokens.index'), icon: HashIcon },

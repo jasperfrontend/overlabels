@@ -2,6 +2,7 @@
 import AppLayout from '@/layouts/AppLayout.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
+import Pagination from '@/components/Pagination.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { Hourglass, PackageCheck, PackageX, Radio, Unlink, UserPlus } from '@lucide/vue';
@@ -64,8 +65,18 @@ interface InstallTotals {
   uninstalled_after_showing: number;
 }
 
+// One page of signup rows. The totals above still count the whole window.
+interface PagedRows {
+  data: FunnelRow[];
+  links: { url: string | null; label: string; page: number | null; active: boolean }[];
+  from: number | null;
+  to: number | null;
+  total: number;
+  last_page: number;
+}
+
 const props = defineProps<{
-  rows: FunnelRow[];
+  rows: PagedRows;
   totals: Totals;
   installs: InstallRow[];
   install_totals: InstallTotals;
@@ -392,14 +403,14 @@ function brokenReason(install: InstallRow): string | null {
       </section>
 
       <!-- Signups -->
-      <section class="flex flex-col gap-3">
+      <section id="signups" class="flex scroll-mt-4 flex-col gap-3">
         <h2 class="font-semibold">Signups</h2>
-        <p v-if="limited" class="text-sm text-muted-foreground">Showing the newest {{ rows.length }} accounts only.</p>
+        <p v-if="limited" class="text-sm text-muted-foreground">Showing the newest {{ rows.total }} accounts only.</p>
 
         <!-- Card view (< lg) -->
         <div class="space-y-2 lg:hidden">
-          <EmptyState v-if="rows.length === 0" message="Nobody signed up in this window." />
-          <div v-for="row in rows" :key="`card-${row.id}`" class="rounded-lg border border-sidebar p-3 text-sm">
+          <EmptyState v-if="rows.total === 0" message="Nobody signed up in this window." />
+          <div v-for="row in rows.data" :key="`card-${row.id}`" class="rounded-lg border border-sidebar p-3 text-sm">
             <div class="flex items-center justify-between gap-2">
               <Link :href="route('admin.users.show', row.id)" class="flex min-w-0 cursor-pointer items-center gap-2 font-medium hover:underline">
                 <img v-if="row.avatar" :src="row.avatar" alt="" class="size-6 shrink-0 rounded-full object-cover" />
@@ -444,7 +455,7 @@ function brokenReason(install: InstallRow): string | null {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="row in rows" :key="row.id" class="border-t border-sidebar hover:bg-card/50">
+              <tr v-for="row in rows.data" :key="row.id" class="border-t border-sidebar hover:bg-card/50">
                 <td class="px-3 py-2.5">
                   <Link :href="route('admin.users.show', row.id)" class="flex cursor-pointer items-center gap-2 font-medium hover:underline">
                     <img v-if="row.avatar" :src="row.avatar" alt="" class="size-6 shrink-0 rounded-full object-cover" />
@@ -489,10 +500,12 @@ function brokenReason(install: InstallRow): string | null {
                   }}</span>
                 </td>
               </tr>
-              <EmptyState v-if="rows.length === 0" :colspan="9" message="Nobody signed up in this window." />
+              <EmptyState v-if="rows.total === 0" :colspan="9" message="Nobody signed up in this window." />
             </tbody>
           </table>
         </div>
+
+        <Pagination v-if="rows.last_page > 1" :links="rows.links" :from="rows.from ?? 0" :to="rows.to ?? 0" :total="rows.total" anchor="signups" />
       </section>
     </div>
   </AppLayout>

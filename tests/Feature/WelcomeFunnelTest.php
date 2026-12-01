@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminFunnelController;
 use App\Models\RecipeInstance;
 use App\Models\User;
 use App\Services\Recipes\RecipeCatalog;
@@ -139,9 +140,10 @@ it('lists each signup with its steps and counts them', function () {
             // The test database may hold other recent accounts, so the
             // totals are checked against the rows rather than a number.
             $props = $page->toArray()['props'];
-            $rows = collect($props['rows'])->keyBy('id');
+            $rows = collect($props['rows']['data'])->keyBy('id');
 
-            expect($props['totals']['signed_up'])->toBe($rows->count())
+            expect($props['totals']['signed_up'])->toBe($props['rows']['total'])
+                ->and($props['rows']['last_page'])->toBe(1)
                 ->and($props['totals']['installed'])->toBe($rows->whereNotNull('installed_at')->count())
                 ->and($rows->has($admin->id))->toBeFalse()
                 ->and($rows[$walker->id]['banner_at'])->not->toBeNull()
@@ -152,4 +154,26 @@ it('lists each signup with its steps and counts them', function () {
                 ->and($rows[$idle->id]['listing_at'])->toBeNull()
                 ->and($rows[$idle->id]['installed_at'])->toBeNull();
         });
+});
+
+it('pages the signup rows while the totals count the whole window', function () {
+    $this->freezeTime();
+    $admin = funnelUser(['role' => 'admin', 'created_at' => now()->subYear()]);
+    $perPage = AdminFunnelController::ROWS_PER_PAGE;
+
+    // Newest first, so the oldest of these lands on the second page.
+    $oldest = funnelUser(['created_at' => now()->subDays(3)]);
+    collect(range(1, $perPage))->each(fn () => funnelUser(['created_at' => now()->subDay()]));
+
+    $first = $this->actingAs($admin)->get('/admin/funnel?days=30')->assertOk()->inertiaProps();
+    $second = $this->actingAs($admin)->get('/admin/funnel?days=30&page=2')->assertOk()->inertiaProps();
+
+    expect($first['rows']['data'])->toHaveCount($perPage)
+        ->and($first['rows']['total'])->toBeGreaterThan($perPage)
+        ->and($first['totals']['signed_up'])->toBe($first['rows']['total'])
+        ->and($second['totals']['signed_up'])->toBe($first['totals']['signed_up'])
+        ->and(collect($second['rows']['data'])->pluck('id'))->toContain($oldest->id)
+        ->and(collect($first['rows']['data'])->pluck('id'))->not->toContain($oldest->id)
+        // The page links keep the window.
+        ->and(collect($first['rows']['links'])->pluck('url')->filter()->implode(' '))->toContain('days=30');
 });

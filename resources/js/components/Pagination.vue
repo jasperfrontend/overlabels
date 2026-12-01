@@ -80,6 +80,8 @@ const props = defineProps<{
   from: number;
   to: number;
   total: number;
+  /** Id of an element on the page; every page link lands scrolled to it instead of the top. */
+  anchor?: string;
 }>();
 
 // Merge the page number from each pagination link with the current URL's
@@ -93,7 +95,7 @@ function mergedUrl(linkUrl: string): string {
   } else {
     current.searchParams.delete('page');
   }
-  return current.pathname + current.search;
+  return current.pathname + current.search + (props.anchor ? `#${props.anchor}` : '');
 }
 
 const mergedLinks = computed(() =>
