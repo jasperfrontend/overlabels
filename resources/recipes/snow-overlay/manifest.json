@@ -103,15 +103,15 @@
     "faq": [
       {
         "q": "Will it slow down my stream?",
-        "a": "The snow is drawn by your graphics card in one go, however many flakes there are. If OBS ever struggles, lower the amount of snow."
+        "a": "It won't. Your graphics card draws all the snow in one go, no matter how many flakes are falling, so go ahead and let it snow. If OBS ever gets a little grumpy just turn the amount of snow down a notch and you're good."
       },
       {
         "q": "Can I put snow behind my camera instead of over it?",
-        "a": "Yes. It is an ordinary browser source, so move it below your camera in the OBS source list."
+        "a": "You can! It's a regular browser source, so just drag it below your camera in the OBS source list and the snow falls behind you instead of on top of you."
       },
       {
-        "q": "Does it need my chat or the Overlabels bot?",
-        "a": "No. The snow reads nothing from your stream. It just snows."
+        "q": "Does it need my chat or a bot?",
+        "a": "Not at all. The snow doesn't read anything from your stream. It just snows, happily, all on its own."
       }
     ],
     "closing": "Let it snow on your stream tonight."
