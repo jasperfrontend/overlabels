@@ -52,7 +52,7 @@ it('gives a post its own title, description and url rather than the site default
         ->toContain('<meta property="og:url" content="'.url("/updates/{$update->slug}").'" />')
         ->toContain('<meta name="twitter:title" content="Your bot can stop counting wrong" />')
         // The whole point: the site-wide card must be replaced, not joined.
-        ->not->toContain('Overlabels - A live overlay DSL for Twitch streamers')
+        ->not->toContain('Overlabels: Free Twitch Chat Games and Chat Overlay')
         ->not->toContain('<meta property="og:url" content="https://overlabels.com/" />');
 });
 

@@ -182,7 +182,7 @@ class UpdateController extends Controller
             'title' => 'Updates - Overlabels',
             'description' => $description,
             'image' => url('/ogimage.jpg'),
-            'image_alt' => 'Overlabels - write HTML and CSS, bind live Twitch data with triple-bracket tags',
+            'image_alt' => 'Twitch Chat Games for Downtime and BRB Breaks, with Chat Tower, Follower Bowling, Twitch Chat Overlay, Chat Checkin and Chat Emote Bubbles',
             'twitter_card' => 'summary_large_image',
         ]);
 

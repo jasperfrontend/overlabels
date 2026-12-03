@@ -38,7 +38,7 @@ test('the designer shares its own title, description and image, not the site def
         ->assertSee('<title>Duck Designer - design your own duck for Duck&#039;n Quack</title>', false)
         ->assertSee('<meta property="og:url" content="'.url('/ducks').'" />', false)
         ->assertSee('<meta property="og:image" content="'.url('/products/duckn-quack-hero.jpg').'" />', false)
-        ->assertDontSee('A live overlay DSL', false);
+        ->assertDontSee('Free Twitch Chat Games and Chat Overlay', false);
 });
 
 test('a guest sees the designer and can design, not save', function () {

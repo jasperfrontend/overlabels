@@ -60,10 +60,10 @@
                 'type' => 'website',
                 'url' => 'https://overlabels.com/',
                 'site_name' => 'Overlabels',
-                'title' => 'Overlabels - A live overlay DSL for Twitch streamers',
-                'description' => 'Write HTML and CSS. Bind live Twitch data with triple-bracket tags. React to every Twitch event. Free, open source overlay engine for OBS.',
+                'title' => 'Overlabels: Free Twitch Chat Games and Chat Overlay',
+                'description' => 'Free Twitch chat games for downtime and BRB breaks, plus a Twitch chat overlay you style in a few clicks. One browser source in OBS. Open source.',
                 'image' => asset('ogimage.jpg'),
-                'image_alt' => 'Overlabels - write HTML and CSS, bind live Twitch data with triple-bracket tags',
+                'image_alt' => 'Twitch Chat Games for Downtime and BRB Breaks, with Chat Tower, Follower Bowling, Twitch Chat Overlay, Chat Checkin and Chat Emote Bubbles',
                 // The default card is the 1200x630 JPEG; a controller shipping
                 // a generated PNG overrides the type along with the image.
                 'image_width' => 1200,
