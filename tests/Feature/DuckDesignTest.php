@@ -102,10 +102,42 @@ test('a saved design gets a short random public id', function () {
     $a = DuckDesign::factory()->create();
     $b = DuckDesign::factory()->create();
 
-    expect($a->public_id)->toMatch('/^[a-z0-9]{10}$/')
+    expect($a->public_id)->toMatch('/^['.DuckDesign::PUBLIC_ID_ALPHABET.']{10}$/')
         ->and($a->public_id)->not->toBe($b->public_id)
         // jsonb stores an object with its keys reordered: same design, other order.
         ->and($a->fresh()->design)->toEqualCanonicalizing($a->design);
+});
+
+/*
+ * A public id is shown to people in a share link (/ducks?duck=<id>), so it
+ * must never spell anything (Jasper, 2026-12-03).
+ */
+test('the id alphabet has no vowels and no digit that reads as one', function () {
+    expect(DuckDesign::PUBLIC_ID_ALPHABET)->not->toMatch('/[aeiouy013457]/')
+        ->and(strlen(DuckDesign::PUBLIC_ID_ALPHABET) ** DuckDesign::PUBLIC_ID_LENGTH)->toBeGreaterThan(10 ** 13);
+});
+
+test('an id holding a blocked string anywhere is not clean', function () {
+    foreach (DuckDesign::PUBLIC_ID_BLOCKLIST as $word) {
+        expect(DuckDesign::isCleanPublicId($word))->toBeFalse($word)
+            ->and(DuckDesign::isCleanPublicId('bb'.$word.'bb'))->toBeFalse($word)
+            ->and(DuckDesign::isCleanPublicId(substr('bbbbbbbbbb'.$word, -10)))->toBeFalse($word);
+    }
+
+    expect(DuckDesign::isCleanPublicId('bcdfghjkmn'))->toBeTrue();
+});
+
+test('the blocklist holds the strings Jasper named', function () {
+    expect(DuckDesign::PUBLIC_ID_BLOCKLIST)->toContain('wtf', 'kkr', 'lul', 'kut', 'hoe', '666', '667', 'ngr');
+});
+
+test('a saved design never gets a blocked id', function () {
+    DuckDesign::factory()->count(200)->create();
+
+    foreach (DuckDesign::pluck('public_id') as $id) {
+        expect($id)->toMatch('/^['.DuckDesign::PUBLIC_ID_ALPHABET.']{10}$/')
+            ->and(DuckDesign::isCleanPublicId($id))->toBeTrue($id);
+    }
 });
 
 test('a design is immutable: updating it throws', function () {
