@@ -33,6 +33,15 @@ class DuckDesignController extends Controller
         // The species links (?from=pintail and so on) all open this one page
         // with a different starting duck; they are not pages of their own.
         view()->share('canonical', route('ducks.designer'));
+        view()->share('og', [
+            'url' => route('ducks.designer'),
+            'title' => 'Duck Designer - design your own duck for Duck\'n Quack',
+            'description' => 'Type !duck in a channel that plays Duck\'n Quack and the duck you design here swims in. Start from one of the 27 ducks, make it yours, and save it.',
+            'image' => url('/products/duckn-quack-hero.jpg'),
+            'image_alt' => 'Duck\'n Quack on stream: pixel-art ducks floating on a pond',
+            'image_width' => 1280,
+            'image_height' => 720,
+        ]);
 
         return Inertia::render('ducks/Designer', [
             'loggedIn' => $user !== null,

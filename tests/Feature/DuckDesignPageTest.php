@@ -33,6 +33,14 @@ test('every species link names the bare designer as its canonical page', functio
         ->assertSee('<link rel="canonical" href="'.url('/ducks').'" />', false);
 });
 
+test('the designer shares its own title, description and image, not the site defaults', function () {
+    $this->get('/ducks?from=pintail')->assertOk()
+        ->assertSee('<title>Duck Designer - design your own duck for Duck&#039;n Quack</title>', false)
+        ->assertSee('<meta property="og:url" content="'.url('/ducks').'" />', false)
+        ->assertSee('<meta property="og:image" content="'.url('/products/duckn-quack-hero.jpg').'" />', false)
+        ->assertDontSee('A live overlay DSL', false);
+});
+
 test('a guest sees the designer and can design, not save', function () {
     $this->get('/ducks')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('ducks/Designer')
