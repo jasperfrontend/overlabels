@@ -6,10 +6,11 @@
 // designer (controls left, preview right) without the app chrome: viewers are
 // not streamers, so there is no app around it to show them.
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import DuckCanvas from '@/components/ducks/DuckCanvas.vue';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { DESIGNER_PREVIEW_SCALE } from '@/ducks/duckDesignCanvas';
+import { decodeDesign, encodeDesign, readDraft, writeDraft } from '@/ducks/duckDesignLink';
 import { DESIGN_PATCHES, type DuckDesign, type Patch, SPECIES, speciesDesign } from '@/ducks/duckSprites';
 
 interface SavedDuck {
@@ -27,12 +28,26 @@ const props = defineProps<{
 
 const MALLARD = SPECIES.findIndex((s) => s.key === 'mallard');
 
-/** Start from a preset given as ?from=<key> (the 27-ducks gallery links here), else the Mallard. */
+/**
+ * Where the bench starts, first match wins: a shared design (?d=), a preset
+ * from the 27-ducks gallery (?from=<key>), the duck this browser last had on
+ * the bench (which is what survives the Twitch login: it returns to a bare
+ * /ducks), else the Mallard.
+ */
 function startingDesign(): DuckDesign {
-  const from = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('from') : null;
-  const index = SPECIES.findIndex((s) => s.key === from);
-  return speciesDesign(index >= 0 ? index : MALLARD);
+  if (typeof window === 'undefined') return speciesDesign(MALLARD);
+  const params = new URLSearchParams(window.location.search);
+  const shared = decodeDesign(params.get('d'));
+  if (shared) return shared;
+  const index = SPECIES.findIndex((s) => s.key === params.get('from'));
+  if (index >= 0) return speciesDesign(index);
+  const draft = readDraft();
+  restoredDraft = draft !== null;
+  return draft ?? speciesDesign(MALLARD);
 }
+
+/** True when the bench came back from this browser's draft, so its link is written at once. */
+let restoredDraft = false;
 
 const design = ref<DuckDesign>(startingDesign());
 
@@ -118,6 +133,43 @@ function cleanDesign(): DuckDesign {
   if (d.preset) out.preset = d.preset;
   return out;
 }
+
+/**
+ * Every edit keeps this browser's draft at once and, once the edits settle,
+ * rewrites the address bar to /ducks?d=<design>.
+ *
+ * Through router.replace (a client-side visit: no request, the same component
+ * kept), never window.history.replaceState: Inertia writes history from its
+ * own idea of the page URL, asynchronously, so a URL set behind its back is
+ * put back to the old one (seen in Firefox, 2026-12-03). Replace, never push:
+ * an edit is not a place you travelled to, so Back still leaves the page.
+ */
+const URL_SETTLE_MS = 300;
+let urlTimer: ReturnType<typeof setTimeout> | null = null;
+
+function rememberUrl(code: string): void {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('from');
+  url.searchParams.set('d', code);
+  router.replace({ url: url.pathname + url.search + url.hash, preserveState: true, preserveScroll: true });
+}
+
+function remember(): void {
+  const code = encodeDesign(cleanDesign());
+  writeDraft(code);
+  if (urlTimer) clearTimeout(urlTimer);
+  urlTimer = setTimeout(() => rememberUrl(code), URL_SETTLE_MS);
+}
+
+watch(design, remember, { deep: true });
+// A restored draft on a bare /ducks: show its link now, so copying the
+// address bar before the first edit does not share a Mallard.
+onMounted(() => {
+  if (restoredDraft) rememberUrl(encodeDesign(cleanDesign()));
+});
+onBeforeUnmount(() => {
+  if (urlTimer) clearTimeout(urlTimer);
+});
 
 const atCap = computed(() => props.designs.length >= props.maxSaved);
 const busy = ref(false);
