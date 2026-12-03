@@ -261,7 +261,6 @@ class RecipeInstaller
                     'permission_level' => $alias['permission_level'],
                     'cooldown_seconds' => $alias['cooldown_seconds'],
                     'enabled' => true,
-                    'hidden' => $alias['hidden'],
                 ]);
                 $primitiveMap['bot_aliases'][$alias['command']] = $row->id;
             }
@@ -274,7 +273,6 @@ class RecipeInstaller
                     'cooldown_seconds' => $command['cooldown_seconds'],
                     'reply' => $command['reply'],
                     'enabled' => true,
-                    'hidden' => $command['hidden'],
                 ]);
                 // Same convenience the settings form does: a counter: tag in
                 // the reply names a control, so make it exist now.
@@ -787,7 +785,6 @@ class RecipeInstaller
                     'permission_level' => $alias['permissions'] ?? 'moderator',
                     'cooldown_seconds' => $alias['cooldown_seconds'] ?? 0,
                     'enabled' => true,
-                    'hidden' => $alias['hidden'] ?? false,
                 ]);
             } catch (ValidationException $e) {
                 throw new RuntimeException("Alias {$alias['command']}: ".$this->firstMessage($e));
@@ -817,7 +814,6 @@ class RecipeInstaller
                     'permission_level' => $command['permissions'] ?? 'everyone',
                     'cooldown_seconds' => $command['cooldown_seconds'] ?? 0,
                     'enabled' => true,
-                    'hidden' => $command['hidden'] ?? false,
                 ]);
             } catch (ValidationException $e) {
                 throw new RuntimeException("Command {$command['command']}: ".$this->firstMessage($e));

@@ -17,14 +17,12 @@ class BotAlias extends Model
         'permission_level',
         'cooldown_seconds',
         'enabled',
-        'hidden',
         'last_fired_at',
     ];
 
     protected $casts = [
         'cooldown_seconds' => 'integer',
         'enabled' => 'boolean',
-        'hidden' => 'boolean',
         'last_fired_at' => 'datetime',
     ];
 

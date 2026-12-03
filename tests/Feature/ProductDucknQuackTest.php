@@ -145,16 +145,16 @@ it('saves Test mode and the spawn options from the settings page', function () {
         ->and($settings['auto_default'])->toBe(['count' => 3, 'interval' => 20]);
 });
 
-it('gives the commands the streamer\'s own words as hidden aliases, and the originals keep working', function () {
+it('gives the commands the streamer\'s own words as aliases, and the originals keep working', function () {
     $user = duckProductUser();
     $this->actingAs($user)->post('/products/duckn-quack/install');
 
     $this->post('/settings/integrations/ducks/commands', ['duck' => '', 'pop' => '!Splash', 'quack' => 'honk'])->assertRedirect();
 
-    $aliases = BotAlias::where('user_id', $user->id)->orderBy('command')->get(['command', 'target_template', 'hidden', 'cooldown_seconds']);
-    expect($aliases->map(fn ($a) => [$a->command, $a->target_template, $a->hidden, $a->cooldown_seconds])->all())->toBe([
-        ['honk', 'quack {*}', true, 0],
-        ['splash', 'pop {*}', true, 0],
+    $aliases = BotAlias::where('user_id', $user->id)->orderBy('command')->get(['command', 'target_template', 'cooldown_seconds']);
+    expect($aliases->map(fn ($a) => [$a->command, $a->target_template, $a->cooldown_seconds])->all())->toBe([
+        ['honk', 'quack {*}', 0],
+        ['splash', 'pop {*}', 0],
     ])
         ->and(BotBuiltin::where('user_id', $user->id)->where('command', 'pop')->exists())->toBeTrue()
         ->and(app(DuckService::class)->settings($user)['command_words'])->toBe(['pop' => 'splash', 'quack' => 'honk']);

@@ -234,7 +234,7 @@ mod(floor(now() / 8), 3)
 // In HTML:
 [[[if:c:banner_index = 0]]]Welcome, [[[channel_name]]]![[[endif]]]
 [[[if:c:banner_index = 1]]]Follow to join [[[followers_total]]]+ friends.[[[endif]]]
-[[[if:c:banner_index = 2]]]!commands for the full list.[[[endif]]]
+[[[if:c:banner_index = 2]]]!socials for all the links.[[[endif]]]
 ```
 
 ## Clamp, round, abs: the cleanup crew

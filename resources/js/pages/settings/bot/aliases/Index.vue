@@ -17,7 +17,6 @@ interface BotAlias {
   permission_level: string;
   cooldown_seconds: number;
   enabled: boolean;
-  hidden: boolean;
   last_fired_at: string | null;
 }
 

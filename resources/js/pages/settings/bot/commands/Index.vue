@@ -17,7 +17,6 @@ interface BotCommand {
   cooldown_seconds: number;
   reply: string;
   enabled: boolean;
-  hidden: boolean;
   last_fired_at: string | null;
   destroy_at: string | null;
 }

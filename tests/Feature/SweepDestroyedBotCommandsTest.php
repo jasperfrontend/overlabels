@@ -23,7 +23,6 @@ it('deletes commands whose destroy_at has elapsed', function () {
         'cooldown_seconds' => 0,
         'reply' => 'bye',
         'enabled' => true,
-        'hidden' => false,
         'destroy_at' => now()->subMinute(),
     ]);
 
@@ -41,7 +40,6 @@ it('leaves commands whose timer has not elapsed or is unset', function () {
         'cooldown_seconds' => 0,
         'reply' => 'stay',
         'enabled' => true,
-        'hidden' => false,
         'destroy_at' => now()->addHour(),
     ]);
     BotCommand::create([
@@ -51,7 +49,6 @@ it('leaves commands whose timer has not elapsed or is unset', function () {
         'cooldown_seconds' => 0,
         'reply' => 'stay',
         'enabled' => true,
-        'hidden' => false,
         'destroy_at' => null,
     ]);
 
@@ -70,7 +67,6 @@ it('deletes dependent aliases but leaves unrelated ones intact', function () {
         'cooldown_seconds' => 0,
         'reply' => 'bye',
         'enabled' => true,
-        'hidden' => false,
         'destroy_at' => now()->subMinute(),
     ]);
 
@@ -82,7 +78,6 @@ it('deletes dependent aliases but leaves unrelated ones intact', function () {
         'permission_level' => 'moderator',
         'cooldown_seconds' => 0,
         'enabled' => true,
-        'hidden' => false,
     ]);
 
     // Forwards elsewhere - should survive.
@@ -93,7 +88,6 @@ it('deletes dependent aliases but leaves unrelated ones intact', function () {
         'permission_level' => 'moderator',
         'cooldown_seconds' => 0,
         'enabled' => true,
-        'hidden' => false,
     ]);
 
     $this->artisan('bot:sweep-destroyed')->assertExitCode(0);
@@ -114,7 +108,6 @@ it('does not touch another users dependent aliases', function () {
         'cooldown_seconds' => 0,
         'reply' => 'bye',
         'enabled' => true,
-        'hidden' => false,
         'destroy_at' => now()->subMinute(),
     ]);
 
@@ -126,7 +119,6 @@ it('does not touch another users dependent aliases', function () {
         'permission_level' => 'moderator',
         'cooldown_seconds' => 0,
         'enabled' => true,
-        'hidden' => false,
     ]);
 
     $this->artisan('bot:sweep-destroyed')->assertExitCode(0);

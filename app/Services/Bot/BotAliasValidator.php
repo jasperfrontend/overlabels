@@ -26,7 +26,7 @@ use Illuminate\Validation\ValidationException;
 class BotAliasValidator
 {
     /**
-     * @param  array<string,mixed>  $input  Raw input (command, target_template, permission_level, cooldown_seconds, enabled, hidden).
+     * @param  array<string,mixed>  $input  Raw input (command, target_template, permission_level, cooldown_seconds, enabled).
      * @param  BotAlias|null  $existing  Set for updates so the duplicate check ignores the row being edited.
      * @return array<string,mixed> Normalised payload ready to feed into BotAlias::create() / ::update().
      */
@@ -48,7 +48,6 @@ class BotAliasValidator
             'permission_level' => ['required', Rule::in(BotBuiltin::PERMISSION_LEVELS)],
             'cooldown_seconds' => ['required', 'integer', 'min:0', 'max:86400'],
             'enabled' => ['required', 'boolean'],
-            'hidden' => ['required', 'boolean'],
         ])->validate();
 
         $command = strtolower(ltrim($data['command'], '!'));

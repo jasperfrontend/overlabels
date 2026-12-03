@@ -48,7 +48,6 @@ function fireCommand(User $user, string $body): string
         'cooldown_seconds' => 0,
         'reply' => $body,
         'enabled' => true,
-        'hidden' => false,
     ]);
 
     return app(BotCommandService::class)->fire($command, []);
@@ -116,7 +115,6 @@ it('refuses to save a command carrying a negative rand range', function (string 
         'permission_level' => 'everyone',
         'cooldown_seconds' => 0,
         'enabled' => true,
-        'hidden' => false,
     ]))->toThrow(ValidationException::class);
 })->with([
     'negative low bound' => 'level: [[[rand:-5-5]]]',
@@ -136,7 +134,6 @@ it('accepts a well-formed range and normalises a reversed one', function () {
         'permission_level' => 'everyone',
         'cooldown_seconds' => 0,
         'enabled' => true,
-        'hidden' => false,
     ]);
 
     expect($data['command'])->toBe('steven');
@@ -274,7 +271,6 @@ it('refuses an unusable counter key', function (string $key) {
         'permission_level' => 'everyone',
         'cooldown_seconds' => 0,
         'enabled' => true,
-        'hidden' => false,
     ]))->toThrow(ValidationException::class);
 })->with([
     // Dashes are banned in control identifiers project-wide.
@@ -302,7 +298,6 @@ it('refuses a counter tag pointing at a control that cannot hold a count', funct
         'permission_level' => 'everyone',
         'cooldown_seconds' => 0,
         'enabled' => true,
-        'hidden' => false,
     ]))->toThrow(ValidationException::class);
 });
 
@@ -379,7 +374,6 @@ function expectSaveRefused(User $user, string $body): string
             'permission_level' => 'everyone',
             'cooldown_seconds' => 0,
             'enabled' => true,
-            'hidden' => false,
         ]);
     } catch (ValidationException $e) {
         return implode(' ', $e->errors()['reply'] ?? []);
@@ -428,7 +422,6 @@ it('leaves ordinary bracketed prose alone', function () {
         'permission_level' => 'everyone',
         'cooldown_seconds' => 0,
         'enabled' => true,
-        'hidden' => false,
     ]);
 
     expect($data['reply'])->toBe('[[shrug]] well, [[citation needed]]');
@@ -443,7 +436,6 @@ it('still accepts every namespace that really works in chat', function (string $
         'permission_level' => 'everyone',
         'cooldown_seconds' => 0,
         'enabled' => true,
-        'hidden' => false,
     ]);
 
     expect($data['reply'])->toBe($body);

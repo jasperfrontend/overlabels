@@ -63,7 +63,6 @@ class BotAliasesController extends Controller
             'permission_level' => $a->permission_level,
             'cooldown_seconds' => $a->cooldown_seconds,
             'enabled' => $a->enabled,
-            'hidden' => $a->hidden,
             'last_fired_at' => $a->last_fired_at?->toIso8601String(),
         ];
     }
@@ -80,7 +79,6 @@ class BotAliasesController extends Controller
             'permission_level' => $data['permission_level'],
             'cooldown_seconds' => $data['cooldown_seconds'],
             'enabled' => $data['enabled'],
-            'hidden' => $data['hidden'],
         ]);
 
         return redirect()->route('settings.bot.aliases.index')
@@ -99,7 +97,6 @@ class BotAliasesController extends Controller
             'permission_level' => $data['permission_level'],
             'cooldown_seconds' => $data['cooldown_seconds'],
             'enabled' => $data['enabled'],
-            'hidden' => $data['hidden'],
         ]);
 
         return redirect()->route('settings.bot.aliases.index')

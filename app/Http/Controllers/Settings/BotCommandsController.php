@@ -70,7 +70,6 @@ class BotCommandsController extends Controller
             'cooldown_seconds' => $c->cooldown_seconds,
             'reply' => $c->reply,
             'enabled' => $c->enabled,
-            'hidden' => $c->hidden,
             'last_fired_at' => $c->last_fired_at?->toIso8601String(),
             'destroy_at' => $c->destroy_at?->toIso8601String(),
         ];
@@ -88,7 +87,6 @@ class BotCommandsController extends Controller
             'cooldown_seconds' => $data['cooldown_seconds'],
             'reply' => $data['reply'],
             'enabled' => $data['enabled'],
-            'hidden' => $data['hidden'],
             'destroy_at' => $this->destroyAtFromHours($data['destroy_hours'] ?? null),
         ]);
 
@@ -113,7 +111,6 @@ class BotCommandsController extends Controller
             'cooldown_seconds' => $data['cooldown_seconds'],
             'reply' => $data['reply'],
             'enabled' => $data['enabled'],
-            'hidden' => $data['hidden'],
             'destroy_at' => $this->destroyAtFromHours($data['destroy_hours'] ?? null),
         ]);
 

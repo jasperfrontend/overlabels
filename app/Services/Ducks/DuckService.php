@@ -747,7 +747,7 @@ final class DuckService
 
     /**
      * The streamer's own words for !duck, !pop and !quack (Jasper: "give
-     * streamers options to change the 3 commands"). Each word becomes a hidden
+     * streamers options to change the 3 commands"). Each word becomes a
      * bot alias pointing at the duck command (`!splash` runs `!pop {*}`): a
      * command map type the bot already understands, so no bot change. The
      * original words keep working beside them. All three are replaced in one
@@ -781,7 +781,6 @@ final class DuckService
                         'permission_level' => 'everyone',
                         'cooldown_seconds' => 0,
                         'enabled' => true,
-                        'hidden' => true,
                     ]);
                 } catch (ValidationException $e) {
                     throw ValidationException::withMessages([$verb => collect($e->errors())->flatten()->first()]);

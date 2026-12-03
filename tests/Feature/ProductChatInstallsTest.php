@@ -69,7 +69,6 @@ it('installs aliases pointing at their targets, and uninstalls them again', func
         ->and($first->targetCommand())->toBe('list')
         ->and($first->permission_level)->toBe('moderator')
         ->and($first->enabled)->toBeTrue()
-        ->and($first->hidden)->toBeFalse()
         ->and($draw?->target_template)->toBe('list chat_test_queue draw');
 
     app(RecipeInstaller::class)->uninstall($instance);

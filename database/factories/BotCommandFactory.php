@@ -22,7 +22,6 @@ class BotCommandFactory extends Factory
             'cooldown_seconds' => 0,
             'reply' => 'Hello, [[[bot:from_user]]]!',
             'enabled' => true,
-            'hidden' => false,
             'last_fired_at' => null,
         ];
     }

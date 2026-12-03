@@ -25,7 +25,7 @@ class BotCommandValidator
     ) {}
 
     /**
-     * @param  array<string,mixed>  $input  Raw input (command, permission_level, cooldown_seconds, reply, enabled, hidden).
+     * @param  array<string,mixed>  $input  Raw input (command, permission_level, cooldown_seconds, reply, enabled).
      * @param  BotCommand|null  $existing  Set for updates so the duplicate check ignores the row being edited.
      * @return array<string,mixed> Normalised payload ready to feed into BotCommand::create() / ::update().
      */
@@ -42,7 +42,6 @@ class BotCommandValidator
             'cooldown_seconds' => ['required', 'integer', 'min:0', 'max:86400'],
             'reply' => ['required', 'string', 'max:2000'],
             'enabled' => ['required', 'boolean'],
-            'hidden' => ['required', 'boolean'],
             // Optional self-destruct timer, whole hours 1-8760 (one year);
             // null/absent means "no timer". Only the web form sends this - the
             // chat-admin path manages destroy_at through its own option flow.

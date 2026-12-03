@@ -58,7 +58,7 @@ it('nudges the bot when a chat command produces a reply', function () {
     $command = BotCommand::create([
         'user_id' => $user->id, 'command' => 'wins', 'permission_level' => 'everyone',
         'cooldown_seconds' => 0, 'reply' => 'won [[[counter:wins]]] times',
-        'enabled' => true, 'hidden' => false,
+        'enabled' => true,
     ]);
     app()->forgetScopedInstances();
 

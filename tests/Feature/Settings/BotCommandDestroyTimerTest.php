@@ -21,7 +21,6 @@ function commandPayload(array $overrides = []): array
         'cooldown_seconds' => 0,
         'reply' => 'Hi [[[bot:from_user]]]!',
         'enabled' => true,
-        'hidden' => false,
     ], $overrides);
 }
 
@@ -59,7 +58,6 @@ test('updating with destroy_hours 0 cancels a pending timer', function () {
         'cooldown_seconds' => 0,
         'reply' => 'hi',
         'enabled' => true,
-        'hidden' => false,
         'destroy_at' => now()->addHours(5),
     ]);
 
@@ -102,7 +100,6 @@ test('the edit page serializes destroy_at into the payload', function () {
         'cooldown_seconds' => 0,
         'reply' => 'hi',
         'enabled' => true,
-        'hidden' => false,
         'destroy_at' => now()->addHours(3),
     ]);
 

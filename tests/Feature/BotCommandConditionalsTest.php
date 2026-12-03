@@ -62,7 +62,6 @@ function condSave(User $user, string $reply): string
             'permission_level' => 'everyone',
             'cooldown_seconds' => 0,
             'enabled' => true,
-            'hidden' => false,
         ]);
     } catch (ValidationException $e) {
         return 'REFUSED: '.implode(' ', $e->errors()['reply'] ?? []);

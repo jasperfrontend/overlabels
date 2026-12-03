@@ -46,7 +46,6 @@ it('tells the bot to refresh when a command-map model is saved', function (strin
         'reply' => BotCommand::create([
             'user_id' => $user->id, 'command' => 'wins', 'permission_level' => 'everyone',
             'cooldown_seconds' => 0, 'reply' => 'hi', 'enabled' => true,
-            'hidden' => false,
         ]),
         'alias' => BotAlias::create([
             'user_id' => $user->id, 'command' => 'w', 'target_template' => 'increment wins {1}',
@@ -86,7 +85,6 @@ it('tells the bot to refresh when a command is renamed, disabled or deleted', fu
     $command = BotCommand::create([
         'user_id' => $user->id, 'command' => 'wins', 'permission_level' => 'everyone',
         'cooldown_seconds' => 0, 'reply' => 'hi', 'enabled' => true,
-        'hidden' => false,
     ]);
 
     // The edit is a separate request from the create in real use, and the
@@ -143,7 +141,6 @@ it('announces a login once per request no matter how many rows move', function (
         BotCommand::create([
             'user_id' => $user->id, 'command' => "cmd$i", 'permission_level' => 'everyone',
             'cooldown_seconds' => 0, 'reply' => 'hi', 'enabled' => true,
-            'hidden' => false,
         ]);
     }
 
@@ -176,7 +173,6 @@ it('stays quiet for a user who has not turned the bot on', function () {
     BotCommand::create([
         'user_id' => $user->id, 'command' => 'wins', 'permission_level' => 'everyone',
         'cooldown_seconds' => 0, 'reply' => 'hi', 'enabled' => true,
-        'hidden' => false,
     ]);
 
     Event::assertNotDispatched(BotChannelsChanged::class);
@@ -193,7 +189,6 @@ it('still announces each distinct streamer separately', function () {
         BotCommand::create([
             'user_id' => $user->id, 'command' => 'wins', 'permission_level' => 'everyone',
             'cooldown_seconds' => 0, 'reply' => 'hi', 'enabled' => true,
-            'hidden' => false,
         ]);
     }
 
@@ -210,7 +205,6 @@ it('says nothing for a user the bot could never reach', function () {
     BotCommand::create([
         'user_id' => $user->id, 'command' => 'wins', 'permission_level' => 'everyone',
         'cooldown_seconds' => 0, 'reply' => 'hi', 'enabled' => true,
-        'hidden' => false,
     ]);
 
     Event::assertNotDispatched(BotChannelsChanged::class);

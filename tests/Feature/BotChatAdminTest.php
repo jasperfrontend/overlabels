@@ -132,7 +132,6 @@ it('cmd edit updates the reply payload', function () {
         'cooldown_seconds' => 0,
         'reply' => 'old text',
         'enabled' => true,
-        'hidden' => false,
     ]);
 
     postManage(managePayload([
@@ -154,7 +153,6 @@ it('cmd delete removes the command', function () {
         'cooldown_seconds' => 0,
         'reply' => 'bye',
         'enabled' => true,
-        'hidden' => false,
     ]);
 
     postManage(managePayload([
@@ -174,7 +172,6 @@ it('cmd options sets cooldown', function () {
         'cooldown_seconds' => 0,
         'reply' => 'yo',
         'enabled' => true,
-        'hidden' => false,
     ]);
 
     postManage(managePayload([
@@ -196,7 +193,6 @@ it('cmd options canonicalises permission shortforms', function () {
         'cooldown_seconds' => 0,
         'reply' => 'yo',
         'enabled' => true,
-        'hidden' => false,
     ]);
 
     postManage(managePayload([
@@ -219,7 +215,6 @@ it('cmd options rejects out-of-range cooldown', function () {
         'cooldown_seconds' => 5,
         'reply' => 'yo',
         'enabled' => true,
-        'hidden' => false,
     ]);
 
     postManage(managePayload([
@@ -243,7 +238,6 @@ it('cmd options destroy sets a self-destruct timer', function () {
         'cooldown_seconds' => 0,
         'reply' => 'fleeting',
         'enabled' => true,
-        'hidden' => false,
     ]);
 
     postManage(managePayload([
@@ -269,7 +263,6 @@ it('cmd options destroy 0 cancels a pending timer', function () {
         'cooldown_seconds' => 0,
         'reply' => 'fleeting',
         'enabled' => true,
-        'hidden' => false,
         'destroy_at' => now()->addHours(3),
     ]);
 
@@ -294,7 +287,6 @@ it('cmd options destroy rejects out-of-range and non-numeric values', function (
         'cooldown_seconds' => 0,
         'reply' => 'fleeting',
         'enabled' => true,
-        'hidden' => false,
     ]);
 
     postManage(managePayload([
@@ -325,7 +317,6 @@ it('alias options destroy is refused (commands only)', function () {
         'permission_level' => 'moderator',
         'cooldown_seconds' => 0,
         'enabled' => true,
-        'hidden' => false,
     ]);
 
     postManage(managePayload([
@@ -384,7 +375,6 @@ it('alias delete removes the alias', function () {
         'permission_level' => 'moderator',
         'cooldown_seconds' => 0,
         'enabled' => true,
-        'hidden' => false,
     ]);
 
     postManage(managePayload([
@@ -409,7 +399,6 @@ it('list returns the user commands as a single chat line', function () {
         'cooldown_seconds' => 0,
         'reply' => 'd',
         'enabled' => true,
-        'hidden' => false,
     ]);
     BotAlias::create([
         'user_id' => $user->id,
@@ -418,7 +407,6 @@ it('list returns the user commands as a single chat line', function () {
         'permission_level' => 'moderator',
         'cooldown_seconds' => 0,
         'enabled' => true,
-        'hidden' => false,
     ]);
 
     postManage(managePayload([

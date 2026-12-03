@@ -16,7 +16,6 @@ interface BotCommand {
   cooldown_seconds: number;
   reply: string;
   enabled: boolean;
-  hidden: boolean;
   last_fired_at: string | null;
   destroy_at: string | null;
 }
@@ -73,7 +72,6 @@ const form = useForm({
   cooldown_seconds: props.command?.cooldown_seconds ?? 0,
   reply: props.command?.reply ?? 'Hi [[[bot:from_user|mention]]]!',
   enabled: props.command?.enabled ?? true,
-  hidden: props.command?.hidden ?? false,
   destroy_hours: remainingHours(props.command?.destroy_at),
 });
 
@@ -408,15 +406,6 @@ const startsWithSlash = computed(() => (form.reply ?? '').trimStart().startsWith
               <div>
                 <p class="text-sm font-medium">Enabled</p>
                 <p class="text-xs text-foreground/60">Disabled commands stay in your library but don't fire.</p>
-              </div>
-            </label>
-            <label class="flex cursor-pointer items-start gap-3">
-              <SettingSwitch v-model="form.hidden" class="mt-0.5" />
-              <div>
-                <p class="text-sm font-medium">Hide from <code>!commands</code> listing</p>
-                <p class="text-xs text-foreground/60">
-                  When the bot eventually exposes a <code>!commands</code> meta-command, this command won't be listed.
-                </p>
               </div>
             </label>
           </div>

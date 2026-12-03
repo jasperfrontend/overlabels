@@ -93,9 +93,9 @@ rejects alias->alias chains at save time with a clear error (*"!w is itself an a
 the underlying command instead."*), and the bot defensively drops any chain that would result from stale
 map data. This keeps the model simple to reason about and immune to loops.
 
-## Options - cooldown, permission, enabled, hidden
+## Options - cooldown, permission, enabled
 
-Each alias has four toggles that match the Bot Command vocabulary one-for-one. Editable from the
+Each alias has three toggles that match the Bot Command vocabulary one-for-one. Editable from the
 dashboard or via `!ol alias options <name> <option> <value>` in chat.
 
 | Option | Value |
@@ -103,7 +103,6 @@ dashboard or via `!ol alias options <name> <option> <value>` in chat.
 | `cooldown` | Integer seconds, 0 to 86400. Broadcaster bypasses the cooldown. |
 | `permission` | `everyone` / `subscriber` / `vip` / `moderator` / `broadcaster`. Shortforms `sub`, `mod`, `bc`, `all` work too. |
 | `enabled` | `true` / `false`. Also accepts on/off, yes/no, 1/0. Disabled aliases stay in your library but don't fire. |
-| `hidden` | Hides the alias from the future `!commands` listing without disabling it. |
 
 ## Worked examples
 
@@ -179,8 +178,6 @@ want a short trigger for a long templated reply.
   running - it just sees a shorter arg list. No error to chat.
 - **Negative numbers work.** Args pass through verbatim. `!w -2` with target `!inc wins {1}` expands to
   `!inc wins -2`, which subtracts because `!inc` accepts signed amounts.
-- **Hide from listings if it's internal.** The `hidden` option keeps an alias out of the future
-  `!commands` listing without disabling it. Useful for mod-only helpers you don't want chat asking about.
 
 ## Quick reference
 
@@ -200,7 +197,6 @@ Options
   cooldown    0-86400 (seconds)
   permission  everyone | sub | vip | mod | broadcaster
   enabled     true | false
-  hidden      true | false
 ```
 
 Dashboard: [/settings/bot/aliases](/settings/bot/aliases)

@@ -17,7 +17,6 @@ class BotCommand extends Model
         'cooldown_seconds',
         'reply',
         'enabled',
-        'hidden',
         'last_fired_at',
         'destroy_at',
     ];
@@ -25,7 +24,6 @@ class BotCommand extends Model
     protected $casts = [
         'cooldown_seconds' => 'integer',
         'enabled' => 'boolean',
-        'hidden' => 'boolean',
         'last_fired_at' => 'datetime',
         'destroy_at' => 'datetime',
     ];

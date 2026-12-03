@@ -118,7 +118,7 @@ chat-side typos too (reserved names, self-looping aliases, bad placeholder synta
 | `!ol cmd add <name> <payload>` | Mod+ | Create a Bot Command - a custom !command that speaks a templated reply. |
 | `!ol cmd edit <name> <payload>` | Mod+ | Replace the reply template on an existing command. |
 | `!ol cmd delete <name>` | Mod+ | Remove a Bot Command from your channel. |
-| `!ol cmd options <name> <option> <value>` | Mod+ | Tune one option on a command. Options: cooldown, permission, enabled, destroy, hidden. |
+| `!ol cmd options <name> <option> <value>` | Mod+ | Tune one option on a command. Options: cooldown, permission, enabled, destroy. |
 | `!ol alias add <name> <target>` | Mod+ | Create a Bot Alias - a short command that rewrites to a longer one. |
 | `!ol alias edit <name> <target>` | Mod+ | Change what an existing alias rewrites to. |
 | `!ol alias delete <name>` | Mod+ | Remove an alias. |
@@ -164,7 +164,6 @@ Notes worth knowing:
   `bc` for broadcaster.
 - `enabled` - `true` or `false` (also accepts on/off, yes/no, 1/0).
 - `destroy` - integer hours, 0 to 8760 (1 year).
-- `hidden` - hides this command from the future `!commands` listing without disabling it.
 
 ## `!list` meta-command
 

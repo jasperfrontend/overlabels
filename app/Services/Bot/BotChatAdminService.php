@@ -231,7 +231,6 @@ readonly class BotChatAdminService
                 'permission_level' => 'everyone',
                 'cooldown_seconds' => 0,
                 'enabled' => true,
-                'hidden' => false,
             ]);
 
             BotCommand::create([
@@ -271,7 +270,6 @@ readonly class BotChatAdminService
                 'permission_level' => $existing->permission_level,
                 'cooldown_seconds' => $existing->cooldown_seconds,
                 'enabled' => $existing->enabled,
-                'hidden' => $existing->hidden,
             ], $existing);
 
             $existing->update($data);
@@ -335,7 +333,6 @@ readonly class BotChatAdminService
                 'permission_level' => 'moderator',
                 'cooldown_seconds' => 0,
                 'enabled' => true,
-                'hidden' => false,
             ]);
 
             BotAlias::create([
@@ -368,7 +365,6 @@ readonly class BotChatAdminService
                 'permission_level' => $existing->permission_level,
                 'cooldown_seconds' => $existing->cooldown_seconds,
                 'enabled' => $existing->enabled,
-                'hidden' => $existing->hidden,
             ], $existing);
 
             $existing->update($data);
@@ -467,7 +463,7 @@ readonly class BotChatAdminService
         return match ($topic) {
             'cmd' => '!ol cmd add|edit|delete|options <name> [payload]. example: !ol cmd add lol HAHA',
             'alias' => '!ol alias add|edit|delete|options <name> [target]. example: !ol alias add w !inc wins {1}',
-            'options' => 'options: cooldown <secs> | permission everyone|sub|vip|mod|broadcaster | enabled true|false | hidden true|false | destroy <hours> (0 cancels, cmd only)',
+            'options' => 'options: cooldown <secs> | permission everyone|sub|vip|mod|broadcaster | enabled true|false | destroy <hours> (0 cancels, cmd only)',
             'tags' => 'random: [[[rand:0-69]]] (two whole numbers, low to high). counting: [[[counter:wins]]] adds 1 each time the command runs and shows the total - use [[[c:wins]]] to show it without adding.',
             'title' => '!ol title set <text> keeps your Twitch title true to a template, tags included. !ol title show | resume | off. example: !ol title set Road to 2K | [[[followers_total]]] followers',
             'report' => '!ol report stop switches Overload Reports off. Switch them back on at https://overlabels.com/settings/overload-report',
@@ -517,15 +513,6 @@ readonly class BotChatAdminService
 
                 return "command $label is now ".($bool ? 'enabled' : 'disabled');
 
-            case 'hidden':
-                $bool = $this->parseBoolean($rawValue);
-                if ($bool === null) {
-                    return 'hidden must be true or false';
-                }
-                $row->update(['hidden' => $bool]);
-
-                return "command $label is now ".($bool ? 'hidden' : 'visible').' in !commands listings';
-
             case 'destroy':
                 // Self-destruct timer. Commands only - aliases have no
                 // destroy_at column and the friend's use case is temporary
@@ -562,7 +549,6 @@ readonly class BotChatAdminService
             'cd', 'cooldown_seconds' => 'cooldown',
             'perm', 'permission_level' => 'permission',
             'enable', 'enabled' => 'enabled',
-            'hide', 'hidden' => 'hidden',
             'selfdestruct', 'self_destruct', 'kill', 'destroy_at' => 'destroy',
             default => $raw,
         };

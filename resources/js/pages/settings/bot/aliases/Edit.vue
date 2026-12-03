@@ -17,7 +17,6 @@ interface BotAlias {
   permission_level: string;
   cooldown_seconds: number;
   enabled: boolean;
-  hidden: boolean;
   last_fired_at: string | null;
 }
 
@@ -50,7 +49,6 @@ const form = useForm({
   permission_level: props.alias?.permission_level ?? 'moderator',
   cooldown_seconds: props.alias?.cooldown_seconds ?? 0,
   enabled: props.alias?.enabled ?? true,
-  hidden: props.alias?.hidden ?? false,
 });
 
 function submit() {
@@ -239,13 +237,6 @@ const previewExample = computed(() => {
               <div>
                 <p class="text-sm font-medium">Enabled</p>
                 <p class="text-xs text-foreground/60">Disabled aliases stay in your library but don't fire.</p>
-              </div>
-            </label>
-            <label class="flex cursor-pointer items-start gap-3">
-              <SettingSwitch v-model="form.hidden" class="mt-0.5" />
-              <div>
-                <p class="text-sm font-medium">Hide from <code>!commands</code> listing</p>
-                <p class="text-xs text-foreground/60">When the bot exposes a <code>!commands</code> meta-command, this alias won't be listed.</p>
               </div>
             </label>
           </div>
