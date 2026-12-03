@@ -79,8 +79,11 @@ export const DEFAULT_SETTINGS: SnowSettings = {
   speed: 1,
   size: 1,
   shape: 'round',
-  color: '#ffffff',
-  color2: '#ffffff',
+  // No colour of our own: the snow is invisible until the streamer gives it
+  // one in the designer, so a colour's own transparency is never laid over
+  // a white we picked for them.
+  color: 'transparent',
+  color2: 'transparent',
   angle: 0,
 };
 
@@ -110,8 +113,8 @@ function clamp(value: number, min: number, max: number): number {
  *   --snow-speed   fall speed in percent, 0-500         (default 100)
  *   --snow-size    flake size in percent, 10-500        (default 100)
  *   --snow-shape   round | square | snowflake           (default round)
- *   --snow-color   first colour of each flake           (default #ffffff)
- *   --snow-color-2 second colour of each flake          (default #ffffff)
+ *   --snow-color   first colour of each flake           (default transparent)
+ *   --snow-color-2 second colour of each flake          (default the first)
  *   --snow-angle   gradient angle in degrees            (default 0)
  */
 export function readSnowSettings(get: (name: string) => string): SnowSettings {
@@ -135,6 +138,28 @@ export function readSnowSettings(get: (name: string) => string): SnowSettings {
     color2: prop('--snow-color-2') || prop('--snow-color') || DEFAULT_SETTINGS.color2,
     angle: num('--snow-angle', 0, -3600, 3600),
   };
+}
+
+/**
+ * A colour as the browser's canvas spells it back (`ctx.fillStyle` after
+ * assigning any CSS colour): `#rrggbb` when opaque, `rgba(r, g, b, a)` when
+ * not. Returns [r, g, b, a], each 0..1, or null for anything else. The
+ * alpha is kept: it is how a colour picked with transparency stays
+ * transparent on every flake.
+ */
+export function parseCanvasColor(value: string): [number, number, number, number] | null {
+  const v = value.trim().toLowerCase();
+  const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/.exec(v);
+  if (hex) {
+    return [Number.parseInt(hex[1], 16) / 255, Number.parseInt(hex[2], 16) / 255, Number.parseInt(hex[3], 16) / 255, 1];
+  }
+  const rgba = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/.exec(v);
+  if (rgba) {
+    const channel = (raw: string) => clamp(Number.parseFloat(raw) / 255, 0, 1);
+    const alpha = rgba[4] === undefined ? 1 : clamp(Number.parseFloat(rgba[4]), 0, 1);
+    return [channel(rgba[1]), channel(rgba[2]), channel(rgba[3]), alpha];
+  }
+  return null;
 }
 
 /**

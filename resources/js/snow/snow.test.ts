@@ -7,6 +7,7 @@ import {
   flakeSize,
   gradientT,
   MAX_FLAKES,
+  parseCanvasColor,
   readSnowSettings,
   seededRandom,
   SIZE_RANGE,
@@ -47,6 +48,28 @@ describe('readSnowSettings', () => {
 
   it('uses the first colour for the second when only one is set', () => {
     expect(readSnowSettings(props({ '--snow-color': '#bfe3ff' })).color2).toBe('#bfe3ff');
+  });
+
+  it('has no colour of its own: unset snow is transparent', () => {
+    const s = readSnowSettings(props({}));
+    expect(s.color).toBe('transparent');
+    expect(s.color2).toBe('transparent');
+  });
+});
+
+describe('parseCanvasColor', () => {
+  it('reads an opaque colour as alpha 1', () => {
+    expect(parseCanvasColor('#ff8000')).toEqual([1, 128 / 255, 0, 1]);
+  });
+
+  it('keeps the alpha of a transparent colour', () => {
+    expect(parseCanvasColor('rgba(255, 255, 255, 0.25)')).toEqual([1, 1, 1, 0.25]);
+    expect(parseCanvasColor('rgba(0, 0, 0, 0)')).toEqual([0, 0, 0, 0]);
+  });
+
+  it('reads nothing it does not recognise', () => {
+    expect(parseCanvasColor('color(display-p3 1 0 0)')).toBeNull();
+    expect(parseCanvasColor('')).toBeNull();
   });
 });
 

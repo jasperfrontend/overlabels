@@ -10,7 +10,7 @@
  * draws it. Every flake is one point of a single THREE.Points, so 3000 flakes
  * are one draw call. The shader cuts each point into a soft dot, a square or
  * one of sixteen crystals from an atlas drawn once at mount, and colours it
- * with the two-colour gradient.
+ * with the two-colour gradient, each colour's own alpha included.
  *
  * Styling is CSS: the settings are custom properties on the placeholder
  * (listed on readSnowSettings), re-read twice a second, so a control bound
@@ -30,6 +30,7 @@ import {
   flakeX,
   gradientLine,
   MAX_FLAKES,
+  parseCanvasColor,
   readSnowSettings,
   type SnowSettings,
   type SnowShape,
@@ -133,8 +134,8 @@ const VERTEX = /* glsl */ `
 `;
 
 const FRAGMENT = /* glsl */ `
-  uniform vec3 uColor;
-  uniform vec3 uColor2;
+  uniform vec4 uColor;
+  uniform vec4 uColor2;
   uniform vec2 uDir;
   uniform float uLength;
   uniform int uShape;
@@ -159,23 +160,39 @@ const FRAGMENT = /* glsl */ `
     }
     // The gradient stays put on screen while a crystal turns under it.
     float t = clamp(dot(p, uDir) / uLength + 0.5, 0.0, 1.0);
-    float alpha = a * vAlpha;
+    // Each colour carries its own alpha. Mixed premultiplied, as CSS mixes a
+    // gradient, so a transparent end fades out instead of dragging black in.
+    float ca = mix(uColor.a, uColor2.a, t);
+    vec3 rgb = ca > 0.0 ? mix(uColor.rgb * uColor.a, uColor2.rgb * uColor2.a, t) / ca : vec3(0.0);
+    float alpha = a * vAlpha * ca;
     if (alpha < 0.01) discard;
-    gl_FragColor = vec4(mix(uColor, uColor2, t), alpha);
+    gl_FragColor = vec4(rgb, alpha);
   }
 `;
 
-/** A CSS colour as raw sRGB components; the shader writes them straight out. */
-function srgb(value: string, fallback: string): THREE.Vector3 {
-  const color = new THREE.Color();
-  try {
-    color.setStyle(value);
-  } catch {
-    color.setStyle(fallback);
-  }
-  const out = { r: 0, g: 0, b: 0 };
-  color.getRGB(out, THREE.SRGBColorSpace);
-  return new THREE.Vector3(out.r, out.g, out.b);
+/**
+ * Any CSS colour as raw sRGB components plus its alpha; the shader writes
+ * them straight out. The browser's own canvas does the parsing, so every
+ * format the designer's picker emits (hex with alpha digits, rgba, hsla) and
+ * anything typed into its field reads as CSS would read it. A value CSS
+ * cannot read is transparent: the designer is the only place snow gets a
+ * colour, so there is no white of ours to fall back to.
+ */
+const colorCanvas = document.createElement('canvas').getContext('2d');
+function rgba(value: string): THREE.Vector4 {
+  const none = new THREE.Vector4(0, 0, 0, 0);
+  if (!colorCanvas || value.trim() === '') return none;
+  // An unreadable assignment is ignored, so it would echo back whatever was
+  // there before: try it over two different colours and trust it only if
+  // both come back the same.
+  colorCanvas.fillStyle = '#000000';
+  colorCanvas.fillStyle = value;
+  const first = String(colorCanvas.fillStyle);
+  colorCanvas.fillStyle = '#ffffff';
+  colorCanvas.fillStyle = value;
+  if (String(colorCanvas.fillStyle) !== first) return none;
+  const parsed = parseCanvasColor(first);
+  return parsed ? new THREE.Vector4(...parsed) : none;
 }
 
 export function mountSnowScene(el: HTMLElement): SnowInstance {
@@ -225,8 +242,8 @@ export function mountSnowScene(el: HTMLElement): SnowInstance {
     depthWrite: false,
     uniforms: {
       uScale: { value: 1 },
-      uColor: { value: srgb(DEFAULT_SETTINGS.color, '#ffffff') },
-      uColor2: { value: srgb(DEFAULT_SETTINGS.color2, '#ffffff') },
+      uColor: { value: rgba(DEFAULT_SETTINGS.color) },
+      uColor2: { value: rgba(DEFAULT_SETTINGS.color2) },
       uDir: { value: new THREE.Vector2(0, 1) },
       uLength: { value: 1 },
       uShape: { value: 0 },
@@ -244,8 +261,8 @@ export function mountSnowScene(el: HTMLElement): SnowInstance {
   function applyLook(): void {
     settings = readSnowSettings((name) => getComputedStyle(el).getPropertyValue(name));
     const u = material.uniforms;
-    u.uColor.value = srgb(settings.color, '#ffffff');
-    u.uColor2.value = srgb(settings.color2, settings.color);
+    u.uColor.value = rgba(settings.color);
+    u.uColor2.value = rgba(settings.color2);
     const line = gradientLine(settings.angle);
     (u.uDir.value as THREE.Vector2).set(line.x, line.y);
     u.uLength.value = line.length;

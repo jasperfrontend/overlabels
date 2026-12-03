@@ -55,7 +55,7 @@ it('installs one overlay and nothing else to connect', function () {
         ->and($manifest['requires_bot'] ?? false)->toBeFalse();
 });
 
-it('installs the snow overlay with its nine controls and no other rows', function () {
+it('installs the snow overlay with its ten controls and no other rows', function () {
     $user = snowUser();
 
     $instance = app(RecipeInstaller::class)->install(snowRecipe(), $user, 'snow_overlay');
@@ -64,7 +64,7 @@ it('installs the snow overlay with its nine controls and no other rows', functio
     expect($template)->not->toBeNull()
         ->and($template->type)->toBe('static')
         ->and($template->html)->toContain('[[[snow_scene]]]')
-        ->and(OverlayControl::where('overlay_template_id', $template->id)->count())->toBe(9)
+        ->and(OverlayControl::where('overlay_template_id', $template->id)->count())->toBe(10)
         ->and(ExternalIntegration::where('user_id', $user->id)->count())->toBe(0)
         ->and(OptionSet::where('user_id', $user->id)->count())->toBe(0);
 
@@ -85,9 +85,22 @@ it('binds every snow setting the module reads to a control', function () {
         '--snow-color: [[[c:flake_color]]]',
         '--snow-color-2: [[[c:flake_color_2]]]',
         '--snow-angle: [[[c:gradient_angle]]]',
+        'opacity: [[[c:opacity]]]%',
     ] as $binding) {
         expect($css)->toContain($binding);
     }
+});
+
+it('installs the flakes without a color, so the designer is the only place one comes from', function () {
+    // An empty color draws nothing (snowPhysics.ts DEFAULT_SETTINGS). A white
+    // default would sit under any transparency the streamer picks.
+    $user = snowUser();
+    $instance = app(RecipeInstaller::class)->install(snowRecipe(), $user, 'snow_overlay');
+    $controls = OverlayControl::where('overlay_template_id', $instance->primitive_map['overlays']['snow'])->pluck('value', 'key');
+
+    expect((string) $controls['flake_color'])->toBe('')
+        ->and((string) $controls['flake_color_2'])->toBe('')
+        ->and($controls['opacity'])->toBe('100');
 });
 
 it('gives the gradient angle the same angle knob as Chat Emote Bubbles', function () {

@@ -17,7 +17,7 @@
   "hero": "/products/snow-overlay-hero.jpg",
   "hero_alt": "Snow Overlay for OBS: white and ice-blue snowflake crystals of every size falling across a deep night-blue scene",
   "obs_hint": "Make the browser source your whole canvas, 1920 by 1080, and put it above your camera and game.",
-  "ready_message": "It is snowing. The designer below sets the flakes, the colors, how much snow and how fast it falls.",
+  "ready_message": "Your snow is ready. Pick a look or a flake color in the designer below and it starts to fall.",
   "highlights": [
     "Snow falling over your stream. Every flake falls at its own speed and drifts a little, near flakes big and quick, far ones small and slow.",
     "Round flakes, square pixel flakes or real snowflake crystals, in one color or a two-color gradient, from a few flakes to a blizzard.",
@@ -126,7 +126,7 @@
     "groups": [
       {
         "title": "Flakes",
-        "keys": ["shape", "flake_size", "flake_color", "flake_color_2", "gradient_angle"]
+        "keys": ["shape", "flake_size", "flake_color", "flake_color_2", "gradient_angle", "opacity"]
       },
       {
         "title": "Snowfall",
@@ -141,13 +141,14 @@
       {
         "key": "gentle",
         "label": "Gentle",
-        "blurb": "Soft white flakes drifting down over your stream. The one you start with.",
+        "blurb": "Soft white flakes drifting down over your stream.",
         "values": {
           "shape": "round",
           "flake_size": "100",
           "flake_color": "#ffffff",
           "flake_color_2": "#ffffff",
           "gradient_angle": "0",
+          "opacity": "100",
           "flake_count": "250",
           "speed": "100",
           "background": "transparent",
@@ -164,6 +165,7 @@
           "flake_color": "#ffffff",
           "flake_color_2": "#a5d8ff",
           "gradient_angle": "0",
+          "opacity": "100",
           "flake_count": "120",
           "speed": "70",
           "background": "transparent",
@@ -180,6 +182,7 @@
           "flake_color": "#ffffff",
           "flake_color_2": "#dbeafe",
           "gradient_angle": "0",
+          "opacity": "100",
           "flake_count": "1500",
           "speed": "260",
           "background": "transparent",
@@ -196,6 +199,7 @@
           "flake_color": "#ffffff",
           "flake_color_2": "#ffffff",
           "gradient_angle": "0",
+          "opacity": "100",
           "flake_count": "300",
           "speed": "80",
           "background": "transparent",
@@ -212,6 +216,7 @@
           "flake_color": "#ffffff",
           "flake_color_2": "#ffffff",
           "gradient_angle": "0",
+          "opacity": "100",
           "flake_count": "200",
           "speed": "60",
           "background": "color",
