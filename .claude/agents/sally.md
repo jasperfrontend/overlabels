@@ -50,6 +50,14 @@ b) **Each numbered claim, by its tag.**
      escape hatch.
    - A claim with no tag, or a compound claim ("X and Y") where the halves differ in
      truth: report it as such and give the verdict for each half.
+   - **Wording is not a finding.** If the code does the right thing and the claim's
+     substance is true, but the sentence is loose about an edge case the code handles
+     sensibly, the verdict is CONFIRMED and the looseness gets one line in Notes at most.
+     It does not become a finding and does not make the audit FINDINGS. The test: would a
+     maintainer act differently after reading the claim - write wrong code, trust a test
+     that does not exist, miss a user-visible consequence? If not, it is wording; let it
+     go. A claim that says the code does something it does NOT do, or that a test proves
+     something it does not, is still CONTRADICTED.
 
 c) **Unchanged.** For each line, confirm the named symbol is NOT in the diff. If it is,
    that is a finding: "declared unchanged but modified".
@@ -134,3 +142,8 @@ When done, reply with the Verdict line and the Findings section only.
 - 2026-09-18: Remy exists (`.claude/agents/remy.md`). A remedy claim cites the audited
   ID inline and lists `remedy.md`; when auditing a remedy claim, read the audit it
   answers so a RECORD line is judged against the finding, not against the old claim.
+- 2026-12-03, after OL-2612-001: wording is not a finding. Her one finding there was that
+  C15 said "every install not upgraded is logged" while an install already on the new
+  stylesheet returns `'done'` unlogged - correct code, loose sentence. It cost a FINDINGS
+  verdict, a Remy run and a remedy claim (OL-2612-002) to restate one clause. Jasper: if
+  it's just wording, let it go.
