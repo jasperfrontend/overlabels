@@ -182,6 +182,12 @@ const presetName = computed(() => SPECIES.find((s) => s.key === design.value.pre
     </header>
 
     <main class="mx-auto max-w-6xl px-4 py-8">
+      <p class="mb-2 text-sm text-muted-foreground">
+        The Duck Designer is part of our
+        <a href="/products/duckn-quack" class="cursor-pointer text-foreground underline underline-offset-2 hover:no-underline"
+          >Duck'n Quack Twitch Chat Game</a
+        >.
+      </p>
       <h1 class="mb-2 text-3xl font-bold tracking-tight">Design your own duck</h1>
       <p class="mb-8 max-w-2xl text-muted-foreground">
         Whenever you type <code class="font-mono">!duck</code> in a channel that plays Duck'n Quack, the duck you pick here swims in. Start from one

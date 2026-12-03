@@ -42,6 +42,9 @@ class SitemapController extends Controller
         // derived the same way /help is: adding a manifest is the whole job
         // of getting its page indexed.
         ['path' => '/products', 'priority' => '0.9', 'changefreq' => 'weekly'],
+        // Duck'n Quack's Duck Designer, a page of its own outside /products.
+        // Ranked under the product page it belongs to (0.8).
+        ['path' => '/ducks', 'priority' => '0.6', 'changefreq' => 'monthly'],
         ['path' => '/privacy', 'priority' => '0.3', 'changefreq' => 'yearly'],
         ['path' => '/terms', 'priority' => '0.3', 'changefreq' => 'yearly'],
         ['path' => '/about', 'priority' => '0.5', 'changefreq' => 'yearly'],

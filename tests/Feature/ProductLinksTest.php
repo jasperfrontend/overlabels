@@ -89,7 +89,8 @@ it('points every site link a product declares at a page that exists', function (
 });
 
 it('lists the extra pages in the sitemap', function () {
-    $this->get('/sitemap.xml')->assertOk()->assertSee('https://overlabels.com/products/duckn-quack/ducks', false);
+    $this->get('/sitemap.xml')->assertOk()->assertSee('https://overlabels.com/products/duckn-quack/ducks', false)
+        ->assertSee('<loc>https://overlabels.com/ducks</loc>', false);
 });
 
 it('draws the duck gallery page with the product around it', function () {
