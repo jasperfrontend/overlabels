@@ -19,6 +19,14 @@ class OgImageService
      */
     private const TEMPLATE_VERSION = 3;
 
+    /**
+     * The duck card's own version, in its cache key: bump when og/duck
+     * changes so every shared duck gets the new card, without re-rendering
+     * every help and update card as a TEMPLATE_VERSION bump would.
+     * 2 = the night-pond design (Dec 2026).
+     */
+    private const DUCK_CARD_VERSION = 2;
+
     private const DEFAULT_IMAGE = '/ogimage.png';
 
     private const TITLE_MAX = 32;
@@ -116,7 +124,7 @@ class OgImageService
             }
         }
 
-        return $this->renderOrCached(['runs' => $runs], 'og.duck');
+        return $this->renderOrCached(['runs' => $runs, 'card' => self::DUCK_CARD_VERSION], 'og.duck');
     }
 
     /**
