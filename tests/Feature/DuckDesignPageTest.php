@@ -28,6 +28,11 @@ function validDesign(array $overrides = []): array
     ];
 }
 
+test('every species link names the bare designer as its canonical page', function () {
+    $this->get('/ducks?from=pintail')->assertOk()
+        ->assertSee('<link rel="canonical" href="'.url('/ducks').'" />', false);
+});
+
 test('a guest sees the designer and can design, not save', function () {
     $this->get('/ducks')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('ducks/Designer')

@@ -30,6 +30,10 @@ class DuckDesignController extends Controller
         /** @var User|null $user */
         $user = $request->user();
 
+        // The species links (?from=pintail and so on) all open this one page
+        // with a different starting duck; they are not pages of their own.
+        view()->share('canonical', route('ducks.designer'));
+
         return Inertia::render('ducks/Designer', [
             'loggedIn' => $user !== null,
             'viewer' => $user ? ['name' => $user->name, 'avatar' => $user->avatar] : null,
