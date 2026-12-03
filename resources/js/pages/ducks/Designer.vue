@@ -24,18 +24,22 @@ const props = defineProps<{
   viewer: { name: string; avatar: string | null } | null;
   designs: SavedDuck[];
   maxSaved: number;
+  /** The saved duck a share link (?duck=<id>) names, if it still exists. */
+  sharedDesign: DuckDesign | null;
 }>();
 
 const MALLARD = SPECIES.findIndex((s) => s.key === 'mallard');
 
 /**
- * Where the bench starts, first match wins: a shared design (?d=), a preset
+ * Where the bench starts, first match wins: a shared saved duck (?duck=, from
+ * the server), a design link (?d=), a preset
  * from the 27-ducks gallery (?from=<key>), the duck this browser last had on
  * the bench (which is what survives the Twitch login: it returns to a bare
  * /ducks), else the Mallard.
  */
 function startingDesign(): DuckDesign {
   if (typeof window === 'undefined') return speciesDesign(MALLARD);
+  if (props.sharedDesign) return { ...props.sharedDesign };
   const params = new URLSearchParams(window.location.search);
   const shared = decodeDesign(params.get('d'));
   if (shared) return shared;
@@ -150,6 +154,7 @@ let urlTimer: ReturnType<typeof setTimeout> | null = null;
 function rememberUrl(code: string): void {
   const url = new URL(window.location.href);
   url.searchParams.delete('from');
+  url.searchParams.delete('duck');
   url.searchParams.set('d', code);
   router.replace({ url: url.pathname + url.search + url.hash, preserveState: true, preserveScroll: true });
 }
@@ -199,6 +204,23 @@ function remove(id: string): void {
       busy.value = false;
       confirmingDelete.value = null;
     },
+  });
+}
+
+/**
+ * A saved duck's share link. Only saved ducks have one: their preview card
+ * (og:image) is drawn by the server, and saved ducks are the bounded set it
+ * will draw (see DuckDesignController::sharedDuck). "Link copied" in the
+ * button itself is the confirmation.
+ */
+const copiedShare = ref<string | null>(null);
+let copiedTimer: ReturnType<typeof setTimeout> | null = null;
+
+function share(id: string): void {
+  void navigator.clipboard.writeText(`${window.location.origin}/ducks?duck=${id}`).then(() => {
+    copiedShare.value = id;
+    if (copiedTimer) clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => (copiedShare.value = null), 2000);
   });
 }
 
@@ -406,6 +428,9 @@ const presetName = computed(() => SPECIES.find((s) => s.key === design.value.pre
               </button>
               <button v-else type="button" class="btn btn-sm btn-cancel cursor-pointer" :disabled="busy" @click="useDuck(null)">Stop using it</button>
               <button type="button" class="btn btn-sm btn-cancel cursor-pointer" :disabled="busy" @click="load(saved)">Load</button>
+              <button type="button" class="btn btn-sm btn-cancel cursor-pointer" @click="share(saved.id)">
+                {{ copiedShare === saved.id ? 'Link copied' : 'Share' }}
+              </button>
               <template v-if="confirmingDelete === saved.id">
                 <button type="button" class="btn btn-sm btn-danger cursor-pointer" :disabled="busy" @click="remove(saved.id)">Delete it</button>
                 <button type="button" class="btn btn-sm btn-cancel cursor-pointer" @click="confirmingDelete = null">Keep</button>

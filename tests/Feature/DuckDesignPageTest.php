@@ -41,6 +41,34 @@ test('the designer shares its own title, description and image, not the site def
         ->assertDontSee('Free Twitch Chat Games and Chat Overlay', false);
 });
 
+test('a shared saved duck opens on the bench with its own preview card', function () {
+    $design = viewer()->duckDesigns()->create(['design' => validDesign()]);
+
+    $html = $this->get("/ducks?duck={$design->public_id}")->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('sharedDesign', validDesign()))
+        ->assertSee('<meta property="og:title" content="Designed in the Overlabels Duck Designer" />', false)
+        ->assertSee('<meta property="og:url" content="'.url("/ducks?duck={$design->public_id}").'" />', false)
+        ->assertSee('<link rel="canonical" href="'.url('/ducks').'" />', false)
+        ->getContent();
+
+    // A rendered card is /og/<hash>.png; without resvg (CI) the render falls
+    // back to /ogimage.png. Either way it is not the designer's own hero.
+    preg_match('#<meta property="og:image" content="([^"]+)"#', $html, $m);
+    expect($m[1] ?? '')->toMatch('#/og/[0-9a-f]{64}\.png$|/ogimage\.png$#');
+});
+
+test('a ?d= link, an unknown id or a banned author gets the plain designer card', function () {
+    $author = viewer();
+    $design = $author->duckDesigns()->create(['design' => validDesign()]);
+    $author->ban();
+
+    foreach (['/ducks?d=AbUAFWpKMFo6JP_______6ioqGpqaipaOh0dHWp6iv___w', '/ducks?duck=zzzzzzzzzz', '/ducks?duck=../../etc', "/ducks?duck={$design->public_id}"] as $url) {
+        $this->get($url)->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('sharedDesign', null))
+            ->assertSee('<meta property="og:image" content="'.url('/products/duckn-quack-hero.jpg').'" />', false);
+    }
+});
+
 test('a guest sees the designer and can design, not save', function () {
     $this->get('/ducks')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('ducks/Designer')

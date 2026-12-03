@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Update;
+use App\Services\Ducks\DuckPixels;
 use App\Support\HelpCorpus;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -96,6 +97,36 @@ class OgImageService
      * produces a new image on the next request with nothing to invalidate by
      * hand. An edit that does not change any of them keeps the existing PNG.
      */
+    /**
+     * The share card of one SAVED Duck Designer duck. Saved only, never a
+     * ?d= link: a saved design is one of at most ten per Twitch account, so
+     * the cards that can exist are bounded, while any visitor could invent
+     * millions of link codes and have each one rendered and stored.
+     *
+     * @param  array<string, mixed>  $design  a stored DuckDesign::$design
+     */
+    public function urlForDuck(array $design): string
+    {
+        // One rect per horizontal run of one colour: a duck is ~400 pixels and
+        // ~150 runs, and resvg renders runs without seams between cells.
+        $runs = [];
+        foreach (DuckPixels::draw($design) as $y => $row) {
+            $x = 0;
+            while ($x < DuckPixels::WIDTH) {
+                $colour = $row[$x];
+                $start = $x;
+                while ($x < DuckPixels::WIDTH && $row[$x] === $colour) {
+                    $x++;
+                }
+                if ($colour !== null) {
+                    $runs[] = ['x' => $start, 'y' => $y, 'w' => $x - $start, 'c' => strtolower($colour)];
+                }
+            }
+        }
+
+        return $this->renderOrCached(['runs' => $runs], 'og.duck');
+    }
+
     public function urlForUpdate(Update $update, string $canonicalUrl): string
     {
         return $this->renderOrCached($this->contextForUpdate($update, $canonicalUrl), 'og.update');

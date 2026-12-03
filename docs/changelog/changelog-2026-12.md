@@ -1,5 +1,28 @@
 # Changelog - December 2026
 
+## OL-2612-003 - December 3rd, 2026 - feat(ducks): share a saved duck, and its link preview shows the duck
+
+A duck made in the Duck Designer can now be shown off. Every saved duck has a Share button that
+copies a short link, and when that link is pasted into Discord or anywhere else that shows link
+previews, the preview is a picture of the duck itself: "Designed in the Overlabels Duck Designer",
+with "Design your own: overlabels.com/ducks" underneath. Opening the link puts the duck on the
+designer's bench, ready to be changed and saved as your own.
+
+- **Saved ducks only.** Design links (`/ducks?d=...`) still open the exact design, but their preview
+  is the plain Duck Designer card. Anyone can invent millions of design links, and each picture is
+  drawn and stored once; saved ducks are at most ten per Twitch account, so the pictures that can
+  exist stay bounded.
+- **Gone is gone.** A deleted duck, or one whose author is banned, falls back to the plain card, the
+  same rule the pond already uses.
+- **The server draws the duck now.** A link preview is an image a crawler fetches without running
+  any JavaScript, so the server needed its own copy of the duck drawing. A shared file of 31 ducks
+  (the 27 built-ins plus four designs using every switch) is drawn by both copies in the test suite,
+  and both must agree pixel for pixel.
+- Earlier the same day, without an entry of their own: `/ducks` got its own share text and a
+  canonical URL (Search Console counted the 27 species links as duplicates), it links back to the
+  Duck'n Quack product page, and every edit now lives in the address bar and in the browser, so a
+  closed tab or a Twitch login no longer loses a design.
+
 ## OL-2612-001 - December 3rd, 2026 - feat(snow): opacity slider, and flakes take their color only from the designer
 
 The default snow could be too harsh on stream, and picking a color with transparency in the designer

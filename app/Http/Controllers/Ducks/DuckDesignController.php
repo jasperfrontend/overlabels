@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\DuckDesign;
 use App\Models\User;
 use App\Services\Ducks\DuckDesignRules;
+use App\Services\OgImageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,15 +26,25 @@ class DuckDesignController extends Controller
 {
     public const MAX_SAVED = 10;
 
-    public function show(Request $request): Response
+    public function show(Request $request, OgImageService $og): Response
     {
         /** @var User|null $user */
         $user = $request->user();
+        $shared = $this->sharedDuck($request->query('duck'));
 
-        // The species links (?from=pintail and so on) all open this one page
-        // with a different starting duck; they are not pages of their own.
+        // The species links (?from=pintail), design links (?d=) and shared
+        // ducks (?duck=) all open this one page with a different starting
+        // duck; they are not pages of their own.
         view()->share('canonical', route('ducks.designer'));
-        view()->share('og', [
+        view()->share('og', $shared !== null ? [
+            // og:url keeps the duck, so a share of a share is still this duck.
+            'url' => route('ducks.designer', ['duck' => $shared->public_id]),
+            'title' => 'Designed in the Overlabels Duck Designer',
+            'description' => 'Open this duck, make it yours, and save it. Type !duck in a channel that plays Duck\'n Quack and your duck swims in.',
+            'image' => url($og->urlForDuck($shared->design)),
+            'image_alt' => 'A pixel-art duck designed in the Overlabels Duck Designer',
+            'image_type' => 'image/png',
+        ] : [
             'url' => route('ducks.designer'),
             'title' => 'Duck Designer - design your own duck for Duck\'n Quack',
             'description' => 'Type !duck in a channel that plays Duck\'n Quack and the duck you design here swims in. Start from one of the 27 ducks, make it yours, and save it.',
@@ -52,7 +63,26 @@ class DuckDesignController extends Controller
                 'active' => $d->id === $user->active_duck_design_id,
             ])->values() : [],
             'maxSaved' => self::MAX_SAVED,
+            'sharedDesign' => $shared?->design,
         ]);
+    }
+
+    /**
+     * The saved duck a share link (?duck=<public id>) names, or null. Only a
+     * saved duck gets a share card: there are at most MAX_SAVED per Twitch
+     * account, while ?d= codes are unbounded and each would be one more
+     * render and one more stored image. Gone or banned is the same as never
+     * shared, as on the pond (fetch()).
+     */
+    private function sharedDuck(mixed $publicId): ?DuckDesign
+    {
+        if (! is_string($publicId) || preg_match('/^[a-z0-9]{'.DuckDesign::PUBLIC_ID_LENGTH.'}$/', $publicId) !== 1) {
+            return null;
+        }
+
+        $design = DuckDesign::with('user')->where('public_id', $publicId)->first();
+
+        return $design === null || $design->user === null || $design->user->isBanned() ? null : $design;
     }
 
     public function store(Request $request): RedirectResponse

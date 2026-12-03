@@ -1,0 +1,538 @@
+{
+  "_about": "Shared by DuckPixelsTest (Pest) and duckPixels.fixtures.test.ts (Vitest): every design here, drawn by designPixels() in duckSprites.ts and by App\\Services\\Ducks\\DuckPixels, must give the same 20x32 grid. The fingerprint is FNV-1a over the JSON of the grid. The first 27 are the built-ins in species order, the rest are designs that use every switch. Regenerate only together with a deliberate drawing change.",
+  "cases": [
+    {
+      "design": {
+        "H": "#8a7a62",
+        "K": "#5a4a38",
+        "N": "#6b5844",
+        "R": "#4a382a",
+        "F": "#3e2e22",
+        "W": "#2e221a",
+        "S": "#3a5fd0",
+        "T": "#2e221a",
+        "B": "#c9b23a",
+        "preset": "american_black"
+      },
+      "fingerprint": "50917e3b"
+    },
+    {
+      "design": {
+        "H": "#d8d0c2",
+        "K": "#f7f7f2",
+        "P": "#2f8a5a",
+        "patch": "eyeband",
+        "N": "#cfc5b8",
+        "R": "#c99a8c",
+        "F": "#c99a8c",
+        "W": "#8a7a6a",
+        "S": "#2f8a5a",
+        "T": "#1d1d1d",
+        "B": "#a8b8c8",
+        "preset": "american_wigeon"
+      },
+      "fingerprint": "8c090e4e"
+    },
+    {
+      "design": {
+        "H": "#9a8f86",
+        "K": "#7a5038",
+        "N": "#b06a3a",
+        "R": "#8a4a2a",
+        "F": "#262020",
+        "W": "#8a4a2a",
+        "S": "#f2f2ee",
+        "T": "#262020",
+        "B": "#ff6a5a",
+        "preset": "whistling"
+      },
+      "fingerprint": "64d4fd42"
+    },
+    {
+      "design": {
+        "H": "#262626",
+        "K": "#262626",
+        "N": "#262626",
+        "R": "#262626",
+        "F": "#222222",
+        "W": "#1e1e1e",
+        "S": "#2c2c2c",
+        "T": "#1e1e1e",
+        "B": "#f2b51c",
+        "knob": true,
+        "preset": "black_scoter"
+      },
+      "fingerprint": "a8130f61"
+    },
+    {
+      "design": {
+        "H": "#6a7a9a",
+        "K": "#3a3a4a",
+        "P": "#f7f7f2",
+        "patch": "crescent",
+        "N": "#b88a5a",
+        "R": "#b88a5a",
+        "F": "#a87a4c",
+        "W": "#6a5a48",
+        "S": "#6aa0e0",
+        "T": "#2a2a2a",
+        "B": "#262626",
+        "preset": "bw_teal"
+      },
+      "fingerprint": "e01768a3"
+    },
+    {
+      "design": {
+        "big": true,
+        "H": "#2c2c44",
+        "K": "#2c2c44",
+        "P": "#ffffff",
+        "patch": "bigwhite",
+        "N": "#ffffff",
+        "R": "#ffffff",
+        "F": "#f4f4f0",
+        "W": "#1d1d1d",
+        "S": "#ffffff",
+        "T": "#555555",
+        "B": "#8a8aa0",
+        "preset": "bufflehead"
+      },
+      "fingerprint": "e8cb8ffd"
+    },
+    {
+      "design": {
+        "H": "#8a3a1e",
+        "K": "#6a2a14",
+        "N": "#1d1d1d",
+        "R": "#1d1d1d",
+        "F": "#e8e8e2",
+        "W": "#dcdcd6",
+        "S": "#cfcfc8",
+        "T": "#1d1d1d",
+        "B": "#1d1d1d",
+        "longbill": true,
+        "E": "#d83a2a",
+        "preset": "canvasback"
+      },
+      "fingerprint": "28fdeebf"
+    },
+    {
+      "design": {
+        "H": "#a8401e",
+        "K": "#7a2a12",
+        "N": "#a8401e",
+        "R": "#a8401e",
+        "F": "#9c3a1c",
+        "W": "#6a4a30",
+        "S": "#6aa0e0",
+        "T": "#3a2a20",
+        "B": "#262626",
+        "E": "#e03a2a",
+        "preset": "cinnamon"
+      },
+      "fingerprint": "a48fb2a5"
+    },
+    {
+      "design": {
+        "H": "#ffffff",
+        "K": "#1d1d1d",
+        "P": "#a8d8a0",
+        "patch": "nape",
+        "N": "#ffffff",
+        "R": "#f2d0b8",
+        "F": "#1d1d1d",
+        "W": "#ffffff",
+        "S": "#ffffff",
+        "T": "#1d1d1d",
+        "B": "#c8c060",
+        "longbill": true,
+        "preset": "eider"
+      },
+      "fingerprint": "f49dc027"
+    },
+    {
+      "design": {
+        "H": "#1f4a3a",
+        "K": "#1f4a3a",
+        "P": "#ffffff",
+        "patch": "spot",
+        "N": "#ffffff",
+        "R": "#ffffff",
+        "F": "#f4f4f0",
+        "W": "#1d1d1d",
+        "S": "#ffffff",
+        "T": "#1d1d1d",
+        "B": "#1d1d1d",
+        "E": "#f2d02a",
+        "preset": "goldeneye"
+      },
+      "fingerprint": "5856b318"
+    },
+    {
+      "design": {
+        "H": "#8a3a20",
+        "K": "#e8d070",
+        "N": "#c99a90",
+        "R": "#c99a90",
+        "F": "#a8a8a8",
+        "W": "#8a8a8a",
+        "S": "#2f8a5a",
+        "T": "#1d1d1d",
+        "B": "#a8b8c8",
+        "preset": "eurasian_wigeon"
+      },
+      "fingerprint": "c508269e"
+    },
+    {
+      "design": {
+        "H": "#9a9088",
+        "K": "#7a7068",
+        "N": "#8a8278",
+        "R": "#6a6258",
+        "F": "#8a8480",
+        "W": "#7a7068",
+        "S": "#ffffff",
+        "T": "#1d1d1d",
+        "B": "#2a2a2a",
+        "preset": "gadwall"
+      },
+      "fingerprint": "be1e8e77"
+    },
+    {
+      "design": {
+        "H": "#1a3a2a",
+        "K": "#1a3a2a",
+        "N": "#1d1d1d",
+        "R": "#1d1d1d",
+        "F": "#f2f2ee",
+        "W": "#b0b0b0",
+        "S": "#ffffff",
+        "T": "#1d1d1d",
+        "B": "#9ab0d0",
+        "E": "#f2d02a",
+        "preset": "scaup"
+      },
+      "fingerprint": "e452e1a3"
+    },
+    {
+      "design": {
+        "H": "#8a4020",
+        "K": "#7a3418",
+        "P": "#2a7a4a",
+        "patch": "eyeband",
+        "N": "#a8a098",
+        "R": "#c8b8a0",
+        "F": "#a8a8a0",
+        "W": "#8a8478",
+        "S": "#2a8a4a",
+        "T": "#c8b060",
+        "B": "#262626",
+        "preset": "gw_teal"
+      },
+      "fingerprint": "ff27fdc5"
+    },
+    {
+      "design": {
+        "H": "#2a3050",
+        "K": "#2a3050",
+        "P": "#ffffff",
+        "patch": "harlequin",
+        "N": "#ffffff",
+        "R": "#2a3050",
+        "F": "#8a4a2a",
+        "W": "#2a3050",
+        "S": "#ffffff",
+        "T": "#1a1a2a",
+        "B": "#3a3a4a",
+        "preset": "harlequin"
+      },
+      "fingerprint": "95766a7b"
+    },
+    {
+      "design": {
+        "crest": "big",
+        "H": "#1d1d1d",
+        "K": "#1d1d1d",
+        "P": "#ffffff",
+        "patch": "hood",
+        "N": "#1d1d1d",
+        "R": "#ffffff",
+        "F": "#a86a3a",
+        "W": "#1d1d1d",
+        "S": "#ffffff",
+        "T": "#3a2a20",
+        "B": "#1d1d1d",
+        "E": "#f2d02a",
+        "preset": "hooded"
+      },
+      "fingerprint": "f0ae37f1"
+    },
+    {
+      "design": {
+        "tail": "long",
+        "H": "#f7f7f2",
+        "K": "#f2f2ee",
+        "P": "#6a4a3a",
+        "patch": "cheekdark",
+        "N": "#4a3020",
+        "R": "#4a3020",
+        "F": "#f2f2ee",
+        "W": "#6a4a30",
+        "S": "#6a4a30",
+        "T": "#4a3020",
+        "B": "#e89aa0",
+        "preset": "longtailed"
+      },
+      "fingerprint": "3fb3bfea"
+    },
+    {
+      "design": {
+        "H": "#1f6a3a",
+        "K": "#1f5a30",
+        "N": "#ffffff",
+        "R": "#6a3a24",
+        "F": "#c8c8c4",
+        "W": "#8a8478",
+        "S": "#3a5fd0",
+        "T": "#1d1d1d",
+        "B": "#e8c83a",
+        "preset": "mallard"
+      },
+      "fingerprint": "045b762a"
+    },
+    {
+      "design": {
+        "crest": "tuft",
+        "H": "#e88a3a",
+        "K": "#2a5a6a",
+        "P": "#f2f2ee",
+        "patch": "mandarin",
+        "N": "#e88a3a",
+        "R": "#5a2a4a",
+        "F": "#c8803a",
+        "W": "#3a3050",
+        "S": "#e8902a",
+        "T": "#3a3a3a",
+        "B": "#e05050",
+        "sail": true,
+        "preset": "mandarin"
+      },
+      "fingerprint": "522e0216"
+    },
+    {
+      "design": {
+        "H": "#f2f2ee",
+        "K": "#f2f2ee",
+        "P": "#d83a3a",
+        "patch": "face",
+        "N": "#ffffff",
+        "R": "#f2f2ee",
+        "F": "#262626",
+        "W": "#1d1d1d",
+        "S": "#2a5a4a",
+        "T": "#1d1d1d",
+        "B": "#e8a0a0",
+        "preset": "muscovy"
+      },
+      "fingerprint": "740a5487"
+    },
+    {
+      "design": {
+        "tail": "long",
+        "H": "#6a4a30",
+        "K": "#5a3a24",
+        "P": "#ffffff",
+        "patch": "neckstripe",
+        "N": "#ffffff",
+        "R": "#ffffff",
+        "F": "#a8a8a8",
+        "W": "#6a6a6a",
+        "S": "#2a5a3a",
+        "T": "#1d1d1d",
+        "B": "#6a7a8a",
+        "preset": "pintail"
+      },
+      "fingerprint": "262cca77"
+    },
+    {
+      "design": {
+        "H": "#1f5a3a",
+        "K": "#1f5a30",
+        "N": "#ffffff",
+        "R": "#ffffff",
+        "F": "#b0502a",
+        "W": "#3a3a3a",
+        "S": "#6aa0e0",
+        "T": "#1d1d1d",
+        "B": "#1d1d1d",
+        "E": "#f2d02a",
+        "bigbill": true,
+        "preset": "shoveler"
+      },
+      "fingerprint": "3825cce1"
+    },
+    {
+      "design": {
+        "H": "#fbf9f2",
+        "K": "#fbf9f2",
+        "N": "#fbf9f2",
+        "R": "#fbf9f2",
+        "F": "#f2eee2",
+        "W": "#ebe6d8",
+        "S": "#ebe6d8",
+        "T": "#f2eee2",
+        "B": "#f2a030",
+        "preset": "pekin"
+      },
+      "fingerprint": "7ab5fd32"
+    },
+    {
+      "design": {
+        "H": "#c0401e",
+        "K": "#a0341a",
+        "N": "#1d1d1d",
+        "R": "#1d1d1d",
+        "F": "#a8a8a8",
+        "W": "#8a8a8a",
+        "S": "#b0b0b0",
+        "T": "#1d1d1d",
+        "B": "#8aa8d0",
+        "E": "#f2c02a",
+        "preset": "redhead"
+      },
+      "fingerprint": "0a758ffd"
+    },
+    {
+      "design": {
+        "tail": "stiff",
+        "H": "#1d1d1d",
+        "K": "#1d1d1d",
+        "P": "#ffffff",
+        "patch": "whitecheek",
+        "N": "#8a3a1e",
+        "R": "#8a3a1e",
+        "F": "#8a3a1e",
+        "W": "#6a2a14",
+        "S": "#6a2a14",
+        "T": "#2a2a2a",
+        "B": "#4a9ad8",
+        "preset": "ruddy"
+      },
+      "fingerprint": "54c5318b"
+    },
+    {
+      "design": {
+        "crest": "tuft",
+        "H": "#2a1f3a",
+        "K": "#2a1f3a",
+        "N": "#1d1d1d",
+        "R": "#1d1d1d",
+        "F": "#ffffff",
+        "W": "#1d1d1d",
+        "S": "#ffffff",
+        "T": "#1d1d1d",
+        "B": "#8a9ab0",
+        "E": "#f2d02a",
+        "preset": "tufted"
+      },
+      "fingerprint": "62f1ddbf"
+    },
+    {
+      "design": {
+        "crest": "slick",
+        "H": "#2a6a4a",
+        "K": "#4a2a6a",
+        "P": "#ffffff",
+        "patch": "wood",
+        "N": "#ffffff",
+        "R": "#7a3a3a",
+        "F": "#c8a870",
+        "W": "#2a3040",
+        "S": "#3a5fd0",
+        "T": "#1d1d1d",
+        "B": "#d84a3a",
+        "E": "#d83a2a",
+        "preset": "wood"
+      },
+      "fingerprint": "7f258abc"
+    },
+    {
+      "design": {
+        "H": "#010203",
+        "K": "#fffefd",
+        "N": "#000000",
+        "R": "#ffffff",
+        "F": "#123456",
+        "W": "#abcdef",
+        "S": "#a1b2c3",
+        "T": "#0f0f0f",
+        "B": "#e8c83a",
+        "E": "#222222",
+        "patch": "wood",
+        "P": "#fafafa",
+        "crest": "big",
+        "tail": "stiff",
+        "big": true,
+        "knob": true,
+        "longbill": true,
+        "bigbill": true,
+        "sail": true,
+        "preset": "wood"
+      },
+      "fingerprint": "ab8b7c61"
+    },
+    {
+      "design": {
+        "H": "#336699",
+        "K": "#224466",
+        "N": "#eeeeee",
+        "R": "#884422",
+        "F": "#cccccc",
+        "W": "#999999",
+        "S": "#22aa55",
+        "T": "#111111",
+        "B": "#ff8800",
+        "patch": "hood",
+        "P": "#ffffff",
+        "crest": "tuft",
+        "tail": "long"
+      },
+      "fingerprint": "8b4cece6"
+    },
+    {
+      "design": {
+        "H": "#ff0000",
+        "K": "#00ff00",
+        "N": "#0000ff",
+        "R": "#ffff00",
+        "F": "#00ffff",
+        "W": "#ff00ff",
+        "S": "#808080",
+        "T": "#404040",
+        "B": "#c0c0c0",
+        "crest": "slick",
+        "bigbill": true,
+        "preset": "pekin"
+      },
+      "fingerprint": "cc062f47"
+    },
+    {
+      "design": {
+        "H": "#1f6a3a",
+        "K": "#1f5a30",
+        "N": "#ffffff",
+        "R": "#6a3a24",
+        "F": "#c8c8c4",
+        "W": "#8a8478",
+        "S": "#3a5fd0",
+        "T": "#1d1d1d",
+        "B": "#e8c83a",
+        "patch": "crescent",
+        "P": "#f0f0f0",
+        "longbill": true,
+        "preset": "mallard"
+      },
+      "fingerprint": "660f5f05"
+    }
+  ]
+}
