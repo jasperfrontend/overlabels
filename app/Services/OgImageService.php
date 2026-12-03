@@ -90,14 +90,6 @@ class OgImageService
     }
 
     /**
-     * Render (or fetch from cache) the OG image for a single /updates post.
-     *
-     * Everything in the context is derived from post fields, and the cache key
-     * is a hash of that context, so editing a post's title, excerpt or tags
-     * produces a new image on the next request with nothing to invalidate by
-     * hand. An edit that does not change any of them keeps the existing PNG.
-     */
-    /**
      * The share card of one SAVED Duck Designer duck. Saved only, never a
      * ?d= link: a saved design is one of at most ten per Twitch account, so
      * the cards that can exist are bounded, while any visitor could invent
@@ -127,6 +119,14 @@ class OgImageService
         return $this->renderOrCached(['runs' => $runs], 'og.duck');
     }
 
+    /**
+     * Render (or fetch from cache) the OG image for a single /updates post.
+     *
+     * Everything in the context is derived from post fields, and the cache key
+     * is a hash of that context, so editing a post's title, excerpt or tags
+     * produces a new image on the next request with nothing to invalidate by
+     * hand. An edit that does not change any of them keeps the existing PNG.
+     */
     public function urlForUpdate(Update $update, string $canonicalUrl): string
     {
         return $this->renderOrCached($this->contextForUpdate($update, $canonicalUrl), 'og.update');
