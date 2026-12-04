@@ -20,6 +20,7 @@ use App\Http\Controllers\ListActionWebController;
 use App\Http\Controllers\ListAppenderController;
 use App\Http\Controllers\ListController;
 use App\Http\Controllers\MapController;
+use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OverlayAccessTokenController;
 use App\Http\Controllers\OverlayControlController;
@@ -245,6 +246,12 @@ Route::middleware(['auth.redirect'])->prefix('notifications')->name('notificatio
     Route::post('/read-all', [NotificationController::class, 'readAll'])->name('read-all');
     Route::get('/{id}/open', [NotificationController::class, 'open'])->whereUuid('id')->name('open');
     Route::delete('/{id}', [NotificationController::class, 'destroy'])->whereUuid('id')->name('destroy');
+});
+
+// A removal or ban notice, for its owner only; acknowledging a removal notice lifts the app block.
+Route::middleware(['auth.redirect'])->prefix('notices')->name('notices.')->group(function () {
+    Route::get('/{id}', [NoticeController::class, 'show'])->whereUuid('id')->name('show');
+    Route::post('/{id}/acknowledge', [NoticeController::class, 'acknowledge'])->whereUuid('id')->name('acknowledge');
 });
 
 // The Lists and Recent pages left the /dashboard prefix on 2026-09-24. Links

@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\OverlayTemplate;
+use App\Notifications\RemovalNotices;
 use App\Services\AdminAuditService;
 use App\Services\OverlayShareService;
 use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -78,32 +80,67 @@ class AdminTemplateController extends Controller
     {
         $request->validate(['is_public' => 'required|boolean']);
 
+        // Hiding a shared overlay is a moderation decision and comes with a
+        // removal notice to its owner; making one public does not.
         $oldValue = $template->is_public;
-        $template->update(['is_public' => $request->boolean('is_public')]);
+        $hiding = $oldValue && ! $request->boolean('is_public');
+        $reason = $hiding ? RemovalNotices::validateReason($request) : null;
 
-        $this->audit->log($request->user(), 'template.visibility_changed', 'OverlayTemplate', $template->id, [
-            'slug' => $template->slug,
-            'from' => $oldValue,
-            'to' => $request->boolean('is_public'),
-        ], $request);
+        DB::transaction(function () use ($request, $template, $oldValue, $hiding, $reason) {
+            $template->update(['is_public' => $request->boolean('is_public')]);
+
+            if ($hiding && $template->owner) {
+                RemovalNotices::send($template->owner, 'hidden', self::subject($template), $reason['rule'], $reason['facts']);
+            }
+
+            $this->audit->log($request->user(), 'template.visibility_changed', 'OverlayTemplate', $template->id, [
+                'slug' => $template->slug,
+                'from' => $oldValue,
+                'to' => $request->boolean('is_public'),
+                'rule' => $reason['rule'] ?? null,
+            ], $request);
+        });
 
         return back()->with('message', 'Template updated.');
     }
 
     public function destroy(Request $request, OverlayTemplate $template): RedirectResponse
     {
-        try {
-            $this->audit->log($request->user(), 'template.deleted', 'OverlayTemplate', $template->id, [
-                'slug' => $template->slug,
-                'name' => $template->name,
-                'owner_id' => $template->owner_id,
-            ], $request);
+        $reason = RemovalNotices::validateReason($request);
 
-            $template->delete();
+        try {
+            DB::transaction(function () use ($request, $template, $reason) {
+                $this->audit->log($request->user(), 'template.deleted', 'OverlayTemplate', $template->id, [
+                    'slug' => $template->slug,
+                    'name' => $template->name,
+                    'owner_id' => $template->owner_id,
+                    'rule' => $reason['rule'],
+                ], $request);
+
+                if ($template->owner) {
+                    RemovalNotices::send($template->owner, 'removed', self::subject($template), $reason['rule'], $reason['facts']);
+                }
+
+                $template->delete();
+            });
         } catch (Exception $e) {
             return back()->withErrors(['template' => $e->getMessage()]);
         }
 
         return redirect()->route('admin.templates.index')->with('message', 'Template deleted.');
+    }
+
+    /**
+     * What the owner calls it: 'your alert "Neon Follow"'.
+     */
+    private static function subject(OverlayTemplate $template): string
+    {
+        $noun = match ($template->type) {
+            'alert' => 'alert',
+            'block' => 'block',
+            default => 'overlay',
+        };
+
+        return 'your '.$noun.' "'.$template->name.'"';
     }
 }

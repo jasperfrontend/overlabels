@@ -6,6 +6,7 @@
 // through the existing admin.bans.store.
 import { Head, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import RemovalReasonDialog from '@/components/admin/RemovalReasonDialog.vue';
 import DuckCanvas from '@/components/ducks/DuckCanvas.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import PageHeader from '@/components/PageHeader.vue';
@@ -50,12 +51,22 @@ const SIZES: { label: string; scale: number | null }[] = [
 ];
 const size = ref<number | null>(null);
 
-async function remove(entry: DesignEntry): Promise<void> {
-  const ok = await confirm({
-    message: 'Delete this duck design? A duck already swimming keeps it until the round ends. The design is copied to the audit log first.',
-    confirmLabel: 'Delete',
+// Deleting a design is a removal: the dialog asks for the rule and the facts,
+// which reach the owner as a removal notice. A duck already swimming keeps the
+// design until the round ends; the design is copied to the audit log first.
+const removing = ref<DesignEntry | null>(null);
+
+function remove(entry: DesignEntry): void {
+  removing.value = entry;
+}
+
+function submitRemoval(reason: { rule: string; facts: string }): void {
+  if (!removing.value) return;
+  router.delete(route('admin.ducks.destroy', removing.value.id), {
+    data: reason,
+    preserveScroll: true,
+    onSuccess: () => (removing.value = null),
   });
-  if (ok) router.delete(route('admin.ducks.destroy', entry.id), { preserveScroll: true });
 }
 
 async function ban(entry: DesignEntry): Promise<void> {
@@ -146,5 +157,13 @@ async function ban(entry: DesignEntry): Promise<void> {
         </template>
       </div>
     </div>
+
+    <RemovalReasonDialog
+      :open="removing !== null"
+      title="Delete this duck design"
+      confirm-label="Delete and send notice"
+      @update:open="(open: boolean) => (removing = open ? removing : null)"
+      @submit="submitRemoval"
+    />
   </AppLayout>
 </template>

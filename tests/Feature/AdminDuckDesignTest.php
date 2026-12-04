@@ -50,7 +50,7 @@ test('delete this: the design goes, its owner gets random again, and the audit l
     $design = DuckDesign::factory()->create(['user_id' => $viewer->id]);
     $viewer->forceFill(['active_duck_design_id' => $design->id])->save();
 
-    $this->actingAs($admin)->delete("/admin/ducks/{$design->public_id}")->assertRedirect();
+    $this->actingAs($admin)->delete("/admin/ducks/{$design->public_id}", ['rule' => 'Terms, section 4.2', 'facts' => 'Offensive.'])->assertRedirect();
 
     expect(DuckDesign::find($design->id))->toBeNull()
         ->and($viewer->fresh()->active_duck_design_id)->toBeNull();

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { usePage, router } from '@inertiajs/vue3';
+import { Link, usePage, router } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import type { AppPageProps } from '@/types';
 
@@ -16,6 +16,10 @@ function stopImpersonating() {
     <span>
       You are impersonating <strong>{{ impersonating?.target_name }}</strong
       >. Actions you take affect their account.
+      <template v-if="impersonating?.pending_notice">
+        This account has a removal notice it has not acknowledged, so the app is blocked for them.
+        <Link :href="route('notices.show', { id: impersonating.pending_notice })" class="underline">Read the notice</Link>.
+      </template>
     </span>
     <button
       @click="stopImpersonating"

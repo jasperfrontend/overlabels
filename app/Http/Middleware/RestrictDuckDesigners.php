@@ -43,7 +43,9 @@ class RestrictDuckDesigners
         }
 
         $name = (string) $route->getName();
-        if (str_starts_with($name, 'ducks.') || $name === 'logout') {
+        // notices.*: a removal notice about a viewer's duck design blocks /ducks
+        // until it is acknowledged, so the viewer must be able to read it.
+        if (str_starts_with($name, 'ducks.') || str_starts_with($name, 'notices.') || $name === 'logout') {
             return false;
         }
 

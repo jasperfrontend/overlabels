@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\DuckDesign;
+use App\Notifications\RemovalNotices;
 use App\Services\AdminAuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -49,15 +51,24 @@ class AdminDuckDesignController extends Controller
 
     public function destroy(Request $request, string $publicId): RedirectResponse
     {
-        $design = DuckDesign::with('user:id,name')->where('public_id', $publicId)->firstOrFail();
-        $design->delete();
+        $design = DuckDesign::with('user')->where('public_id', $publicId)->firstOrFail();
+        $reason = RemovalNotices::validateReason($request);
 
-        $this->audit->log($request->user(), 'duck_design.deleted', 'DuckDesign', $design->id, [
-            'public_id' => $design->public_id,
-            'owner_id' => $design->user_id,
-            'owner_name' => $design->user?->name,
-            'design' => $design->design,
-        ], $request);
+        DB::transaction(function () use ($request, $design, $reason) {
+            $design->delete();
+
+            if ($design->user) {
+                RemovalNotices::send($design->user, 'removed', 'your saved duck design', $reason['rule'], $reason['facts']);
+            }
+
+            $this->audit->log($request->user(), 'duck_design.deleted', 'DuckDesign', $design->id, [
+                'public_id' => $design->public_id,
+                'owner_id' => $design->user_id,
+                'owner_name' => $design->user?->name,
+                'design' => $design->design,
+                'rule' => $reason['rule'],
+            ], $request);
+        });
 
         return back()->with('message', 'Duck design deleted.');
     }

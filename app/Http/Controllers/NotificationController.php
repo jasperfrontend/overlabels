@@ -97,7 +97,10 @@ class NotificationController extends Controller
             'kind' => $row->kind,
             'title' => $payload->title,
             'body' => $payload->body,
-            'link' => $payload->link,
+            // A removal or ban notice always leads to its own page.
+            'link' => NotificationKinds::isKept((string) $row->kind)
+                ? route('notices.show', ['id' => $row->id], false)
+                : $payload->link,
             'tone' => $payload->tone,
             'read' => $row->read_at !== null,
             'kept' => NotificationKinds::isKept((string) $row->kind),

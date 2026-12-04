@@ -5,12 +5,10 @@ import EmptyState from '@/components/EmptyState.vue';
 import { Head, router } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
 import { ref, watch } from 'vue';
-import { useConfirm } from '@/composables/useConfirm';
+import RemovalReasonDialog from '@/components/admin/RemovalReasonDialog.vue';
 import { useDateTimeFormat } from '@/composables/useDateTimeFormat';
 
 const { formatDateTime } = useDateTimeFormat();
-
-const { confirm } = useConfirm();
 interface Token {
   id: number;
   name: string;
@@ -39,10 +37,18 @@ const breadcrumbs = [
   { title: 'Tokens', href: route('admin.tokens.index') },
 ];
 
-async function deleteToken(id: number) {
-  if (await confirm({ message: 'Delete this token? This will cascade access logs.', confirmLabel: 'Delete' })) {
-    router.delete(route('admin.tokens.destroy', id));
-  }
+// Deleting someone's overlay link takes that overlay off their stream, so it
+// asks for the rule and the facts, which reach the owner as a removal notice.
+// It also deletes the link's access logs.
+const deletingToken = ref<number | null>(null);
+
+function deleteToken(id: number) {
+  deletingToken.value = id;
+}
+
+function submitTokenDeletion(reason: { rule: string; facts: string }) {
+  if (deletingToken.value === null) return;
+  router.delete(route('admin.tokens.destroy', deletingToken.value), { data: reason, onSuccess: () => (deletingToken.value = null) });
 }
 
 const prunePeriod = ref('12');
@@ -181,5 +187,13 @@ watch(prunePeriod, () => {
         </template>
       </div>
     </div>
+
+    <RemovalReasonDialog
+      :open="deletingToken !== null"
+      title="Delete this overlay link"
+      confirm-label="Delete and send notice"
+      @update:open="(open: boolean) => (deletingToken = open ? deletingToken : null)"
+      @submit="submitTokenDeletion"
+    />
   </AppLayout>
 </template>

@@ -130,7 +130,7 @@ test('a viewer who logs in as a streamer is upgraded, set up as new, and keeps t
     Queue::assertPushed(SetupUserEventSubSubscriptions::class);
 });
 
-test('every route behind a login is closed to a viewer, except the duck pages and logout', function () {
+test('every route behind a login is closed to a viewer, except the duck pages, their notices and logout', function () {
     $closed = 0;
     foreach (Route::getRoutes() as $route) {
         $request = Request::create('/'.ltrim($route->uri(), '/'));
@@ -140,7 +140,7 @@ test('every route behind a login is closed to a viewer, except the duck pages an
             fn ($m) => is_string($m) && (in_array($m, RestrictDuckDesigners::LOGIN_MIDDLEWARE, true) || str_starts_with($m, 'auth:'))
         );
 
-        $expected = $needsLogin && ! str_starts_with($name, 'ducks.') && $name !== 'logout';
+        $expected = $needsLogin && ! str_starts_with($name, 'ducks.') && ! str_starts_with($name, 'notices.') && $name !== 'logout';
         expect(RestrictDuckDesigners::closedToViewers($request))->toBe($expected, $route->uri());
         $closed += $expected ? 1 : 0;
     }

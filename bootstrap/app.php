@@ -9,6 +9,7 @@ use App\Http\Middleware\HandleImpersonation;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RateLimitOverlayAccess;
 use App\Http\Middleware\RedirectIfUnauthenticated;
+use App\Http\Middleware\RequireNoticeAcknowledgement;
 use App\Http\Middleware\RestrictDuckDesigners;
 use App\Http\Middleware\RestrictOverlayHost;
 use App\Http\Middleware\ValidateOverlayToken;
@@ -70,6 +71,7 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleImpersonation::class,
             CheckBanned::class,
             RestrictDuckDesigners::class,
+            RequireNoticeAcknowledgement::class,
         ]);
 
         // Add Sanctum's stateful middleware to API routes

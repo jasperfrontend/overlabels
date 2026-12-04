@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\OverlayAccessToken;
+use App\Notifications\RemovalNotices;
 use App\Services\AdminAuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -65,13 +67,23 @@ class AdminAccessTokenController extends Controller
 
     public function destroy(Request $request, OverlayAccessToken $token): RedirectResponse
     {
-        $this->audit->log($request->user(), 'token.deleted', 'OverlayAccessToken', $token->id, [
-            'prefix' => $token->token_prefix,
-            'user_id' => $token->user_id,
-        ], $request);
+        $reason = RemovalNotices::validateReason($request);
 
-        $token->accessLogs()->delete();
-        $token->delete();
+        DB::transaction(function () use ($request, $token, $reason) {
+            $this->audit->log($request->user(), 'token.deleted', 'OverlayAccessToken', $token->id, [
+                'prefix' => $token->token_prefix,
+                'user_id' => $token->user_id,
+                'rule' => $reason['rule'],
+            ], $request);
+
+            if ($token->user) {
+                $name = $token->name ? ' "'.$token->name.'"' : '';
+                RemovalNotices::send($token->user, 'disabled', 'your overlay link'.$name, $reason['rule'], $reason['facts']);
+            }
+
+            $token->accessLogs()->delete();
+            $token->delete();
+        });
 
         return redirect()->route('admin.tokens.index')->with('message', 'Token deleted.');
     }

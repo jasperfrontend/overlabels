@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\NotificationController;
 use App\Models\StreamState;
 use App\Models\User;
@@ -158,6 +159,9 @@ class HandleInertiaRequests extends Middleware
                     'real_admin_id' => $request->session()->get('real_admin_id'),
                     'target_user_id' => $targetId,
                     'target_name' => $target?->name,
+                    // The notice block lets an impersonating admin through; this
+                    // tells them the account has one waiting.
+                    'pending_notice' => $target ? NoticeController::pendingFor($target) : null,
                 ];
             },
         ];

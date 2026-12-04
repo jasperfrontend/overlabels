@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
+import RemovalReasonDialog from '@/components/admin/RemovalReasonDialog.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -110,17 +111,30 @@ const breadcrumbs = [
   { title: props.template.name, href: route('admin.templates.show', props.template.id) },
 ];
 
-const visibilityForm = useForm({ is_public: props.template.is_public });
+const visibilityForm = useForm({ is_public: props.template.is_public, rule: '', facts: '' });
+
+// Hiding a public template is a removal: it asks for the rule and the facts,
+// which reach the owner as a removal notice. Making one public asks nothing.
+const reasonFor = ref<'hide' | 'delete' | null>(null);
 
 function toggleVisibility() {
-  visibilityForm.is_public = !visibilityForm.is_public;
+  if (props.template.is_public) {
+    reasonFor.value = 'hide';
+    return;
+  }
+  visibilityForm.is_public = true;
   visibilityForm.patch(route('admin.templates.update', props.template.id));
 }
 
-const showDeleteConfirm = ref(false);
-
-function submitDelete() {
-  router.delete(route('admin.templates.destroy', props.template.id));
+function submitReason(reason: { rule: string; facts: string }) {
+  if (reasonFor.value === 'hide') {
+    visibilityForm.is_public = false;
+    visibilityForm.rule = reason.rule;
+    visibilityForm.facts = reason.facts;
+    visibilityForm.patch(route('admin.templates.update', props.template.id), { onSuccess: () => (reasonFor.value = null) });
+    return;
+  }
+  router.delete(route('admin.templates.destroy', props.template.id), { data: reason });
 }
 
 // --- Ripped from overlay/public-preview.vue ---
@@ -518,15 +532,18 @@ const activeSource = computed(() => {
         </CardHeader>
         <CardContent class="space-y-3">
           <p class="text-sm text-muted-foreground">Permanently delete this template. Cannot be undone.</p>
-          <div v-if="!showDeleteConfirm">
-            <Button variant="destructive" size="sm" @click="showDeleteConfirm = true">Delete Template</Button>
-          </div>
-          <div v-else class="flex gap-2">
-            <Button variant="destructive" size="sm" @click="submitDelete">Yes, delete</Button>
-            <Button variant="outline" size="sm" @click="showDeleteConfirm = false">Cancel</Button>
-          </div>
+          <Button variant="destructive" size="sm" @click="reasonFor = 'delete'">Delete Template</Button>
         </CardContent>
       </Card>
+
+      <RemovalReasonDialog
+        :open="reasonFor !== null"
+        :title="reasonFor === 'hide' ? `Hide ${template.name}` : `Delete ${template.name}`"
+        :confirm-label="reasonFor === 'hide' ? 'Hide and send notice' : 'Delete and send notice'"
+        :processing="visibilityForm.processing"
+        @update:open="(open: boolean) => (reasonFor = open ? reasonFor : null)"
+        @submit="submitReason"
+      />
 
       <Dialog :open="showScreenshot" @update:open="showScreenshot = $event">
         <DialogContent class="max-h-[95vh] w-auto max-w-[95vw] p-2 sm:max-w-[95vw]">
