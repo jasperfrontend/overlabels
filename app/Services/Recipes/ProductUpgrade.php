@@ -128,7 +128,10 @@ class ProductUpgrade
                 if ($template !== null && ! $edited[$ref]) {
                     // Named after the version it captures, even for an overlay
                     // with no history before it, so restoring it is the way back.
-                    $this->revisions->record($template, 'snapshot', self::snapshotNote($to->version), null, $this->versionId($to->slug, $from, $ref));
+                    // Always written: an overlay unchanged since its install is
+                    // a duplicate of that revision, and still the state to go
+                    // back to ("Back to version N" looks for this note).
+                    $this->revisions->record($template, 'snapshot', self::snapshotNote($to->version), null, $this->versionId($to->slug, $from, $ref), always: true);
 
                     $this->revisions->as('upgrade', function () use ($template, $shipped, $versionId): void {
                         $this->writeInPlace($template, $shipped);

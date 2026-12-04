@@ -124,7 +124,7 @@ class OverlayRevisions
     /**
      * Record one overlay's current state now. Returns null when nothing changed
      * since its latest revision (and the author is one that only records
-     * changes).
+     * changes, and `$always` is not set).
      */
     public function record(
         OverlayTemplate $template,
@@ -132,6 +132,7 @@ class OverlayRevisions
         ?string $note = null,
         ?bool $edited = null,
         ?int $productVersionId = null,
+        bool $always = false,
     ): ?OverlayRevision {
         $state = $this->stateOf($template);
         $hash = hash('sha256', json_encode($state, JSON_THROW_ON_ERROR));
@@ -140,6 +141,7 @@ class OverlayRevisions
         $basedOn = $productVersionId ?? $latest?->product_version_id;
 
         if ($latest !== null
+            && ! $always
             && ! in_array($author, self::ALWAYS_RECORD, true)
             && $latest->state_hash === $hash
             && $latest->product_version_id === $basedOn) {

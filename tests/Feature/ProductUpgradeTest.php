@@ -438,7 +438,7 @@ it('installs an overlay a version adds', function () {
  * A product with two overlays, both the snow document (refs `snow` and
  * `second`), at version 40 so it collides with nothing a sync writes.
  */
-function twoOverlayInstall(): RecipeInstance
+function twoOverlayInstall(bool $styled = true): RecipeInstance
 {
     $catalog = app(RecipeCatalog::class);
     $manifest = $catalog->find('snow-overlay');
@@ -462,7 +462,7 @@ function twoOverlayInstall(): RecipeInstance
     }
 
     $instance = app(RecipeInstaller::class)->install($recipe, upgradeUser(), 'snow_overlay');
-    foreach ($instance->primitive_map['overlays'] as $id) {
+    foreach ($styled ? $instance->primitive_map['overlays'] : [] as $id) {
         upgradeSet(OverlayTemplate::find($id), 'opacity', '60');
     }
 
@@ -508,6 +508,22 @@ it('goes back to version N, every overlay together, and points the install back'
         ->and(overlayOfRef($instance, 'second')->html)->not->toContain('data-v2')
         ->and(upgradeValue(overlayOfRef($instance, 'second'), 'opacity'))->toBe('60')
         ->and(app(ProductUpgrade::class)->backPlan($instance->fresh()))->toBeNull();
+});
+
+it('keeps a snapshot to go back to even when nothing changed since the install', function () {
+    // Identical to the install revision, which is exactly the state worth
+    // going back to: the snapshot must not be skipped as a duplicate.
+    $instance = upgradeInstall('snow-overlay', 'snow_overlay');
+    app(ProductUpgrade::class)->upgrade($instance, snowVersion2($instance));
+
+    expect(snowOverlayOf($instance)->revisions()->where('author', 'snapshot')->where('note', ProductUpgrade::snapshotNote(2))->exists())->toBeTrue();
+});
+
+it('offers Back for a two-overlay product nobody restyled', function () {
+    $instance = twoOverlayInstall(styled: false);
+    app(ProductUpgrade::class)->upgrade($instance, upgradeNextVersion($instance));
+
+    expect(app(ProductUpgrade::class)->backPlan($instance->fresh())['to'] ?? null)->toBe(40);
 });
 
 it('offers no Back for a one-overlay product: its history is the way back', function () {
