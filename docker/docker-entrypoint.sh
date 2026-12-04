@@ -35,6 +35,10 @@ if [ "${ENTRYPOINT_RUN_MIGRATIONS:-0}" = "1" ]; then
     # new product version is known at deploy and not at its first install. A
     # failure must not stop the boot: installs still sync their own product.
     php artisan recipes:sync || echo "recipes:sync failed (continuing - installs sync their own product)"
+
+    # Every overlay without a history gets its first revision. Idempotent: after
+    # the first deploy it finds nothing. Needs the documents recipes:sync wrote.
+    php artisan revisions:backfill || echo "revisions:backfill failed (continuing - overlays record history from their next save)"
 fi
 
 # storage:link creates public/storage -> storage/app/public so files written

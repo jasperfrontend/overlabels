@@ -345,6 +345,33 @@ class RecipeInstaller
             throw new RuntimeException("Recipe '{$recipe->slug}' names an overlay file that does not exist: {$file}");
         }
 
+        $overlay = self::overlayFromDocument($markdown, $answers);
+        $fields = $overlay['fields'];
+        $fields['is_public'] = false;
+
+        $template = $user->overlayTemplates()->create($fields);
+        $template->template_tags = $template->extractTemplateTags($user->foreachCaps());
+        $template->save();
+
+        foreach ($overlay['controls'] as $control) {
+            OverlayControl::createForTemplate($template, $user, $control);
+        }
+
+        return $template;
+    }
+
+    /**
+     * What an overlay document becomes in an account, without creating it:
+     * the template fields and the control rows, filled with the install's
+     * ingredient answers. The one pipeline an install, the history backfill
+     * and an upgrade all use, so "what this version ships" means the same
+     * thing to each of them.
+     *
+     * @param  array<string, string>  $answers
+     * @return array{fields: array<string, mixed>, controls: list<array{key: string, label: mixed, description: mixed, type: string, value: mixed, config: mixed, sort_order: int}>}
+     */
+    public static function overlayFromDocument(string $markdown, array $answers): array
+    {
         $doc = OverlayMarkdown::parse(RecipeIngredients::fill($markdown, $answers));
 
         $fields = array_filter(
@@ -362,12 +389,8 @@ class RecipeInstaller
             ]),
             fn ($value) => $value !== null,
         );
-        $fields['is_public'] = false;
 
-        $template = $user->overlayTemplates()->create($fields);
-        $template->template_tags = $template->extractTemplateTags($user->foreachCaps());
-        $template->save();
-
+        $controls = [];
         foreach ($doc['controls'] as $i => $item) {
             // A list_writer points at control and List IDs on the author's
             // account. They mean nothing here, same as in a fork or an import.
@@ -387,7 +410,7 @@ class RecipeInstaller
                 $value = null;
             }
 
-            OverlayControl::createForTemplate($template, $user, [
+            $controls[] = [
                 'key' => $item['key'],
                 'label' => $item['label'],
                 'description' => $item['description'],
@@ -395,10 +418,10 @@ class RecipeInstaller
                 'value' => $value,
                 'config' => $config,
                 'sort_order' => $i,
-            ]);
+            ];
         }
 
-        return $template;
+        return ['fields' => $fields, 'controls' => $controls];
     }
 
     /**
