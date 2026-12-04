@@ -12,6 +12,7 @@ import AddToObsPanel from '@/components/templates/AddToObsPanel.vue';
 import AlertsOverlayPanel, { type AlertsOverlayState } from '@/components/AlertsOverlayPanel.vue';
 import AlertTargetOverlaySelector from '@/components/AlertTargetOverlaySelector.vue';
 import TemplateScreenshot from '@/components/templates/TemplateScreenshot.vue';
+import OverlayHistory from '@/components/templates/OverlayHistory.vue';
 import ControlsManager from '@/components/ControlsManager.vue';
 import ControlPanel from '@/components/ControlPanel.vue';
 import ForkImportWizard from '@/components/ForkImportWizard.vue';
@@ -46,6 +47,7 @@ import {
   Video,
   Volume2,
   Zap,
+  History,
   Search,
   Play,
   Pause,
@@ -250,6 +252,9 @@ const mainTabs = computed(() => {
     // they never get a browser-source URL.
     tabs.push({ key: 'obs', label: 'Add to OBS', icon: Video });
   }
+  // History sits before the OBS / On stream tab, which stays last.
+  const last = tabs[tabs.length - 1]?.key;
+  tabs.splice(last === 'obs' || last === 'stream' ? tabs.length - 1 : tabs.length, 0, { key: 'history', label: 'History', icon: History });
   return tabs;
 });
 
@@ -732,6 +737,11 @@ onMounted(() => {
           <!-- Values Tab -->
           <div v-if="mainTab === 'panel'" class="p-4">
             <ControlPanel :template="template" :controls="localControls" :is-live="isLive" :fonts="fonts" />
+          </div>
+
+          <!-- History Tab -->
+          <div v-if="mainTab === 'history'" class="p-4">
+            <OverlayHistory :template-id="template.id" :preview-data="previewData" :unsaved="form.isDirty || builderDirty" />
           </div>
 
           <!-- Screenshot Tab -->

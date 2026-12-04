@@ -156,7 +156,9 @@ class OverlayTemplate extends Model
         // Its history (overlay_revisions): a change to the overlay's own source
         // is recorded at the end of the unit of work. See OverlayRevisions.
         static::saved(function (OverlayTemplate $template): void {
-            if ($template->wasRecentlyCreated || $template->wasChanged(OverlayRevisions::SOURCE_FIELDS)) {
+            if ($template->wasRecentlyCreated
+                || $template->wasChanged(OverlayRevisions::SOURCE_FIELDS)
+                || $template->wasChanged('metadata')) {
                 app(OverlayRevisions::class)->touched($template->id);
             }
         });

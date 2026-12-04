@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $css
  * @property string|null $tts_message
  * @property string|null $chat_message
+ * @property array<string, mixed>|null $metadata
  * @property list<array<string, mixed>> $controls
  * @property string $state_hash
  * @property Carbon|null $created_at
@@ -45,12 +46,14 @@ class OverlayRevision extends Model
         'css',
         'tts_message',
         'chat_message',
+        'metadata',
         'controls',
         'state_hash',
     ];
 
     protected $casts = [
         'edited' => 'boolean',
+        'metadata' => 'array',
         'controls' => 'array',
     ];
 

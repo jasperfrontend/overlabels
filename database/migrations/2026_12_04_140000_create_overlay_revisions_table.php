@@ -8,7 +8,8 @@ use Illuminate\Support\Facades\Schema;
  * The history of every overlay: one row per saved state, append-only.
  *
  * A state is the overlay's source (head, html, css, and an alert's spoken and
- * chat lines) plus its own control list, with the values of the controls the
+ * chat lines, and its metadata: a Builder overlay's layout, a block's span)
+ * plus its own control list, with the values of the controls the
  * streamer sets. Controls that hold live state (counters, timers, anything a
  * service feeds) are kept by definition only, never their value.
  *
@@ -32,6 +33,7 @@ return new class extends Migration
             $table->longText('css')->nullable();
             $table->text('tts_message')->nullable();
             $table->text('chat_message')->nullable();
+            $table->jsonb('metadata')->nullable();
             $table->jsonb('controls');
             $table->char('state_hash', 64);
             $table->timestamp('created_at')->nullable();

@@ -157,17 +157,19 @@ class OverlayRevisions
             'product_version_id' => $basedOn,
             'note' => $note,
             ...$state['source'],
+            'metadata' => $state['metadata'],
             'controls' => $state['controls'],
             'state_hash' => $hash,
         ]);
     }
 
     /**
-     * The overlay as a revision stores it: its source, and its own control
-     * list with the values the streamer sets. Live-state controls keep their
-     * definition only.
+     * The overlay as a revision stores it: its source, its metadata (a Builder
+     * overlay's layout, which its next save composes the html from), and its
+     * own control list with the values the streamer sets. Live-state controls
+     * keep their definition only.
      *
-     * @return array{source: array<string, string|null>, controls: list<array<string, mixed>>}
+     * @return array{source: array<string, string|null>, metadata: array<string, mixed>|null, controls: list<array<string, mixed>>}
      */
     public function stateOf(OverlayTemplate $template): array
     {
@@ -201,7 +203,9 @@ class OverlayRevisions
             ->values()
             ->all();
 
-        return ['source' => $source, 'controls' => $controls];
+        $metadata = is_array($template->metadata) && $template->metadata !== [] ? $template->metadata : null;
+
+        return ['source' => $source, 'metadata' => $metadata, 'controls' => $controls];
     }
 
     /** Is this control's value live state (fed by events or a service) rather than a setting? */

@@ -23,6 +23,7 @@ use App\Http\Controllers\MapController;
 use App\Http\Controllers\OverlayAccessTokenController;
 use App\Http\Controllers\OverlayControlController;
 use App\Http\Controllers\OverlayReportController;
+use App\Http\Controllers\OverlayRevisionController;
 use App\Http\Controllers\OverlayTemplateController;
 use App\Http\Controllers\OverloadReportController;
 use App\Http\Controllers\PageController;
@@ -784,6 +785,14 @@ Route::middleware('auth.redirect')->group(function () {
         Route::put('/{template}/target-overlays', [OverlayTemplateController::class, 'updateTargetOverlays'])->name('target-overlays');
         Route::put('/{template}/triggers', [OverlayTemplateController::class, 'updateTriggers'])->name('triggers');
         Route::put('/{template}/screenshot', [OverlayTemplateController::class, 'updateScreenshot'])->name('screenshot');
+
+        // History: every saved state of the overlay, and Restore.
+        Route::scopeBindings()->group(function () {
+            Route::get('/{template}/revisions', [OverlayRevisionController::class, 'index'])->name('revisions.index');
+            Route::get('/{template}/revisions/{revision}', [OverlayRevisionController::class, 'show'])->name('revisions.show');
+            Route::post('/{template}/revisions/{revision}/restore', [OverlayRevisionController::class, 'restore'])
+                ->middleware('throttle:template-write')->name('revisions.restore');
+        });
     });
 
     // Image uploads - all image uploads route through here so we can
