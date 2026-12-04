@@ -17,6 +17,7 @@ const sidebarNavGroups: NavGroup[] = [
     items: [
       { title: 'Account', href: '/settings/account' },
       { title: 'Chat', href: '/settings/chat' },
+      { title: 'Notifications', href: '/settings/notifications' },
       { title: 'Stream title', href: '/settings/title' },
       { title: 'Overload Report', href: '/settings/overload-report' },
       { title: 'Integrations', href: '/settings/integrations' },

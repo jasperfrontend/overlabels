@@ -238,6 +238,8 @@ class User extends Authenticatable
         // allowlist so it cannot leak there, but any other place that serialises
         // a whole User would otherwise hand it out.
         'remember_token',
+        // Notifications to Discord (Part N, N5): posting rights to a channel.
+        'discord_webhook_url',
     ];
 
     /**
@@ -254,6 +256,9 @@ class User extends Authenticatable
             // user through re-authorization, instead of throwing on every read.
             'access_token' => EncryptedOrNull::class,
             'refresh_token' => EncryptedOrNull::class,
+            // A credential too: anyone holding it can post into that channel.
+            'discord_webhook_url' => EncryptedOrNull::class,
+            'discord_webhook_failed_at' => 'datetime',
             'token_expires_at' => 'datetime',
             'eventsub_connected_at' => 'datetime',
             'eventsub_auto_connect' => 'boolean',

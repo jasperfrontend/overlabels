@@ -15,6 +15,7 @@ use App\Http\Controllers\Settings\GpsIntegrationController;
 use App\Http\Controllers\Settings\IntegrationController;
 use App\Http\Controllers\Settings\KofiIntegrationController;
 use App\Http\Controllers\Settings\LivingTitleController;
+use App\Http\Controllers\Settings\NotificationSettingsController;
 use App\Http\Controllers\Settings\OverloadReportSettingsController;
 use App\Http\Controllers\Settings\PlinkoSettingsController;
 use App\Http\Controllers\Settings\StreamLabsIntegrationController;
@@ -120,6 +121,14 @@ Route::middleware('auth.redirect')->group(function () {
 
         return back()->with('success', 'Chat display settings saved. Reload your overlay in OBS to apply them.');
     })->name('settings.chat.update');
+
+    // Notifications (Part N, N5): the routing grid and the Discord webhook.
+    Route::get('/settings/notifications', [NotificationSettingsController::class, 'show'])->name('settings.notifications');
+    Route::patch('/settings/notifications', [NotificationSettingsController::class, 'update'])->name('settings.notifications.update');
+    Route::put('/settings/notifications/discord', [NotificationSettingsController::class, 'saveDiscord'])->name('settings.notifications.discord');
+    Route::delete('/settings/notifications/discord', [NotificationSettingsController::class, 'removeDiscord'])->name('settings.notifications.discord.destroy');
+    Route::post('/settings/notifications/discord/test', [NotificationSettingsController::class, 'testDiscord'])
+        ->middleware('throttle:6,1')->name('settings.notifications.discord.test');
 
     // Overlabels Overload Report (#345): when a busy stretch becomes a report.
     Route::get('/settings/overload-report', [OverloadReportSettingsController::class, 'show'])->name('settings.overload-report');

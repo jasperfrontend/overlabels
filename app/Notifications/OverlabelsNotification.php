@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\User;
+use App\Notifications\Channels\DiscordChannel;
 use App\Notifications\Channels\InAppChannel;
 use Illuminate\Notifications\Notification;
 
@@ -31,6 +32,14 @@ class OverlabelsNotification extends Notification
 
         if (NotificationRouting::wants($notifiable, $this->payload->kind, NotificationKinds::IN_APP)) {
             $channels[] = InAppChannel::class;
+        }
+
+        // Only what the streamer ticked, only with a webhook saved, and never
+        // to a webhook Discord already said is gone.
+        if (NotificationRouting::wants($notifiable, $this->payload->kind, NotificationKinds::DISCORD)
+            && $notifiable->discord_webhook_url !== null
+            && $notifiable->discord_webhook_failed_at === null) {
+            $channels[] = DiscordChannel::class;
         }
 
         return $channels;
