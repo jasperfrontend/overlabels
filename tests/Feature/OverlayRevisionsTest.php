@@ -73,16 +73,28 @@ it('gives every overlay of every product one install revision, not edited, based
     }
 });
 
-it('leaves a product installed through the page unedited', function () {
-    $user = revisionUser();
+/**
+ * The page does more than the installer (Duck'n Quack's settings row, the
+ * funnel, the setup steps). None of it may leave a streamer revision behind,
+ * or every fresh install would read as edited and never upgrade in place.
+ */
+it('leaves every product installed through its page unedited', function () {
+    foreach (app(RecipeCatalog::class)->listed() as $slug => $manifest) {
+        if (($manifest['installs']['overlays'] ?? []) === []) {
+            continue;
+        }
 
-    $this->actingAs($user)->post('/products/chat-tower/install')->assertRedirect();
+        $user = revisionUser();
+        $this->actingAs($user)->post("/products/{$slug}/install")->assertRedirect();
 
-    $instance = RecipeInstance::where('user_id', $user->id)->sole();
-    foreach ($instance->primitive_map['overlays'] as $templateId) {
-        expect(OverlayTemplate::find($templateId)->revisions()->latest('id')->first())
-            ->author->toBe('install')
-            ->edited->toBeFalse();
+        $instance = RecipeInstance::where('user_id', $user->id)->first();
+        expect($instance)->not->toBeNull("{$slug} did not install through its page");
+
+        foreach ($instance->primitive_map['overlays'] as $ref => $templateId) {
+            expect(OverlayTemplate::find($templateId)->revisions()->latest('id')->first())
+                ->author->toBe('install', "{$slug} / {$ref}")
+                ->edited->toBeFalse();
+        }
     }
 });
 
