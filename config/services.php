@@ -27,6 +27,20 @@ return [
         'front_desk_secret' => env('FRONT_DESK_SECRET', ''),
     ],
 
+    // The Overlabels Twitch Extension ("Duck'n Quack by Overlabels", Part D).
+    // A separate Twitch app from the two above. `secrets` are the console's
+    // base64 "Key" values, comma separated: after a rotation both keys are
+    // valid for an hour. Empty = every extension request is refused.
+    // `allow_in_development` lets a receipt for an in-development product
+    // (no Bits taken) mint a duck: local and Hosted Test only, never prod.
+    'twitch_extension' => [
+        'client_id' => env('TWITCH_EXTENSION_CLIENT_ID', ''),
+        'secrets' => env('TWITCH_EXTENSION_SECRETS', ''),
+        'mint_sku' => env('TWITCH_EXTENSION_MINT_SKU', 'duck-mint'),
+        'mint_bits' => 100,
+        'allow_in_development' => (bool) env('TWITCH_EXTENSION_ALLOW_IN_DEVELOPMENT', false),
+    ],
+
     // Paddle is the merchant of record for the Overlabels store (one-off
     // product purchases, no subscriptions). The webhook secret belongs to ONE
     // notification destination and is not the API key. Sandbox and live are

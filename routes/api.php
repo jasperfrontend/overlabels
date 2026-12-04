@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\CheckinResolveController;
 use App\Http\Controllers\Api\DeployWebhookController;
 use App\Http\Controllers\Api\EventFeedController;
+use App\Http\Controllers\Api\ExtensionController;
 use App\Http\Controllers\Api\ExternalWebhookController;
 use App\Http\Controllers\Api\GpsSessionMapController;
 use App\Http\Controllers\Api\Internal\BotAccountageController;
@@ -211,6 +212,13 @@ Route::get('/gps-sessions/{sessionId}/geojson', [GpsSessionMapController::class,
 // Public map API endpoints (no auth, checks map_sharing_enabled). The slug
 // is a Sqids-encoded Twitch ID so the numeric ID never appears in network
 // requests or WebSocket channel names.
+// The Overlabels Twitch Extension's backend (Part D, E2). The panel's Twitch
+// token is the only credential; no session, no CSRF.
+Route::prefix('/extension/v1')->middleware('throttle:60,1')->withoutMiddleware([EnsureFrontendRequestsAreStateful::class])->group(function () {
+    Route::get('/state', [ExtensionController::class, 'state'])->name('api.extension.state');
+    Route::post('/mint', [ExtensionController::class, 'mint'])->name('api.extension.mint');
+});
+
 Route::prefix('/map')->group(function () {
     Route::get('/{slug}/position', [GpsSessionMapController::class, 'currentPosition'])
         ->middleware(['throttle:60,1'])
