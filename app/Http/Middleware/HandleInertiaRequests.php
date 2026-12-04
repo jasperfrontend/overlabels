@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\NotificationController;
 use App\Models\StreamState;
 use App\Models\User;
 use App\Services\LivingTitleService;
@@ -141,6 +142,11 @@ class HandleInertiaRequests extends Middleware
 
                 return ProductSetup::banner($user, app(RecipeCatalog::class));
             },
+            // The bell's unread count on first paint; the bell keeps it current
+            // from then on over App.Models.User.{id}.
+            'notificationsUnread' => fn () => $request->user()
+                ? NotificationController::unreadCount($request->user())
+                : 0,
             'impersonating' => function () use ($request) {
                 $targetId = $request->session()->get('impersonating_user_id');
                 if (! $targetId) {

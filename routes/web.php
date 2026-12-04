@@ -20,6 +20,7 @@ use App\Http\Controllers\ListActionWebController;
 use App\Http\Controllers\ListAppenderController;
 use App\Http\Controllers\ListController;
 use App\Http\Controllers\MapController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OverlayAccessTokenController;
 use App\Http\Controllers\OverlayControlController;
 use App\Http\Controllers\OverlayReportController;
@@ -236,6 +237,15 @@ Route::post('/recipes/instances/{instance}/fire-button', [RecipeInstanceControll
 Route::get('/recents', [DashboardController::class, 'recentActivity'])
     ->middleware(['auth.redirect'])
     ->name('dashboard.recents');
+
+// The bell in the app header and the full history behind "See all".
+Route::middleware(['auth.redirect'])->prefix('notifications')->name('notifications.')->group(function () {
+    Route::get('/', [NotificationController::class, 'index'])->name('index');
+    Route::get('/latest', [NotificationController::class, 'latest'])->name('latest');
+    Route::post('/read-all', [NotificationController::class, 'readAll'])->name('read-all');
+    Route::get('/{id}/open', [NotificationController::class, 'open'])->whereUuid('id')->name('open');
+    Route::delete('/{id}', [NotificationController::class, 'destroy'])->whereUuid('id')->name('destroy');
+});
 
 // The Lists and Recent pages left the /dashboard prefix on 2026-09-24. Links
 // written before then (help pages already read, bot replies in chat logs,

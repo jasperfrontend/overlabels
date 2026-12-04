@@ -2,6 +2,7 @@
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import DarkModeToggle from '@/components/DarkModeToggle.vue';
 import DiscordIcon from '@/components/DiscordIcon.vue';
+import NotificationBell from '@/components/notifications/NotificationBell.vue';
 import StreamStatus from '@/components/StreamStatus.vue';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -44,6 +45,12 @@ const settingsLinks = [
         <!-- Next to the sidebar button on mobile, pushed right beside the links on desktop. -->
         <StreamStatus class="ml-2 md:mr-2 md:ml-auto" />
 
+        <!-- Pushed right beside the cog on mobile, between the stream status and the links on desktop.
+             Wrapped: the bell's root is a popover with no element to take a class. -->
+        <div class="ml-auto md:ml-0">
+          <NotificationBell />
+        </div>
+
         <nav class="hidden items-center gap-1 md:flex">
           <!-- Off-site, so a plain link in a new tab rather than an Inertia visit. -->
           <a :href="page.props.discordUrl" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost">
@@ -58,7 +65,7 @@ const settingsLinks = [
 
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
-            <Button variant="ghost" size="icon" class="ml-auto h-9 w-9 cursor-pointer md:hidden">
+            <Button variant="ghost" size="icon" class="h-9 w-9 cursor-pointer md:hidden">
               <Settings class="size-4" />
               <span class="sr-only">Settings menu</span>
             </Button>
