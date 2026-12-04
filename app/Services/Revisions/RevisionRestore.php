@@ -5,6 +5,7 @@ namespace App\Services\Revisions;
 use App\Models\OverlayControl;
 use App\Models\OverlayRevision;
 use App\Models\OverlayTemplate;
+use App\Models\RecipeInstance;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -24,8 +25,8 @@ use Illuminate\Support\Facades\DB;
  * of its own, so a restore is undone by restoring the revision before it.
  * See docs/private/product-versioning.md, section 8.
  *
- * The downgrade (pointing a product install back at an older version) is not
- * here yet: it arrives with the upgrade flow.
+ * Restoring a state based on an older version of its product is the
+ * downgrade: a one-overlay install points back at that version.
  */
 class RevisionRestore
 {
@@ -52,6 +53,8 @@ class RevisionRestore
                 // should say a restore happened.
                 $this->revisions->basedOn($template->id, $revision->product_version_id);
             }, self::RESTORE_NOTE, $revision->edited);
+
+            $this->pointInstallAt($template, $revision);
 
             return $template->revisions()->latest('id')->firstOrFail();
         });
@@ -141,6 +144,31 @@ class RevisionRestore
         }
 
         return null;
+    }
+
+    /**
+     * The downgrade: restoring a state based on another version of its
+     * product (the "Before the upgrade" revision) points the install back at
+     * that version. Only for a product with one overlay: with several,
+     * restoring one does not move the install (the product page's "Back to
+     * version N" restores them together).
+     */
+    private function pointInstallAt(OverlayTemplate $template, OverlayRevision $revision): void
+    {
+        $recipeId = $revision->productVersion?->recipe_id;
+        if ($recipeId === null) {
+            return;
+        }
+
+        $instance = RecipeInstance::where('user_id', $template->owner_id)->get()
+            ->first(fn (RecipeInstance $instance) => in_array($template->id, array_map('intval', array_values($instance->primitive_map['overlays'] ?? [])), true));
+
+        if ($instance === null || count($instance->primitive_map['overlays'] ?? []) !== 1 || $instance->recipe_id === $recipeId) {
+            return;
+        }
+
+        $instance->recipe_id = $recipeId;
+        $instance->save();
     }
 
     private static function identity(string $key, ?string $source): string

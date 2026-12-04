@@ -135,6 +135,15 @@ interface Installed {
   removes: string[];
 }
 
+type UpgradeReason = 'removed' | 'type_changed' | 'not_allowed';
+
+interface Upgrade {
+  from: number;
+  to: number;
+  entry: { summary: string } | null;
+  overlays: { ref: string; name: string; edited: boolean; carried: string[]; reset: { label: string; reason: UpgradeReason }[] }[];
+}
+
 const props = defineProps<{
   product: Product;
   installed: Installed | null;
@@ -151,6 +160,8 @@ const props = defineProps<{
    * card that opens its settings page. Null for every other product.
    */
   chat_redact?: { enabled: boolean; command: string } | null;
+  /** What Update would do, for its confirm dialog. Null when the install is on the newest version. */
+  upgrade: Upgrade | null;
 }>();
 
 const page = usePage<AppPageProps>();
@@ -528,6 +539,57 @@ watch(
 );
 
 const { confirm } = useConfirm();
+
+// An edited overlay gets the new version installed next to it, which is not
+// built yet: until then there is no Update button for it.
+const upgradeBlocked = computed(() => props.upgrade?.overlays.some((overlay) => overlay.edited) ?? false);
+const upgradeError = computed(() => (page.props.errors as Record<string, string> | undefined)?.upgrade);
+const upgrading = ref(false);
+
+const RESET_REASONS: Record<UpgradeReason, string> = {
+  removed: 'gone in the new version',
+  type_changed: 'it works differently now',
+  not_allowed: 'your choice is not one of its options any more',
+};
+
+// The dialog says what happens to the streamer's own settings, overlay by
+// overlay, and how to get the old version back.
+async function upgradeProduct(): Promise<void> {
+  const plan = props.upgrade;
+  if (!plan) return;
+
+  const parts: string[] = [];
+  if (plan.entry) parts.push(`What's new: ${plan.entry.summary}`);
+  for (const overlay of plan.overlays) {
+    const lines: string[] = [];
+    if (overlay.carried.length) lines.push(`Your settings that carry over: ${overlay.carried.join(', ')}.`);
+    if (overlay.reset.length) {
+      lines.push('Back to the new default:');
+      lines.push(...overlay.reset.map((reset) => `- ${reset.label} (${RESET_REASONS[reset.reason]})`));
+    }
+    if (lines.length) parts.push((plan.overlays.length > 1 ? `${overlay.name}\n` : '') + lines.join('\n'));
+  }
+  parts.push(`Your overlay keeps its link in OBS. Want version ${plan.from} back? Restore it from the overlay's history.`);
+
+  const ok = await confirm({
+    title: `Update ${props.product.name} to version ${plan.to}?`,
+    message: parts.join('\n\n'),
+    confirmLabel: 'Update',
+    tone: 'neutral',
+  });
+  if (!ok) return;
+
+  router.post(
+    route('products.upgrade', props.product.slug),
+    {},
+    {
+      preserveScroll: true,
+      onStart: () => (upgrading.value = true),
+      onFinish: () => (upgrading.value = false),
+    },
+  );
+}
+
 const uninstallError = computed(() => (page.props.errors as Record<string, string> | undefined)?.uninstall);
 
 // The dialog names exactly what goes, from the install's own ledger. An
@@ -618,6 +680,13 @@ async function uninstall(): Promise<void> {
                 <span class="text-muted-foreground">Version {{ entry.version }}:</span> {{ entry.summary }}
               </li>
             </ul>
+            <div v-if="upgrade" class="mt-3">
+              <p v-if="upgradeBlocked" class="text-muted-foreground">You changed this overlay's code, so it cannot be updated in place yet.</p>
+              <button v-else type="button" class="btn btn-primary cursor-pointer" :disabled="upgrading" @click="upgradeProduct">
+                {{ upgrading ? 'Updating...' : `Update to version ${upgrade.to}` }}
+              </button>
+              <p v-if="upgradeError" class="mt-2 text-red-600 dark:text-red-400" role="alert">{{ upgradeError }}</p>
+            </div>
           </div>
         </div>
       </header>

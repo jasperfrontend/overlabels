@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Events\ControlValueUpdated;
+use App\Events\TemplateUpdated;
 use App\Models\EventTemplateMapping;
 use App\Models\ExternalEvent;
 use App\Models\ExternalEventTemplateMapping;
@@ -18,6 +19,7 @@ use App\Services\Alerts\AlertsOverlay;
 use App\Services\BotModeratedChannels;
 use App\Services\Ducks\DuckProduct;
 use App\Services\Kits\FeaturedKits;
+use App\Services\Recipes\ProductUpgrade;
 use App\Services\Recipes\RecipeCatalog;
 use App\Services\Recipes\RecipeIngredients;
 use App\Services\Recipes\RecipeInstaller;
@@ -350,6 +352,11 @@ class ProductController extends Controller
 
         $installed = $instance ? $this->installedView($instance, $slug) : null;
 
+        // The newest version the catalogue holds (the deploy syncs it).
+        $newest = $this->newestRecipe($slug);
+        $latest = $newest?->manifest ?? $manifest;
+        $upgradeTo = $instance && $newest && $newest->version > $instance->recipe->version ? $newest : null;
+
         // The page seeing nothing left is what ends the flow: the banner's
         // "Go to installed product" is just a link here.
         //
@@ -392,13 +399,16 @@ class ProductController extends Controller
                 'designer' => ProductDesigner::forProduct($manifest, $instance),
                 // The version the install points at, and what the versions
                 // after it changed: "You're on version 1. Version 2 is out."
-                'version' => $manifest['version'],
+                'version' => $latest['version'],
                 'installed_version' => $instance?->recipe?->version,
                 'newer' => array_values(array_filter(
-                    $manifest['changelog'] ?? [],
+                    $latest['changelog'] ?? [],
                     fn (array $entry) => $instance?->recipe !== null && $entry['version'] > $instance->recipe->version,
                 )),
             ],
+            // What Update would do, for its confirm dialog. Null when the
+            // install is on the newest version.
+            'upgrade' => $upgradeTo ? app(ProductUpgrade::class)->plan($instance, $upgradeTo) : null,
             'installed' => $installed,
             // The chat overlay's redacted-messages setting (`!hide`), for the
             // card that points at /settings/chat. Null for every other
@@ -600,6 +610,45 @@ class ProductController extends Controller
         ProductSetup::end($request->user());
 
         return back();
+    }
+
+    /**
+     * Move the install to the newest version (docs/private/product-versioning.md,
+     * section 5). Every overlay it rewrites keeps its row and slug, so OBS
+     * keeps the same link; open overlays are told to reload, as after a save.
+     */
+    public function upgrade(Request $request, string $slug): RedirectResponse
+    {
+        $slug = $this->canonical($slug);
+        $this->listedManifest($slug);
+        $user = $request->user();
+        $instance = $this->instanceFor($user, $slug);
+        $newest = $this->newestRecipe($slug);
+
+        if (! $instance || ! $newest || $newest->version <= $instance->recipe->version) {
+            return redirect()->route('products.manage', $slug);
+        }
+
+        try {
+            $instance = app(ProductUpgrade::class)->upgrade($instance, $newest);
+        } catch (RuntimeException $e) {
+            return redirect()->route('products.manage', $slug)->withErrors(['upgrade' => $e->getMessage()]);
+        }
+
+        if ($user->twitch_id) {
+            OverlayTemplate::whereIn('id', array_values($instance->primitive_map['overlays'] ?? []))
+                ->pluck('slug')
+                ->each(fn (string $overlaySlug) => TemplateUpdated::dispatch($overlaySlug, $user->twitch_id));
+        }
+
+        // The page itself is the confirmation: the version line is gone.
+        return redirect()->route('products.manage', $slug);
+    }
+
+    /** The newest synced version of a product, or null when none is synced yet. */
+    private function newestRecipe(string $slug): ?Recipe
+    {
+        return Recipe::where('slug', $slug)->orderByDesc('version')->first();
     }
 
     public function uninstall(Request $request, string $slug): RedirectResponse

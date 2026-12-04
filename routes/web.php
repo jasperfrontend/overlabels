@@ -854,6 +854,10 @@ Route::middleware('auth.redirect')->group(function () {
         ->middleware('throttle:product-install')
         ->name('products.install')
         ->where('slug', '[a-z][a-z0-9_-]*');
+    Route::post('/products/{slug}/upgrade', [ProductController::class, 'upgrade'])
+        ->middleware('throttle:product-install')
+        ->name('products.upgrade')
+        ->where('slug', '[a-z][a-z0-9_-]*');
     Route::post('/products/{slug}/uninstall', [ProductController::class, 'uninstall'])
         ->name('products.uninstall')
         ->where('slug', '[a-z][a-z0-9_-]*');
