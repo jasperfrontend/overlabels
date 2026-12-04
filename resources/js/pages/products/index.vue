@@ -24,6 +24,8 @@ interface ProductSummary {
   service: string | null;
   installs: string[];
   installed: boolean;
+  /** A version after the first shipped in the last few weeks. */
+  updated: boolean;
 }
 
 interface Shelf {
@@ -149,7 +151,12 @@ const description = computed(
                 Installed
               </span>
             </div>
-            <h3 class="text-base font-medium text-foreground">{{ product.name }}</h3>
+            <h3 class="inline-flex flex-wrap items-center gap-2 text-base font-medium text-foreground">
+              {{ product.name }}
+              <span v-if="product.updated" class="border border-cyan-500/60 px-1.5 py-0.5 text-xs font-medium text-cyan-600 dark:text-cyan-400"
+                >Updated</span
+              >
+            </h3>
             <p v-if="product.service" class="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
               <Plug class="size-3.5" />
               Connects {{ serviceLabel(product.service) }}
@@ -208,6 +215,9 @@ const description = computed(
                   class="relative z-10 size-5 shrink-0 text-[#1DAAFF]"
                 />
                 {{ product.name }}
+                <span v-if="product.updated" class="border border-cyan-500/60 px-1.5 py-0.5 text-xs font-medium text-cyan-600 dark:text-cyan-400"
+                  >Updated</span
+                >
               </h3>
               <p class="mt-1 h-30 max-w-prose scrollbar-thin overflow-y-auto pr-2 text-sm text-foreground">{{ product.description }}</p>
               <ul v-if="product.installs.length > 0" class="mt-3 flex flex-wrap gap-1.5" aria-label="What it installs">

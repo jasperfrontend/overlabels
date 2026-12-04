@@ -315,6 +315,8 @@
             </div>
         </section>
 
+        @include('products._whats-new', ['changelog' => $product['changelog']])
+
         {{-- 7. Closing: the button again, and where to go next. --}}
         <section class="py-20 sm:py-28">
             <div class="container mx-auto px-4 sm:px-6 lg:px-8">

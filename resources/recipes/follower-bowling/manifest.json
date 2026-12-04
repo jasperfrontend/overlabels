@@ -9,7 +9,13 @@
     "name": "Overlabels",
     "twitch_login": "overlabels"
   },
-  "changelog": "Initial release. The second listed product, and the first to install a List and a chat command.",
+  "changelog": [
+    {
+      "version": 1,
+      "date": "2026-09-09",
+      "summary": "First release: your ten newest followers get racked as pins, and chat bowls them down with !bowl."
+    }
+  ],
   "min_overlabels_version": 1,
   "requires_integrations": [],
   "requires_bot": true,

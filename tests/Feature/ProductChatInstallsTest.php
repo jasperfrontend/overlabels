@@ -40,6 +40,7 @@ function chatRecipe(array $installs): Recipe
         'slug' => 'chat_test',
         'name' => 'Chat test',
         'version' => 1,
+        'changelog' => [['version' => 1, 'date' => '2026-01-01', 'summary' => 'Test fixture.']],
         'description' => 'A manifest that installs chat things only.',
         'author' => ['name' => 'Overlabels'],
         'requires_bot' => true,

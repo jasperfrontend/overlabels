@@ -9,7 +9,9 @@
     "name": "Overlabels",
     "twitch_login": "overlabels"
   },
-  "changelog": "Initial release. The first listed product: an install that creates an overlay and connects an integration, with no picker primitives at all.",
+  "changelog": [
+    { "version": 1, "date": "2026-09-09", "summary": "First release: viewers type !checkin and their city lands as a pin on a spinning globe." }
+  ],
   "min_overlabels_version": 1,
   "requires_integrations": ["checkin"],
   "requires_bot": true,

@@ -8,7 +8,7 @@
     "name": "Overlabels",
     "twitch_login": "overlabels"
   },
-  "changelog": "Initial release.",
+  "changelog": [{ "version": 1, "date": "2026-05-13", "summary": "First release: heads or tails, from chat or the dashboard." }],
   "min_overlabels_version": 1,
   "requires_integrations": [],
   "max_instances_per_user": 5,

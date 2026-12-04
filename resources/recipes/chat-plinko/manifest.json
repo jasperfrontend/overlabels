@@ -9,7 +9,9 @@
     "name": "Overlabels",
     "twitch_login": "overlabels"
   },
-  "changelog": "Initial release. The sixth product, and the first with its own physics: a board the overlay draws, fed by chat.",
+  "changelog": [
+    { "version": 1, "date": "2026-11-07", "summary": "First release: chat types !drop and a chip with their name bounces down a Plinko board." }
+  ],
   "min_overlabels_version": 1,
   "requires_integrations": [],
   "requires_bot": false,

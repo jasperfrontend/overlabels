@@ -65,6 +65,7 @@ function readinessThirdPartyProduct(): Recipe
     // three unrelated steps ahead of the integration in the checklist.
     $manifest['requires_bot'] = false;
     $manifest['version'] = 99;
+    $manifest['changelog'] = [['version' => 99, 'date' => '2026-01-01', 'summary' => 'Test fixture.'], ...$manifest['changelog']];
 
     return Recipe::create([
         'slug' => $manifest['slug'],

@@ -9,7 +9,9 @@
     "name": "Overlabels",
     "twitch_login": "overlabels"
   },
-  "changelog": "Initial release. The third product, and the first to install an overlay, an integration and a List together.",
+  "changelog": [
+    { "version": 1, "date": "2026-09-10", "summary": "First release: one shared tower your chat builds with !stack, until someone topples it." }
+  ],
   "min_overlabels_version": 1,
   "requires_integrations": ["tower"],
   "requires_bot": true,

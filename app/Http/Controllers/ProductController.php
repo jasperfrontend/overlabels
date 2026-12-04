@@ -67,6 +67,9 @@ class ProductController extends Controller
      */
     private const INSTALLED_FILTER = 'installed';
 
+    /** How long a new version wears the "Updated" badge on its shelf card. */
+    public const UPDATED_BADGE_DAYS = 28;
+
     /**
      * The games this account could still install: the dashboard's "Want
      * more?!" lands here. Games only, so alerts are not pitched as more
@@ -95,6 +98,7 @@ class ProductController extends Controller
                 'service' => $manifest['installs']['integrations'][0] ?? null,
                 'installs' => $this->installChips($manifest),
                 'installed' => in_array($manifest['slug'], $installed, true),
+                'updated' => self::recentlyUpdated($manifest),
             ])
             // Show all is one shelf per category in CATEGORIES order, then
             // anything uncategorised; slug order within a shelf, as before.
@@ -273,6 +277,7 @@ class ProductController extends Controller
                 'hero' => $manifest['hero'] ?? null,
                 'hero_alt' => $manifest['hero_alt'] ?? $manifest['name'].' on a Twitch stream',
                 'version' => $manifest['version'],
+                'changelog' => $manifest['changelog'] ?? [],
             ],
             'installed' => $this->installedFor($request->user(), $slug),
             'canonical' => $canonical,
@@ -385,6 +390,14 @@ class ProductController extends Controller
                 // the group titles the card's copy names. Null for a product
                 // whose manifest declares no designer.
                 'designer' => ProductDesigner::forProduct($manifest, $instance),
+                // The version the install points at, and what the versions
+                // after it changed: "You're on version 1. Version 2 is out."
+                'version' => $manifest['version'],
+                'installed_version' => $instance?->recipe?->version,
+                'newer' => array_values(array_filter(
+                    $manifest['changelog'] ?? [],
+                    fn (array $entry) => $instance?->recipe !== null && $entry['version'] > $instance->recipe->version,
+                )),
             ],
             'installed' => $installed,
             // The chat overlay's redacted-messages setting (`!hide`), for the
@@ -930,6 +943,24 @@ class ProductController extends Controller
      *
      * @return array<string, mixed>
      */
+    /**
+     * The shelf card's "Updated" badge: a version after the first, shipped in
+     * the last UPDATED_BADGE_DAYS days by its changelog date (never the day a
+     * row was written). A first release is not an update.
+     *
+     * @param  array<string, mixed>  $manifest
+     */
+    public static function recentlyUpdated(array $manifest): bool
+    {
+        $latest = $manifest['changelog'][0] ?? null;
+
+        if (! is_array($latest) || ($latest['version'] ?? 1) < 2 || ! isset($latest['date'])) {
+            return false;
+        }
+
+        return Carbon::parse($latest['date'])->startOfDay()->greaterThanOrEqualTo(now()->subDays(self::UPDATED_BADGE_DAYS)->startOfDay());
+    }
+
     private function installedView(RecipeInstance $instance, string $slug): array
     {
         $report = WiringReport::build(['products' => [WiringFacts::productSubject($instance)]]);

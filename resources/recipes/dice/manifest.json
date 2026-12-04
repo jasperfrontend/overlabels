@@ -8,7 +8,7 @@
     "name": "Overlabels",
     "twitch_login": "overlabels"
   },
-  "changelog": "Initial release. Second first-party recipe; validates the manifest shape generalises beyond Coin Flip.",
+  "changelog": [{ "version": 1, "date": "2026-05-13", "summary": "First release: roll a six-sided die from chat with !roll or from the dashboard." }],
   "min_overlabels_version": 1,
   "requires_integrations": [],
   "max_instances_per_user": 5,

@@ -56,9 +56,27 @@
       "description": "URL to an icon image (PNG/JPG/WebP). Optional."
     },
     "changelog": {
-      "type": "string",
-      "description": "Notes on what changed in this version.",
-      "maxLength": 2000
+      "type": "array",
+      "description": "What changed, one entry per version, newest first. Shown on the product page as What's new. The entry for the manifest's current version is required (checked by the validator), so a version cannot ship without one. A short summary sentence, then optional short New / Changed / Fixed lines: not a record of every commit.",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["version", "date", "summary"],
+        "properties": {
+          "version": { "type": "integer", "minimum": 1 },
+          "date": {
+            "type": "string",
+            "description": "The day this version shipped, YYYY-MM-DD. It is the version's date everywhere, never the day a row was written.",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "summary": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "new": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 300 } },
+          "changed": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 300 } },
+          "fixed": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 300 } }
+        }
+      }
     },
     "min_overlabels_version": {
       "type": "integer",

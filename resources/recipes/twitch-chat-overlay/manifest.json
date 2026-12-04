@@ -9,7 +9,15 @@
     "name": "Overlabels",
     "twitch_login": "overlabels"
   },
-  "changelog": "Version 2: a skin control and ten built-in skins, so a preset can change the shape of a message and not only its colors. Version 1 was the initial release: the fourth product, and the first that needs nothing beyond the overlay itself.",
+  "changelog": [
+    {
+      "version": 2,
+      "date": "2026-09-17",
+      "summary": "Ten looks to pick from, and a look can now change the shape of a message, not only its colors.",
+      "new": ["A skin control with ten built-in skins, from a terminal to speech bubbles to a news ticker.", "One-click presets on the product page."]
+    },
+    { "version": 1, "date": "2026-09-17", "summary": "First release: your chat on stream, with badges and emotes, read straight from Twitch." }
+  ],
   "min_overlabels_version": 1,
   "requires_integrations": [],
   "requires_bot": false,

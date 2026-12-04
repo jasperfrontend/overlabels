@@ -9,7 +9,13 @@
     "name": "Overlabels",
     "twitch_login": "overlabels"
   },
-  "changelog": "First release: Fourthwall alerts as a product of their own.",
+  "changelog": [
+    {
+      "version": 1,
+      "date": "2026-09-15",
+      "summary": "First release: a Fourthwall donation lands on your stream as an alert, with a sound, a spoken line and a message in chat."
+    }
+  ],
   "min_overlabels_version": 1,
   "requires_bot": false,
   "listed": true,

@@ -117,6 +117,7 @@ it('refuses a hyphenated slug on a recipe that exports control tags', function (
         'slug' => 'my-picker',
         'name' => 'My Picker',
         'version' => 1,
+        'changelog' => [['version' => 1, 'date' => '2026-01-01', 'summary' => 'Test fixture.']],
         'description' => 'x',
         'author' => ['name' => 'Overlabels'],
         'control_exports' => [['ref' => 'p', 'from' => 'pickers.p.result', 'key' => 'result']],

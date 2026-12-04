@@ -62,6 +62,12 @@ interface Product {
   /** One line under the Add to OBS button: how big to make the browser source. Null when the dialog's own advice is right. */
   obs_hint: string | null;
   designer: Designer | null;
+  /** The product's current version. */
+  version: number;
+  /** The version the install points at; null before install. */
+  installed_version: number | null;
+  /** Changelog entries for the versions after the installed one, newest first. */
+  newer: { version: number; date: string; summary: string }[];
 }
 /**
  * The product's designer, declared by its manifest. Picking a look happens
@@ -601,6 +607,18 @@ async function uninstall(): Promise<void> {
             </div>
           </dl>
           <p v-if="installed && installError" class="text-sm text-red-600 dark:text-red-400" role="alert">{{ installError }}</p>
+          <!-- An install on an older version: what the newer ones bring. -->
+          <div
+            v-if="installed && product.newer.length"
+            class="mt-2 max-w-[600px] rounded-md border border-sidebar-border p-3 text-sm text-foreground"
+          >
+            <p class="font-medium">You're on version {{ product.installed_version }}. Version {{ product.version }} is out.</p>
+            <ul class="mt-1.5 flex flex-col gap-1">
+              <li v-for="entry in product.newer" :key="entry.version">
+                <span class="text-muted-foreground">Version {{ entry.version }}:</span> {{ entry.summary }}
+              </li>
+            </ul>
+          </div>
         </div>
       </header>
 

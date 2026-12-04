@@ -68,6 +68,8 @@
             </div>
         </section>
 
+        @include('products._whats-new', ['changelog' => $product['changelog']])
+
         @include('welcome.footer')
     </div>
 </body>

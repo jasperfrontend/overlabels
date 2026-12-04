@@ -100,6 +100,7 @@ function ingredientsManifest(array $overrides = []): array
         'slug' => INGREDIENTS_SLUG,
         'name' => 'Ingredients fixture',
         'version' => 1,
+        'changelog' => [['version' => 1, 'date' => '2026-01-01', 'summary' => 'Test fixture.']],
         'description' => 'Fixture product for the ingredient tests.',
         'author' => ['name' => 'Overlabels'],
         'ingredients' => [

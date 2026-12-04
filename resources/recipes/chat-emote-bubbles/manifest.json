@@ -8,7 +8,9 @@
     "name": "Overlabels",
     "twitch_login": "overlabels"
   },
-  "changelog": "Initial release. The fifth product, and the second that needs nothing beyond the overlay itself.",
+  "changelog": [
+    { "version": 1, "date": "2026-09-26", "summary": "First release: every emote your chat types floats across your stream in a bubble." }
+  ],
   "min_overlabels_version": 1,
   "requires_integrations": [],
   "requires_bot": false,

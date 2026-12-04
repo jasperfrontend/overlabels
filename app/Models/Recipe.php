@@ -20,7 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string $author_name
  * @property string|null $author_twitch_login
  * @property string|null $icon_url
- * @property string|null $changelog
+ * @property list<array{version: int, date: string, summary: string, new?: list<string>, changed?: list<string>, fixed?: list<string>}>|null $changelog
  * @property int $min_overlabels_version
  * @property array<int, string> $requires_integrations
  * @property int|null $max_instances_per_user
@@ -54,6 +54,7 @@ class Recipe extends Model
         'min_overlabels_version' => 'integer',
         'max_instances_per_user' => 'integer',
         'requires_integrations' => 'array',
+        'changelog' => 'array',
         'manifest' => 'array',
         'is_first_party' => 'boolean',
     ];

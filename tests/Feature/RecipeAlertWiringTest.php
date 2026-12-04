@@ -106,6 +106,7 @@ function alertWiringManifest(array $wiring = []): array
         'slug' => ALERT_WIRING_SLUG,
         'name' => 'Alert wiring fixture',
         'version' => 1,
+        'changelog' => [['version' => 1, 'date' => '2026-01-01', 'summary' => 'Test fixture.']],
         'description' => 'Fixture product for the alert trigger and targeting ingredients.',
         'author' => ['name' => 'Overlabels'],
         'installs' => array_merge([

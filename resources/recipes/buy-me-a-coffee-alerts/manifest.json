@@ -9,7 +9,13 @@
     "name": "Overlabels",
     "twitch_login": "overlabels"
   },
-  "changelog": "First release: Buy Me a Coffee alerts as a product of their own.",
+  "changelog": [
+    {
+      "version": 1,
+      "date": "2026-09-15",
+      "summary": "First release: a Buy Me a Coffee supporter lands on your stream as an alert, with a sound, a spoken line and a message in chat."
+    }
+  ],
   "min_overlabels_version": 1,
   "requires_bot": false,
   "listed": true,

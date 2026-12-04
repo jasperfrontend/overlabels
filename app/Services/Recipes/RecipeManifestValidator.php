@@ -149,6 +149,59 @@ class RecipeManifestValidator
      * @param  array<string, mixed>  $manifest
      * @return list<array{pointer: string, message: string}>
      */
+    /**
+     * The changelog is the product page's What's new, newest first, one entry
+     * per version. A version cannot ship without its entry, and no entry may
+     * describe a version that does not exist yet. See
+     * docs/private/product-versioning.md, section 7.
+     *
+     * @param  array<string, mixed>  $manifest
+     * @return list<array{pointer: string, message: string}>
+     */
+    private function changelogErrors(array $manifest): array
+    {
+        $version = $manifest['version'] ?? null;
+        $entries = $manifest['changelog'] ?? null;
+
+        if (! is_int($version)) {
+            return [];
+        }
+
+        if (! is_array($entries) || $entries === []) {
+            return [['pointer' => '/changelog', 'message' => "Version {$version} has no changelog entry. Add one to the changelog list, newest first."]];
+        }
+
+        $errors = [];
+        $seen = [];
+        $previous = null;
+
+        foreach ($entries as $i => $entry) {
+            $entryVersion = is_array($entry) ? ($entry['version'] ?? null) : null;
+            if (! is_int($entryVersion)) {
+                continue;
+            }
+
+            if (in_array($entryVersion, $seen, true)) {
+                $errors[] = ['pointer' => "/changelog/{$i}/version", 'message' => "Version {$entryVersion} has two changelog entries."];
+            }
+            if ($entryVersion > $version) {
+                $errors[] = ['pointer' => "/changelog/{$i}/version", 'message' => "Changelog entry for version {$entryVersion}, but the manifest is version {$version}."];
+            }
+            if ($previous !== null && $entryVersion > $previous) {
+                $errors[] = ['pointer' => "/changelog/{$i}/version", 'message' => 'The changelog is newest first: version '.$entryVersion.' comes before version '.$previous.'.'];
+            }
+
+            $seen[] = $entryVersion;
+            $previous = $entryVersion;
+        }
+
+        if (! in_array($version, $seen, true)) {
+            $errors[] = ['pointer' => '/changelog', 'message' => "Version {$version} has no changelog entry. Add one to the changelog list, newest first."];
+        }
+
+        return $errors;
+    }
+
     private function semanticErrors(array $manifest, ?string $directory): array
     {
         $errors = [];
@@ -166,6 +219,10 @@ class RecipeManifestValidator
                 'pointer' => '/slug',
                 'message' => "Slug \"{$slug}\" has a hyphen, but this recipe has control_exports, whose tags would become [[[c:{$slug}:...]]]. Control identifiers use underscores.",
             ];
+        }
+
+        foreach ($this->changelogErrors($manifest) as $error) {
+            $errors[] = $error;
         }
 
         $optionSets = $manifest['primitives']['option_sets'] ?? [];

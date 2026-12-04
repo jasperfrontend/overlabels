@@ -8,7 +8,13 @@
     "name": "Overlabels",
     "twitch_login": "overlabels"
   },
-  "changelog": "Initial release. The first product whose game is refereed entirely by the server: every pond on screen draws the same round.",
+  "changelog": [
+    {
+      "version": 1,
+      "date": "2026-11-29",
+      "summary": "First release: chat joins the pond with !duck and pops snowballs at each other until one duck is left."
+    }
+  ],
   "min_overlabels_version": 1,
   "requires_integrations": [],
   "requires_bot": true,
