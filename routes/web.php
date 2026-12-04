@@ -6,6 +6,7 @@ use App\Http\Controllers\AlertsOverlayController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Ducks\DuckDesignController;
 use App\Http\Controllers\Ducks\DuckDesignerAuthController;
+use App\Http\Controllers\Ducks\DuckMintController;
 use App\Http\Controllers\EventDeletionController;
 use App\Http\Controllers\EventTemplateMappingController;
 use App\Http\Controllers\ExternalEventController;
@@ -378,7 +379,15 @@ Route::middleware(['auth.redirect', 'throttle:30,1'])->group(function () {
         ->where('publicId', '[a-z0-9]{10}')
         ->name('ducks.designs.destroy');
     Route::post('/ducks/active', [DuckDesignController::class, 'activate'])->name('ducks.active');
+    // Minting (Part D, E1): pick a number, then hold it for an hour as a pending mint.
+    Route::post('/ducks/mint/pick', [DuckMintController::class, 'pick'])->name('ducks.mint.pick');
+    Route::post('/ducks/mint', [DuckMintController::class, 'store'])->name('ducks.mint.store');
 });
+// Is this duck number still free? Available or not, nothing more.
+Route::get('/ducks/numbers/{number}', [DuckMintController::class, 'check'])
+    ->where('number', '[0-9]{1,13}')
+    ->middleware('throttle:60,1')
+    ->name('ducks.numbers.check');
 
 Route::get('/products', [ProductController::class, 'index'])->name('products.index');
 Route::get('/products/{slug}', [ProductController::class, 'pitch'])

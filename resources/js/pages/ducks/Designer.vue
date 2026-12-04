@@ -8,6 +8,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import DuckCanvas from '@/components/ducks/DuckCanvas.vue';
+import MintPanel, { type MintPicks } from '@/components/ducks/MintPanel.vue';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { DESIGNER_PREVIEW_SCALE } from '@/ducks/duckDesignCanvas';
 import { decodeDesign, encodeDesign, readDraft, writeDraft } from '@/ducks/duckDesignLink';
@@ -17,6 +18,14 @@ interface SavedDuck {
   id: string;
   design: DuckDesign;
   active: boolean;
+  /** Its number once minted; a minted duck never changes. */
+  number: number | null;
+}
+
+interface MintState {
+  picks: MintPicks;
+  pending: { design_id: string; number: number; expires_at: string } | null;
+  left_today: number;
 }
 
 const props = defineProps<{
@@ -26,6 +35,8 @@ const props = defineProps<{
   maxSaved: number;
   /** The saved duck a share link (?duck=<id>) names, if it still exists. */
   sharedDesign: DuckDesign | null;
+  /** Minting (Part D): the viewer's number picks and pending mint. Null for a guest. */
+  mint: MintState | null;
 }>();
 
 const MALLARD = SPECIES.findIndex((s) => s.key === 'mallard');
@@ -229,6 +240,18 @@ function load(saved: SavedDuck): void {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+/** The saved duck whose mint step is open, if any. */
+const minting = ref<string | null>(null);
+
+function openMint(id: string): void {
+  minting.value = id;
+  window.setTimeout(() => document.getElementById('mint')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+}
+
+const pendingUntil = computed(() =>
+  props.mint?.pending ? new Date(props.mint.pending.expires_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+);
+
 const presetName = computed(() => SPECIES.find((s) => s.key === design.value.preset)?.name ?? null);
 </script>
 
@@ -410,6 +433,10 @@ const presetName = computed(() => SPECIES.find((s) => s.key === design.value.pre
         <p class="mb-4 text-sm text-muted-foreground">
           {{ designs.length }} of {{ maxSaved }}. The one marked "Swimming" is the duck you get when you type <code class="font-mono">!duck</code>.
         </p>
+        <p v-if="mint?.pending" class="mb-4 border border-sky-500 p-3 text-sm">
+          Duck #{{ mint.pending.number.toLocaleString() }} is ready to mint until {{ pendingUntil }}. Open the Duck'n Quack panel in any channel on
+          Twitch to mint it for 100 Bits.
+        </p>
         <p v-if="!designs.length" class="text-sm text-muted-foreground">Nothing saved yet. Design a duck above and press "Save this duck".</p>
         <ul class="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-3">
           <li
@@ -421,6 +448,8 @@ const presetName = computed(() => SPECIES.find((s) => s.key === design.value.pre
             <div class="flex justify-center py-2">
               <DuckCanvas :design="saved.design" :scale="4" label="A saved duck" />
             </div>
+            <p v-if="saved.number !== null" class="text-sm font-semibold">Duck #{{ saved.number.toLocaleString() }}</p>
+            <p v-else-if="mint?.pending?.design_id === saved.id" class="text-sm">Ready to mint as #{{ mint.pending.number.toLocaleString() }}</p>
             <p v-if="saved.active" class="text-sm font-semibold text-sky-600 dark:text-sky-400">Swimming</p>
             <div class="flex flex-wrap gap-1.5">
               <button v-if="!saved.active" type="button" class="btn btn-sm btn-secondary cursor-pointer" :disabled="busy" @click="useDuck(saved.id)">
@@ -428,6 +457,15 @@ const presetName = computed(() => SPECIES.find((s) => s.key === design.value.pre
               </button>
               <button v-else type="button" class="btn btn-sm btn-cancel cursor-pointer" :disabled="busy" @click="useDuck(null)">Stop using it</button>
               <button type="button" class="btn btn-sm btn-cancel cursor-pointer" :disabled="busy" @click="load(saved)">Load</button>
+              <button
+                v-if="mint && saved.number === null && mint.pending?.design_id !== saved.id"
+                type="button"
+                class="btn btn-sm btn-cancel cursor-pointer"
+                :disabled="busy"
+                @click="openMint(saved.id)"
+              >
+                Mint it
+              </button>
               <button type="button" class="btn btn-sm btn-cancel cursor-pointer" @click="share(saved.id)">
                 {{ copiedShare === saved.id ? 'Link copied' : 'Share' }}
               </button>
@@ -441,6 +479,16 @@ const presetName = computed(() => SPECIES.find((s) => s.key === design.value.pre
             </div>
           </li>
         </ul>
+
+        <div v-if="mint && minting && designs.some((d) => d.id === minting)" id="mint" class="mt-6 scroll-mt-6">
+          <MintPanel
+            :design-id="minting"
+            :viewer-name="viewer?.name ?? ''"
+            :picks="mint.picks"
+            :left-today="mint.left_today"
+            @close="minting = null"
+          />
+        </div>
       </section>
     </main>
   </div>

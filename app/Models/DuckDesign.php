@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use LogicException;
 
 /**
@@ -19,6 +21,8 @@ use LogicException;
  * @property string $public_id
  * @property int $user_id
  * @property array<string, mixed> $design
+ * @property int|null $number
+ * @property Carbon|null $minted_at
  */
 class DuckDesign extends Model
 {
@@ -55,6 +59,8 @@ class DuckDesign extends Model
     {
         return [
             'design' => 'array',
+            'number' => 'integer',
+            'minted_at' => 'datetime',
         ];
     }
 
@@ -67,8 +73,31 @@ class DuckDesign extends Model
             $design->public_id = $id;
         });
 
-        static::updating(function () {
-            throw new LogicException('A duck design is immutable: save a new one instead.');
+        // Immutable, except the mint itself: number and minted_at, set once.
+        static::updating(function (DuckDesign $design) {
+            $minting = array_diff(array_keys($design->getDirty()), ['number', 'minted_at']) === []
+                && $design->getOriginal('number') === null;
+
+            if (! $minting) {
+                throw new LogicException('A duck design is immutable: save a new one instead.');
+            }
+        });
+    }
+
+    /**
+     * The mint (Part D): the design gets its number for good, and the number
+     * goes into the ledger of every number ever minted, which is what keeps
+     * it retired after the duck is gone. Once only.
+     */
+    public function markMinted(int $number): void
+    {
+        if ($this->number !== null) {
+            throw new LogicException('This duck is already minted.');
+        }
+
+        DB::transaction(function () use ($number) {
+            DB::table('minted_duck_numbers')->insert(['number' => $number, 'minted_at' => now()]);
+            $this->forceFill(['number' => $number, 'minted_at' => now()])->save();
         });
     }
 

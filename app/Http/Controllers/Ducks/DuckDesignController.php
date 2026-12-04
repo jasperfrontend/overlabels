@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\DuckDesign;
 use App\Models\User;
 use App\Services\Ducks\DuckDesignRules;
+use App\Services\Ducks\PendingMints;
 use App\Services\OgImageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -61,9 +62,19 @@ class DuckDesignController extends Controller
                 'id' => $d->public_id,
                 'design' => $d->design,
                 'active' => $d->id === $user->active_duck_design_id,
+                'number' => $d->number,
             ])->values() : [],
             'maxSaved' => self::MAX_SAVED,
             'sharedDesign' => $shared?->design,
+            // Minting (Part D, E1): the viewer's picks and their pending mint.
+            'mint' => $user ? [
+                'picks' => PendingMints::picks($user),
+                'pending' => ($pending = PendingMints::openFor($user)) === null ? null : [
+                    ...$pending,
+                    'expires_at' => $pending['expires_at']->toIso8601String(),
+                ],
+                'left_today' => PendingMints::leftToday($user),
+            ] : null,
         ]);
     }
 
