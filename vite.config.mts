@@ -26,6 +26,7 @@ export default defineConfig(() => ({
                 'resources/js/map/app.ts',
                 'resources/js/events-feed/app.ts',
                 'resources/js/help/main.ts',
+                'resources/js/ducks/card/mintedCard.ts',
             ],
             refresh: true,
         }),

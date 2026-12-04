@@ -120,6 +120,9 @@ class BotBuiltin extends Model
         ['command' => 'duck', 'permission_level' => 'everyone', 'owner' => self::OWNER_PRODUCT, 'service' => 'ducks'],
         ['command' => 'pop', 'permission_level' => 'everyone', 'owner' => self::OWNER_PRODUCT, 'service' => 'ducks'],
         ['command' => 'quack', 'permission_level' => 'everyone', 'owner' => self::OWNER_PRODUCT, 'service' => 'ducks'],
+        // A minted duck's card in chat (Part D, E5); backfilled to existing installs.
+        ['command' => 'myduck', 'permission_level' => 'everyone', 'owner' => self::OWNER_PRODUCT, 'service' => 'ducks'],
+        ['command' => 'showduck', 'permission_level' => 'everyone', 'owner' => self::OWNER_PRODUCT, 'service' => 'ducks'],
     ];
 
     /** Every table a streamer can claim a command name in; builtins outrank all of them in the command map. */

@@ -7,6 +7,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Ducks\DuckDesignController;
 use App\Http\Controllers\Ducks\DuckDesignerAuthController;
 use App\Http\Controllers\Ducks\DuckMintController;
+use App\Http\Controllers\Ducks\MintedDuckController;
 use App\Http\Controllers\EventDeletionController;
 use App\Http\Controllers\EventTemplateMappingController;
 use App\Http\Controllers\ExternalEventController;
@@ -388,6 +389,11 @@ Route::get('/ducks/numbers/{number}', [DuckMintController::class, 'check'])
     ->where('number', '[0-9]{1,13}')
     ->middleware('throttle:60,1')
     ->name('ducks.numbers.check');
+// A minted duck's card (Part D, E5). No leading zeros: one number, one URL.
+Route::get('/ducks/minted/{number}', [MintedDuckController::class, 'show'])
+    ->where('number', '[1-9][0-9]{0,12}')
+    ->middleware('throttle:60,1')
+    ->name('ducks.minted.show');
 
 Route::get('/products', [ProductController::class, 'index'])->name('products.index');
 Route::get('/products/{slug}', [ProductController::class, 'pitch'])

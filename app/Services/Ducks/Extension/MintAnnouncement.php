@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\BotModeratedChannels;
 use App\Services\Ducks\DuckProduct;
 use App\Services\Ducks\DuckService;
+use App\Services\Ducks\MintedDucks;
 
 /**
  * What a channel sees when a viewer mints a duck in it (Part D, E4).
@@ -47,6 +48,6 @@ final class MintAnnouncement
     {
         $name = $viewer->name ?: 'Someone';
 
-        return "{$name} just minted duck #".number_format($number)." here for {$bits} Bits! ".url('/ducks/minted/'.$number);
+        return "{$name} just minted duck #".number_format($number)." here for {$bits} Bits! ".MintedDucks::cardUrl($number);
     }
 }

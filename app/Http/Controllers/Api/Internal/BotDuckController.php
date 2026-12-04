@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Api\Internal;
 
 use App\Http\Controllers\Controller;
+use App\Models\DuckDesign;
 use App\Models\ExternalIntegration;
 use App\Models\User;
 use App\Services\Ducks\DuckPondGate;
 use App\Services\Ducks\DuckService;
 use App\Services\Ducks\DuckSupport;
+use App\Services\Ducks\MintedDucks;
 use App\Services\ViewerErasureService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -39,7 +41,7 @@ class BotDuckController extends Controller
     public function store(Request $request, string $login): JsonResponse
     {
         $data = $request->validate([
-            'action' => 'required|string|in:join,pop,quack',
+            'action' => 'required|string|in:join,pop,quack,myduck,showduck',
             'chatter_id' => 'required|string|max:32',
             'chatter_login' => 'required|string|max:64',
             'chatter_display_name' => 'required|string|max:64',
@@ -62,6 +64,14 @@ class BotDuckController extends Controller
             return response()->json(['reply' => null]);
         }
 
+        // The two card verbs (Part D, E5) only talk: they never put a duck in the pond.
+        if ($data['action'] === 'myduck') {
+            return response()->json(['reply' => self::myDuckReply($data['chatter_id'], $data['chatter_display_name'])]);
+        }
+        if ($data['action'] === 'showduck') {
+            return response()->json(['reply' => self::showDuckReply($data['args'] ?? '', $data['chatter_display_name'])]);
+        }
+
         // A chatter joining (or popping or quacking without a duck, which
         // joins first) starts with their sub tier's pops. Looked up only when
         // a duck is about to be made: Helix is never asked on an ordinary pop
@@ -80,6 +90,43 @@ class BotDuckController extends Controller
         };
 
         return response()->json(['reply' => null]);
+    }
+
+    /**
+     * `!myduck`: the card of the chatter's swimming duck, or an invite to
+     * design one when there is no card to show (no account, no duck, or a
+     * duck that swims without being minted).
+     */
+    public static function myDuckReply(string $chatterId, string $displayName): string
+    {
+        $design = DuckDesign::whereKey(User::where('twitch_id', $chatterId)->value('active_duck_design_id'))->first();
+
+        if ($design?->number !== null && MintedDucks::find($design->number) !== null) {
+            return "@{$displayName} your duck is #".number_format($design->number).': '.MintedDucks::cardUrl($design->number);
+        }
+
+        return "@{$displayName} you have no minted duck yet. Design yours at ".route('ducks.designer').' and mint it in the Overlabels extension.';
+    }
+
+    /**
+     * `!showduck <n>`: that duck's card. A number without a card (unknown,
+     * blocked, retired) gets the same answer as any other, like the page.
+     */
+    public static function showDuckReply(string $args, string $displayName): string
+    {
+        $word = ltrim(strtok(trim($args), ' ') ?: '', '#');
+        $digits = str_replace([',', '.'], '', $word);
+        if ($digits === '' || ! ctype_digit($digits) || strlen($digits) > 13) {
+            return "@{$displayName} which duck? Try !showduck 455";
+        }
+
+        $number = (int) $digits;
+        $design = MintedDucks::find($number);
+        if ($design === null) {
+            return "@{$displayName} there is no duck #".number_format($number).'.';
+        }
+
+        return 'Duck #'.number_format($number).' by '.($design->user->name ?? 'someone').': '.MintedDucks::cardUrl($number);
     }
 
     /** `left` / `l` and `right` / `r`; anything else lets SaveFellowDucks() pick. */
