@@ -8,6 +8,7 @@ use App\Models\OptionSet;
 use App\Models\OverlayControl;
 use App\Models\OverlayRevision;
 use App\Models\OverlayTemplate;
+use App\Models\ProductInstall;
 use App\Models\ProductVersion;
 use App\Models\Recipe;
 use App\Models\RecipeInstance;
@@ -310,22 +311,231 @@ it('goes back even for an overlay that had no history before the upgrade', funct
 });
 
 // ---------------------------------------------------------------------------
-// What it refuses
+// An edited overlay: left alone, the new version installed next to it
 // ---------------------------------------------------------------------------
 
-it('refuses an overlay the streamer edited, and changes nothing', function () {
-    $instance = styledSnowInstall();
-    $template = snowOverlayOf($instance);
+/** The streamer edits the code: from now on the overlay is theirs. */
+function upgradeEdit(OverlayTemplate $template): void
+{
     $template->update(['css' => $template->css.' .mine { color: red; }']);
     app(OverlayRevisions::class)->flush();
+}
+
+/** Everything about an overlay an upgrade could touch, but the name. */
+function upgradeFingerprint(OverlayTemplate $template): array
+{
+    $template->refresh();
+
+    return [
+        'slug' => $template->slug,
+        'source' => $template->only(['head', 'html', 'css', 'tts_message', 'chat_message']),
+        'controls' => OverlayControl::where('overlay_template_id', $template->id)->orderBy('key')->get(['key', 'type', 'value', 'config', 'label'])->toArray(),
+    ];
+}
+
+it('leaves an edited overlay exactly as it is, and installs the new version next to it, clean', function () {
+    $instance = styledSnowInstall();
+    $old = snowOverlayOf($instance);
+    upgradeEdit($old);
+    $before = upgradeFingerprint($old);
+    $name = $old->name;
     $v2 = snowVersion2($instance);
 
-    expect(fn () => app(ProductUpgrade::class)->upgrade($instance, $v2))->toThrow(RuntimeException::class);
+    app(ProductUpgrade::class)->upgrade($instance, $v2);
 
-    expect($instance->fresh()->recipe->version)->toBe(1)
-        ->and(snowOverlayOf($instance)->html)->not->toContain('data-v2')
-        ->and(app(ProductUpgrade::class)->plan($instance, $v2)['overlays'][0]['edited'])->toBeTrue();
+    $new = snowOverlayOf($instance);
+    expect($new->id)->not->toBe($old->id)
+        ->and(upgradeFingerprint($old))->toBe($before)
+        ->and($old->fresh()->name)->toBe(ProductUpgrade::editedName($name, 1))
+        ->and($new->html)->toContain('data-v2')
+        ->and($new->name)->toBe($name)
+        // Clean: the defaults, nothing of the streamer's carried over.
+        ->and(upgradeValue($new, 'opacity'))->toBe('100')
+        ->and(upgradeValue($new, 'flake_count'))->toBe('250')
+        ->and(upgradeValue($new, 'wind'))->toBe('5')
+        ->and($instance->fresh()->recipe_id)->toBe($v2->id)
+        ->and(ProductUpgrade::isEdited($new))->toBeFalse()
+        ->and($new->revisions()->pluck('author')->all())->toBe(['upgrade'])
+        ->and(RecipeInstance::where('user_id', $instance->user_id)->count())->toBe(1)
+        ->and(ProductInstall::where('recipe_instance_id', $instance->id)->sole()->static_overlay_ids)->toBe([$old->id, $new->id]);
 });
+
+it('says so in the plan, with both names', function () {
+    $instance = styledSnowInstall();
+    $old = snowOverlayOf($instance);
+    upgradeEdit($old);
+
+    $overlay = app(ProductUpgrade::class)->plan($instance, snowVersion2($instance))['overlays'][0];
+
+    expect($overlay['edited'])->toBeTrue()
+        ->and($overlay['kept_as'])->toBe(ProductUpgrade::editedName($old->name, 1))
+        ->and($overlay['new_name'])->toBe($old->name)
+        ->and($overlay['carried'])->toBe([])
+        ->and($overlay['reset'])->toBe([]);
+});
+
+it('never takes the edited overlay on uninstall', function () {
+    $instance = styledSnowInstall();
+    $old = snowOverlayOf($instance);
+    upgradeEdit($old);
+    app(ProductUpgrade::class)->upgrade($instance, snowVersion2($instance));
+    $new = snowOverlayOf($instance);
+
+    app(RecipeInstaller::class)->uninstall($instance->fresh());
+
+    expect(OverlayTemplate::find($old->id))->not->toBeNull()
+        ->and(OverlayTemplate::find($new->id))->toBeNull();
+});
+
+it('keeps an edited alert firing on its event, and leaves the new one unassigned', function () {
+    $user = upgradeUser();
+    $instance = upgradeInstall('ko-fi-alerts', 'ko_fi_alerts', $user);
+    $old = OverlayTemplate::findOrFail($instance->primitive_map['overlays']['tip_alert']);
+    upgradeEdit($old);
+
+    app(ProductUpgrade::class)->upgrade($instance, upgradeNextVersion($instance));
+
+    $new = OverlayTemplate::findOrFail($instance->fresh()->primitive_map['overlays']['tip_alert']);
+    $mapping = ExternalEventTemplateMapping::where('user_id', $user->id)->where('service', 'kofi')->where('event_type', 'donation')->sole();
+
+    expect($new->id)->not->toBe($old->id)
+        ->and($new->html)->toContain('data-v2')
+        ->and($mapping->overlay_template_id)->toBe($old->id)
+        ->and(ExternalEventTemplateMapping::where('overlay_template_id', $new->id)->exists())->toBeFalse()
+        // Out of the ledger, so an uninstall takes neither the alert nor what fires it.
+        ->and($instance->fresh()->primitive_map['alert_triggers']['external'] ?? [])->toBe([]);
+
+    app(RecipeInstaller::class)->uninstall($instance->fresh());
+
+    expect(OverlayTemplate::find($old->id))->not->toBeNull()
+        ->and($mapping->fresh())->not->toBeNull();
+});
+
+it('installs an overlay a version adds', function () {
+    $instance = styledSnowInstall();
+    $v2 = snowVersion2($instance);
+    $manifest = $v2->manifest;
+    $manifest['installs']['overlays'][] = ['ref' => 'extra', 'file' => 'snow.md'];
+    $v2->update(['manifest' => $manifest]);
+    $row = ProductVersion::where('slug', 'snow-overlay')->where('version', 2)->sole();
+    ProductVersion::create([...$row->only(['recipe_id', 'slug', 'version', 'file', 'document', 'source_hash']), 'overlay_ref' => 'extra']);
+
+    $plan = app(ProductUpgrade::class)->plan($instance, $v2);
+    app(ProductUpgrade::class)->upgrade($instance, $v2);
+
+    $map = $instance->fresh()->primitive_map['overlays'];
+    expect(collect($plan['overlays'])->firstWhere('ref', 'extra')['added'])->toBeTrue()
+        ->and(array_keys($map))->toBe(['snow', 'extra'])
+        ->and(OverlayTemplate::find($map['extra'])->html)->toContain('data-v2')
+        ->and(upgradeValue(OverlayTemplate::find($map['snow']), 'opacity'))->toBe('50');
+});
+
+// ---------------------------------------------------------------------------
+// Several overlays: decided per overlay, and "Back to version N"
+// ---------------------------------------------------------------------------
+
+/**
+ * A product with two overlays, both the snow document (refs `snow` and
+ * `second`), at version 40 so it collides with nothing a sync writes.
+ */
+function twoOverlayInstall(): RecipeInstance
+{
+    $catalog = app(RecipeCatalog::class);
+    $manifest = $catalog->find('snow-overlay');
+    $manifest['version'] = 40;
+    $manifest['changelog'] = [['version' => 40, 'date' => '2026-01-01', 'summary' => 'Two overlays.']];
+    $manifest['installs']['overlays'] = [['ref' => 'snow', 'file' => 'snow.md'], ['ref' => 'second', 'file' => 'snow.md']];
+
+    $recipe = Recipe::create([
+        'slug' => 'snow-overlay',
+        'version' => 40,
+        'name' => $manifest['name'],
+        'description' => $manifest['description'],
+        'author_name' => $manifest['author']['name'],
+        'requires_integrations' => [],
+        'manifest' => $manifest,
+        'is_first_party' => true,
+    ]);
+    $document = file_get_contents(RecipeInstaller::directoryFor('snow-overlay').DIRECTORY_SEPARATOR.'snow.md');
+    foreach (['snow', 'second'] as $ref) {
+        ProductVersion::create(['recipe_id' => $recipe->id, 'slug' => 'snow-overlay', 'version' => 40, 'overlay_ref' => $ref, 'file' => 'snow.md', 'document' => $document, 'source_hash' => hash('sha256', $document)]);
+    }
+
+    $instance = app(RecipeInstaller::class)->install($recipe, upgradeUser(), 'snow_overlay');
+    foreach ($instance->primitive_map['overlays'] as $id) {
+        upgradeSet(OverlayTemplate::find($id), 'opacity', '60');
+    }
+
+    return $instance;
+}
+
+function overlayOfRef(RecipeInstance $instance, string $ref): OverlayTemplate
+{
+    return OverlayTemplate::findOrFail($instance->fresh()->primitive_map['overlays'][$ref]);
+}
+
+it('decides per overlay: the unedited one in place, the edited one next to it', function () {
+    $instance = twoOverlayInstall();
+    $snow = overlayOfRef($instance, 'snow');
+    $second = overlayOfRef($instance, 'second');
+    upgradeEdit($second);
+
+    app(ProductUpgrade::class)->upgrade($instance, upgradeNextVersion($instance));
+
+    expect(overlayOfRef($instance, 'snow')->id)->toBe($snow->id)
+        ->and(overlayOfRef($instance, 'snow')->html)->toContain('data-v2')
+        ->and(upgradeValue($snow, 'opacity'))->toBe('60')
+        ->and(overlayOfRef($instance, 'second')->id)->not->toBe($second->id)
+        ->and($second->fresh()->html)->not->toContain('data-v2')
+        ->and($second->fresh()->name)->toBe(ProductUpgrade::editedName($second->name, 40))
+        ->and($instance->fresh()->recipe->version)->toBe(41)
+        // The edited path leaves no state of the new overlay to go back to.
+        ->and(app(ProductUpgrade::class)->backPlan($instance->fresh()))->toBeNull();
+});
+
+it('goes back to version N, every overlay together, and points the install back', function () {
+    $instance = twoOverlayInstall();
+    $v40 = $instance->recipe;
+    app(ProductUpgrade::class)->upgrade($instance, upgradeNextVersion($instance));
+    $instance->refresh();
+
+    expect(app(ProductUpgrade::class)->backPlan($instance)['to'])->toBe(40);
+
+    app(ProductUpgrade::class)->back($instance);
+
+    expect($instance->fresh()->recipe_id)->toBe($v40->id)
+        ->and(overlayOfRef($instance, 'snow')->html)->not->toContain('data-v2')
+        ->and(overlayOfRef($instance, 'second')->html)->not->toContain('data-v2')
+        ->and(upgradeValue(overlayOfRef($instance, 'second'), 'opacity'))->toBe('60')
+        ->and(app(ProductUpgrade::class)->backPlan($instance->fresh()))->toBeNull();
+});
+
+it('offers no Back for a one-overlay product: its history is the way back', function () {
+    $instance = styledSnowInstall();
+    app(ProductUpgrade::class)->upgrade($instance, snowVersion2($instance));
+
+    expect(app(ProductUpgrade::class)->backPlan($instance->fresh()))->toBeNull();
+});
+
+it('goes back from the product page', function () {
+    $instance = twoOverlayInstall();
+    $v40 = $instance->recipe;
+    app(ProductUpgrade::class)->upgrade($instance, upgradeNextVersion($instance));
+
+    $this->actingAs($instance->user)
+        ->get(route('products.manage', 'snow-overlay'))
+        ->assertInertia(fn ($page) => $page->where('back.to', 40));
+
+    $this->actingAs($instance->user)
+        ->post(route('products.back', 'snow-overlay'))
+        ->assertRedirect(route('products.manage', 'snow-overlay'));
+
+    expect($instance->fresh()->recipe_id)->toBe($v40->id);
+});
+
+// ---------------------------------------------------------------------------
+// What it refuses
+// ---------------------------------------------------------------------------
 
 it('does not count Designer values as an edit', function () {
     $instance = styledSnowInstall();
@@ -445,12 +655,16 @@ it('updates from the product page and tells open overlays to reload', function (
     Event::assertDispatched(TemplateUpdated::class);
 });
 
-it('says why when the page cannot update', function () {
+it('says why when the page cannot update, and the page itself still works', function () {
     $instance = styledSnowInstall();
-    $template = snowOverlayOf($instance);
-    $template->update(['css' => $template->css.' .mine { color: red; }']);
-    app(OverlayRevisions::class)->flush();
+    // A version whose documents were never stored.
     snowVersion2($instance);
+    ProductVersion::where('slug', 'snow-overlay')->where('version', 2)->delete();
+
+    $this->actingAs($instance->user)
+        ->get(route('products.manage', 'snow-overlay'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('upgrade', null));
 
     $this->actingAs($instance->user)
         ->post(route('products.upgrade', 'snow-overlay'))

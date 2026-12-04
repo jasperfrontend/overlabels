@@ -345,7 +345,19 @@ class RecipeInstaller
             throw new RuntimeException("Recipe '{$recipe->slug}' names an overlay file that does not exist: {$file}");
         }
 
-        $overlay = self::overlayFromDocument($markdown, $answers);
+        return self::createOverlay($user, self::overlayFromDocument($markdown, $answers));
+    }
+
+    /**
+     * Create an overlay from what a document ships (overlayFromDocument()),
+     * private, with its controls at their defaults. An install and the
+     * upgrade of an edited overlay (which installs the new version next to
+     * it) both make their overlays here.
+     *
+     * @param  array{fields: array<string, mixed>, controls: list<array<string, mixed>>}  $overlay
+     */
+    public static function createOverlay(User $user, array $overlay): OverlayTemplate
+    {
         $fields = $overlay['fields'];
         $fields['is_public'] = false;
 

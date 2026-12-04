@@ -408,7 +408,11 @@ class ProductController extends Controller
             ],
             // What Update would do, for its confirm dialog. Null when the
             // install is on the newest version.
-            'upgrade' => $upgradeTo ? app(ProductUpgrade::class)->plan($instance, $upgradeTo) : null,
+            'upgrade' => $upgradeTo ? $this->upgradePlan($instance, $upgradeTo) : null,
+            // "Back to version N", for a product with several overlays that
+            // were all updated in place. A one-overlay product goes back from
+            // its overlay's history.
+            'back' => $instance && ($back = app(ProductUpgrade::class)->backPlan($instance)) ? ['to' => $back['to']] : null,
             'installed' => $installed,
             // The chat overlay's redacted-messages setting (`!hide`), for the
             // card that points at /settings/chat. Null for every other
@@ -643,6 +647,50 @@ class ProductController extends Controller
 
         // The page itself is the confirmation: the version line is gone.
         return redirect()->route('products.manage', $slug);
+    }
+
+    /** Restore every overlay's state from before the last update, and point the install back. */
+    public function back(Request $request, string $slug): RedirectResponse
+    {
+        $slug = $this->canonical($slug);
+        $this->listedManifest($slug);
+        $user = $request->user();
+        $instance = $this->instanceFor($user, $slug);
+
+        if (! $instance) {
+            return redirect()->route('products.manage', $slug);
+        }
+
+        try {
+            $instance = app(ProductUpgrade::class)->back($instance);
+        } catch (RuntimeException $e) {
+            return redirect()->route('products.manage', $slug)->withErrors(['back' => $e->getMessage()]);
+        }
+
+        if ($user->twitch_id) {
+            OverlayTemplate::whereIn('id', array_values($instance->primitive_map['overlays'] ?? []))
+                ->pluck('slug')
+                ->each(fn (string $overlaySlug) => TemplateUpdated::dispatch($overlaySlug, $user->twitch_id));
+        }
+
+        return redirect()->route('products.manage', $slug);
+    }
+
+    /**
+     * What Update would do. A version whose documents are not stored (a sync
+     * that has not run) offers no update rather than breaking the page.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function upgradePlan(RecipeInstance $instance, Recipe $to): ?array
+    {
+        try {
+            return app(ProductUpgrade::class)->plan($instance, $to);
+        } catch (RuntimeException $e) {
+            report($e);
+
+            return null;
+        }
     }
 
     /** The newest synced version of a product, or null when none is synced yet. */

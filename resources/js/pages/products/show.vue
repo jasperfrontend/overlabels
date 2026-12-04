@@ -141,7 +141,17 @@ interface Upgrade {
   from: number;
   to: number;
   entry: { summary: string } | null;
-  overlays: { ref: string; name: string; edited: boolean; carried: string[]; reset: { label: string; reason: UpgradeReason }[] }[];
+  overlays: {
+    ref: string;
+    name: string;
+    type: string;
+    edited: boolean;
+    added: boolean;
+    new_name: string;
+    kept_as: string | null;
+    carried: string[];
+    reset: { label: string; reason: UpgradeReason }[];
+  }[];
 }
 
 const props = defineProps<{
@@ -162,6 +172,8 @@ const props = defineProps<{
   chat_redact?: { enabled: boolean; command: string } | null;
   /** What Update would do, for its confirm dialog. Null when the install is on the newest version. */
   upgrade: Upgrade | null;
+  /** "Back to version N": a product with several overlays, all updated in place. */
+  back: { to: number } | null;
 }>();
 
 const page = usePage<AppPageProps>();
@@ -540,9 +552,6 @@ watch(
 
 const { confirm } = useConfirm();
 
-// An edited overlay gets the new version installed next to it, which is not
-// built yet: until then there is no Update button for it.
-const upgradeBlocked = computed(() => props.upgrade?.overlays.some((overlay) => overlay.edited) ?? false);
 const upgradeError = computed(() => (page.props.errors as Record<string, string> | undefined)?.upgrade);
 const upgrading = ref(false);
 
@@ -560,16 +569,43 @@ async function upgradeProduct(): Promise<void> {
 
   const parts: string[] = [];
   if (plan.entry) parts.push(`What's new: ${plan.entry.summary}`);
+  const several = plan.overlays.length > 1;
   for (const overlay of plan.overlays) {
     const lines: string[] = [];
-    if (overlay.carried.length) lines.push(`Your settings that carry over: ${overlay.carried.join(', ')}.`);
-    if (overlay.reset.length) {
-      lines.push('Back to the new default:');
-      lines.push(...overlay.reset.map((reset) => `- ${reset.label} (${RESET_REASONS[reset.reason]})`));
+    if (overlay.added) {
+      lines.push(`New in version ${plan.to}: ${overlay.new_name}.`);
+    } else if (overlay.edited && overlay.type === 'alert') {
+      lines.push(
+        `You changed the alert ${overlay.name}, so we left it alone as "${overlay.kept_as}", and it still fires on its events. ` +
+          `Version ${plan.to} is installed next to it as ${overlay.new_name}, not assigned to any event yet. Pick its event on the Triggers page when you want it.`,
+      );
+    } else if (overlay.edited) {
+      lines.push(
+        `You changed ${overlay.name}, so we left it alone as "${overlay.kept_as}". Version ${plan.to} is installed next to it as ${overlay.new_name}. ` +
+          'Your OBS still shows your own version until you switch the browser source.',
+      );
+    } else {
+      if (overlay.carried.length) lines.push(`Your settings that carry over: ${overlay.carried.join(', ')}.`);
+      if (overlay.reset.length) {
+        lines.push('Back to the new default:');
+        lines.push(...overlay.reset.map((reset) => `- ${reset.label} (${RESET_REASONS[reset.reason]})`));
+      }
     }
-    if (lines.length) parts.push((plan.overlays.length > 1 ? `${overlay.name}\n` : '') + lines.join('\n'));
+    if (lines.length) parts.push((several && !overlay.added ? `${overlay.name}\n` : '') + lines.join('\n'));
   }
-  parts.push(`Your overlay keeps its link in OBS. Want version ${plan.from} back? Restore it from the overlay's history.`);
+
+  // Going back is a restore of the state from before the update, which only
+  // an overlay updated in place has.
+  const inPlace = plan.overlays.filter((overlay) => !overlay.edited && !overlay.added);
+  if (inPlace.length === plan.overlays.length) {
+    parts.push(
+      several
+        ? `Your overlays keep their links in OBS. Want version ${plan.from} back? "Back to version ${plan.from}" on this page undoes the update.`
+        : `Your overlay keeps its link in OBS. Want version ${plan.from} back? Restore it from the overlay's history.`,
+    );
+  } else if (inPlace.length) {
+    parts.push(several ? 'The overlays updated in place keep their links in OBS.' : 'Your overlay keeps its link in OBS.');
+  }
 
   const ok = await confirm({
     title: `Update ${props.product.name} to version ${plan.to}?`,
@@ -588,6 +624,23 @@ async function upgradeProduct(): Promise<void> {
       onFinish: () => (upgrading.value = false),
     },
   );
+}
+
+const backError = computed(() => (page.props.errors as Record<string, string> | undefined)?.back);
+
+async function backToVersion(): Promise<void> {
+  const back = props.back;
+  if (!back) return;
+  const ok = await confirm({
+    title: `Back to version ${back.to}?`,
+    message:
+      `Every overlay of ${props.product.name} goes back to how it was just before the update: the code, your values and the controls. ` +
+      "Live values stay as they are now, and what you have now is kept in each overlay's history.",
+    confirmLabel: `Back to version ${back.to}`,
+    tone: 'neutral',
+  });
+  if (!ok) return;
+  router.post(route('products.back', props.product.slug), {}, { preserveScroll: true });
 }
 
 const uninstallError = computed(() => (page.props.errors as Record<string, string> | undefined)?.uninstall);
@@ -681,12 +734,16 @@ async function uninstall(): Promise<void> {
               </li>
             </ul>
             <div v-if="upgrade" class="mt-3">
-              <p v-if="upgradeBlocked" class="text-muted-foreground">You changed this overlay's code, so it cannot be updated in place yet.</p>
-              <button v-else type="button" class="btn btn-primary cursor-pointer" :disabled="upgrading" @click="upgradeProduct">
+              <button type="button" class="btn btn-primary cursor-pointer" :disabled="upgrading" @click="upgradeProduct">
                 {{ upgrading ? 'Updating...' : `Update to version ${upgrade.to}` }}
               </button>
               <p v-if="upgradeError" class="mt-2 text-red-600 dark:text-red-400" role="alert">{{ upgradeError }}</p>
             </div>
+          </div>
+          <!-- After an update of a product with several overlays: undo it in one go. -->
+          <div v-if="installed && back" class="mt-2 flex flex-wrap items-center gap-3 text-sm">
+            <button type="button" class="btn btn-secondary cursor-pointer" @click="backToVersion">Back to version {{ back.to }}</button>
+            <p v-if="backError" class="text-red-600 dark:text-red-400" role="alert">{{ backError }}</p>
           </div>
         </div>
       </header>
