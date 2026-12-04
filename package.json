@@ -5,6 +5,7 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
+        "build:extension": "vite build --config vite.extension.config.mts",
         "dev": "vite",
         "format": "prettier --write resources/",
         "format:check": "prettier --check resources/",

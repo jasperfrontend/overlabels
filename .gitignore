@@ -5,6 +5,7 @@ _ide_helper_models.php
 /bootstrap/ssr
 /node_modules
 /public/build
+/extension/dist
 /public/hot
 /public/storage
 /public/help-reference-index.json
