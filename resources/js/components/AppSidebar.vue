@@ -23,6 +23,7 @@ import {
   LayoutGrid,
   LogIn,
   MapPin,
+  Megaphone,
   Newspaper,
   Lightbulb,
   Package,
@@ -224,6 +225,7 @@ const adminNavItems = computed<NavItem[]>(() => {
     { title: 'Audit Log', href: route('admin.audit.index'), icon: FileText },
     { title: 'Lockdown', href: route('admin.lockdown.index'), icon: ShieldAlert },
     { title: 'Updates', href: route('admin.updates.index'), icon: Newspaper },
+    { title: 'Announcements', href: route('admin.announcements.index'), icon: Megaphone },
     { title: 'Highlights', href: route('admin.highlights.index'), icon: Lightbulb },
     { title: 'Twitch Bot', href: route('admin.twitchbot.index'), icon: BotIcon },
   ];

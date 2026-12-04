@@ -52,6 +52,8 @@ const form = useForm({
   body: props.update?.body ?? '',
   compiled_css: props.update?.compiled_css ?? '',
   published_at: toLocalDateTimeInput(props.update?.published_at ?? null),
+  // Only on publishing: a notification goes out once, never on an edit.
+  notify_users: false,
 });
 
 function syncTagsFromInput() {
@@ -264,6 +266,16 @@ const bodyExtensions = computed(() => [cmHtml(), baseTheme, ...(isDark.value ? [
             <input id="field-tags" v-model="tagsInput" placeholder="kits, kofi, release" class="input-border" @input="syncTagsFromInput" />
             <p v-if="form.errors.tags" class="text-xs text-destructive">{{ form.errors.tags }}</p>
             <p class="text-xs text-muted-foreground">Stored exactly as you type them - no HTML, case preserved.</p>
+            <label v-if="!isEditing" class="mt-3 flex cursor-pointer items-start gap-2 text-sm">
+              <input v-model="form.notify_users" type="checkbox" class="mt-0.5 cursor-pointer" />
+              <span>
+                Notify users
+                <span class="block text-xs text-muted-foreground"
+                  >Sends this post as News to every account, wherever their notification settings say.</span
+                >
+              </span>
+            </label>
+            <p v-if="form.errors.notify_users" class="text-xs text-destructive">{{ form.errors.notify_users }}</p>
             <div class="mt-3 flex gap-2">
               <button type="submit" :disabled="form.processing" class="btn btn-primary cursor-pointer">
                 <Save class="mr-2 h-4 w-4" />

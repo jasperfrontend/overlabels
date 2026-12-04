@@ -3,7 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\SendNotifications;
 use App\Models\Update;
+use App\Models\User;
+use App\Notifications\NotificationKinds;
+use App\Notifications\NotificationPayload;
 use App\Services\AdminAuditService;
 use App\Support\Frontmatter;
 use Closure;
@@ -11,6 +15,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -48,6 +54,15 @@ class AdminUpdateController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
+        $notify = $request->validate(['notify_users' => 'boolean'])['notify_users'] ?? false;
+
+        // A post dated in the future is invisible until then, so a
+        // notification now would link to a page that is not there.
+        if ($notify && isset($data['published_at']) && Carbon::parse($data['published_at'])->isFuture()) {
+            throw ValidationException::withMessages([
+                'notify_users' => 'This post is dated in the future, so nobody could open it yet. Notify only when it is published now.',
+            ]);
+        }
 
         $update = Update::create([
             'title' => $data['title'],
@@ -59,14 +74,17 @@ class AdminUpdateController extends Controller
             'published_at' => $data['published_at'] ?? now(),
         ]);
 
+        $notified = $notify ? $this->notifyUsers($update) : null;
+
         $this->audit->log($request->user(), 'update.created', 'Update', $update->id, [
             'slug' => $update->slug,
             'title' => $update->title,
+            ...($notified !== null ? ['notified' => $notified] : []),
         ], $request);
 
         return redirect()
             ->route('admin.updates.edit', $update->id)
-            ->with('message', 'Update published.');
+            ->with('message', $notified !== null ? 'Update published, and on its way to '.$notified.' accounts.' : 'Update published.');
     }
 
     public function edit(Update $update): Response
@@ -117,6 +135,26 @@ class AdminUpdateController extends Controller
         return redirect()
             ->route('admin.updates.index')
             ->with('message', 'Update deleted.');
+    }
+
+    /**
+     * The post as a `news` notification to every account (Part N, N6), each
+     * account's grid deciding where it goes. Returns how many accounts.
+     */
+    private function notifyUsers(Update $update): int
+    {
+        $recipients = User::where('is_system_user', false)->pluck('id')->all();
+
+        SendNotifications::dispatch($recipients, [
+            'kind' => NotificationKinds::NEWS,
+            'title' => Str::limit($update->title, NotificationPayload::TITLE_MAX - 3),
+            'body' => $update->excerpt !== null ? Str::limit(trim(strip_tags(Str::markdown($update->excerpt))), 500) : null,
+            'link' => route('updates.show', $update->slug, false),
+            'tone' => 'news',
+            'details' => ['update_id' => $update->id],
+        ]);
+
+        return count($recipients);
     }
 
     /**

@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Jobs\AnnounceProductVersion;
+use App\Models\Recipe;
 use App\Services\Recipes\RecipeCatalog;
 use Illuminate\Console\Command;
 
@@ -11,6 +13,11 @@ use Illuminate\Console\Command;
  * not only when its first streamer installs it. Run by the container
  * entrypoint on the web role after the migrations. Idempotent: a second run
  * with nothing changed writes nothing.
+ *
+ * A version this run meets for the first time is announced to the streamers
+ * who use the product (AnnounceProductVersion). Only here, at deploy: the
+ * other callers of the catalogue sync (an install, the revision backfill)
+ * never announce, so a version is announced once, when it ships.
  */
 class SyncRecipes extends Command
 {
@@ -31,6 +38,10 @@ class SyncRecipes extends Command
                     $row['new'] ? 'NEW VERSION, ' : '',
                     $row['documents'],
                 ));
+            }
+
+            if ($row['new'] && $row['version'] > 1) {
+                AnnounceProductVersion::dispatch(Recipe::where('slug', $slug)->where('version', $row['version'])->value('id'));
             }
         }
 

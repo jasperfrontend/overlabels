@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AdminAccessLogController;
 use App\Http\Controllers\Admin\AdminAccessTokenController;
+use App\Http\Controllers\Admin\AdminAnnouncementController;
 use App\Http\Controllers\Admin\AdminAuditLogController;
 use App\Http\Controllers\Admin\AdminBanController;
 use App\Http\Controllers\Admin\AdminDashboardController;
@@ -110,6 +111,10 @@ Route::prefix('admin')
 
         // Twitch Bot (@overlabels shared account)
         Route::get('/twitchbot', [AdminTwitchBotController::class, 'index'])->name('twitchbot.index');
+
+        // Announcements: one notification to everyone, or to a product's active streamers
+        Route::get('/announcements', [AdminAnnouncementController::class, 'index'])->name('announcements.index');
+        Route::post('/announcements', [AdminAnnouncementController::class, 'store'])->name('announcements.store');
 
         // Updates (blog-style platform announcements)
         Route::get('/updates', [AdminUpdateController::class, 'index'])->name('updates.index');
