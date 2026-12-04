@@ -36,6 +36,7 @@ class DuckPondUpdated implements ShouldBroadcastNow
      * @param  array<string, mixed>|null  $pop  a ball just thrown, fully decided
      * @param  array<string, mixed>|null  $round  the round, when it moved (DuckPond::toPond)
      * @param  list<int>  $removed  ducks that left the pond for good (cleared at a round's end)
+     * @param  array{number: int, at: float}|null  $mint  a duck just minted in this channel: the pond's mint splash (Part D, E4)
      */
     public function __construct(
         public string $broadcasterId,
@@ -43,6 +44,7 @@ class DuckPondUpdated implements ShouldBroadcastNow
         public ?array $pop = null,
         public ?array $round = null,
         public array $removed = [],
+        public ?array $mint = null,
     ) {}
 
     /**
@@ -57,7 +59,10 @@ class DuckPondUpdated implements ShouldBroadcastNow
 
     public function broadcastWith(): array
     {
-        return ['ducks' => $this->ducks, 'pop' => $this->pop, 'round' => $this->round, 'removed' => $this->removed];
+        $payload = ['ducks' => $this->ducks, 'pop' => $this->pop, 'round' => $this->round, 'removed' => $this->removed];
+
+        // Only on a mint: every other delta keeps its shape.
+        return $this->mint === null ? $payload : [...$payload, 'mint' => $this->mint];
     }
 
     public function broadcastAs(): string

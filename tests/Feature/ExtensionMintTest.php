@@ -1,12 +1,19 @@
 <?php
 
+use App\Events\DuckPondUpdated;
+use App\Models\BotChatOutbox;
 use App\Models\DuckDesign;
+use App\Models\RecipeInstance;
 use App\Models\User;
+use App\Services\BotModeratedChannels;
 use App\Services\Ducks\DuckNumbers;
+use App\Services\Ducks\DuckProduct;
 use App\Services\Ducks\Extension\ExtensionJwt;
 use App\Services\Ducks\PendingMints;
+use App\Services\Recipes\RecipeCatalog;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 
 uses(DatabaseTransactions::class);
@@ -203,4 +210,92 @@ it('records Bits spent with nothing to mint, and mints nothing', function () {
         ->assertStatus(409)->assertJsonPath('outcome', 'unfulfilled');
 
     expect(DB::table('extension_transactions')->where('transaction_id', 'tx-nothing')->value('outcome'))->toBe('unfulfilled');
+});
+
+/*
+ * After the mint (E4): the bot's one line in the channel where it happened,
+ * and the mint splash in that channel's pond.
+ */
+
+/** A streamer whose channel the viewer mints in; $moderated null = mod status unknown. */
+function extChannel(bool $botEnabled = true, ?bool $moderated = true, bool $pond = true): User
+{
+    $streamer = User::factory()->create(['twitch_id' => (string) fake()->unique()->numberBetween(700000000, 799999999), 'bot_enabled' => $botEnabled]);
+    $id = (string) $streamer->twitch_id;
+    app()->instance(BotModeratedChannels::class, new class($moderated === null ? null : ($moderated ? [$id] : [])) extends BotModeratedChannels
+    {
+        public function __construct(private readonly ?array $ids) {}
+
+        public function broadcasterIds(): ?array
+        {
+            return $this->ids;
+        }
+    });
+    if ($pond) {
+        $catalog = app(RecipeCatalog::class);
+        $recipe = $catalog->sync($catalog->find(DuckProduct::SLUG));
+        RecipeInstance::create(['recipe_id' => $recipe->id, 'user_id' => $streamer->id, 'instance_slug' => 'ducks_'.$streamer->id]);
+    }
+
+    return $streamer;
+}
+
+function extMintIn(User $channel, User $viewer, string $transactionId): void
+{
+    test()->withToken(extToken($viewer, ['channel_id' => (string) $channel->twitch_id]))
+        ->postJson(route('api.extension.mint'), ['receipt' => extReceipt($viewer, $transactionId)])
+        ->assertOk();
+}
+
+it('announces a mint once in that channel: one bot line and one mint splash', function () {
+    Event::fake([DuckPondUpdated::class]);
+    $channel = extChannel();
+    [$viewer, , $number] = extReady();
+
+    extMintIn($channel, $viewer, 'tx-announced');
+    extMintIn($channel, $viewer, 'tx-announced'); // the same receipt again announces nothing
+
+    $lines = BotChatOutbox::where('user_id', $channel->id)->pluck('message');
+    expect($lines)->toHaveCount(1)
+        ->and($lines[0])->toBe($viewer->name.' just minted duck #'.number_format($number).' here for 100 Bits! '.url('/ducks/minted/'.$number));
+
+    Event::assertDispatchedTimes(DuckPondUpdated::class, 1);
+    Event::assertDispatched(DuckPondUpdated::class, fn (DuckPondUpdated $e) => $e->broadcasterId === (string) $channel->twitch_id
+        && $e->ducks === []
+        && $e->broadcastWith()['mint']['number'] === $number
+        && is_float($e->broadcastWith()['mint']['at']));
+});
+
+it('posts nothing where the bot is off, not a moderator, or its mod status is unknown', function (bool $botEnabled, ?bool $moderated) {
+    Event::fake([DuckPondUpdated::class]);
+    $channel = extChannel($botEnabled, $moderated);
+    [$viewer] = extReady();
+
+    extMintIn($channel, $viewer, 'tx-quiet-'.Str::random(6));
+
+    expect(BotChatOutbox::where('user_id', $channel->id)->count())->toBe(0);
+    Event::assertDispatchedTimes(DuckPondUpdated::class, 1); // the pond splashes all the same
+})->with([
+    'bot off' => [false, true],
+    'not a moderator' => [true, false],
+    'mod status unknown' => [true, null],
+]);
+
+it('splashes no pond where Duck\'n Quack is not installed, and announces nothing in a channel Overlabels does not know', function () {
+    Event::fake([DuckPondUpdated::class]);
+    $channel = extChannel(pond: false);
+    [$viewer] = extReady();
+    extMintIn($channel, $viewer, 'tx-no-pond');
+
+    expect(BotChatOutbox::where('user_id', $channel->id)->count())->toBe(1);
+    Event::assertNotDispatched(DuckPondUpdated::class);
+
+    [$stranger] = extReady();
+    $before = BotChatOutbox::count();
+    test()->withToken(extToken($stranger, ['channel_id' => '799999999999']))
+        ->postJson(route('api.extension.mint'), ['receipt' => extReceipt($stranger, 'tx-unknown-channel')])
+        ->assertOk()->assertJsonPath('outcome', 'minted');
+
+    expect(BotChatOutbox::count())->toBe($before);
+    Event::assertNotDispatched(DuckPondUpdated::class);
 });

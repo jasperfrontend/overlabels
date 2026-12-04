@@ -44,7 +44,8 @@ import { duckAt } from './duckMotion';
 import type { BubbleSpan, PondDuck, PondPop, PondState } from './duckPondState';
 import {
   ballAt,
-  confettiProgress,
+  CONFETTI_SECONDS,
+  confettiNow,
   diveDepth,
   EMPTY_POND,
   farewellText,
@@ -666,14 +667,14 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
   }
 
   function drawConfetti(serverNow: number): void {
-    const progress = confettiProgress(state.round, serverNow);
-    if (progress === null) {
+    const confetti = confettiNow(state, serverNow);
+    if (confetti === null) {
       confettiMesh.count = 0;
       return;
     }
     const s = look.scale;
-    const t = progress * 2; // seconds since the win
-    const seed = state.round.number;
+    const t = confetti.progress * CONFETTI_SECONDS; // seconds since the win or the mint
+    const seed = confetti.seed;
     for (let i = 0; i < CONFETTI_PIECES; i++) {
       const x0 = hash01(i, seed) * width;
       const y0 = height + hash01(i + 1000, seed) * height * 0.6;

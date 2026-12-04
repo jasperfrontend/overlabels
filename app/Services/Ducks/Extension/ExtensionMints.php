@@ -60,7 +60,8 @@ final class ExtensionMints
             throw ValidationException::withMessages(['receipt' => $problem]);
         }
 
-        return DB::transaction(function () use ($viewer, $transactionId, $twitchUserId, $sku, $bits, $inDevelopment) {
+        $fresh = null;
+        $answer = DB::transaction(function () use ($viewer, $transactionId, $twitchUserId, $sku, $bits, $inDevelopment, &$fresh) {
             // The viewer's row first: two copies of one receipt arriving at
             // once queue here, and the second then finds the first's row.
             $user = User::where('twitch_id', $twitchUserId)->lockForUpdate()->first();
@@ -104,9 +105,18 @@ final class ExtensionMints
             $user->forceFill(['active_duck_design_id' => $design->id])->save();
             DB::table('pending_mints')->where('id', $pending->id)->update(['closed_at' => now()]);
             DB::table('extension_transactions')->insert([...$row, 'duck_design_id' => $design->id, 'number' => $number, 'outcome' => 'minted']);
+            $fresh = ['user' => $user, 'number' => $number, 'channel_id' => $row['channel_id']];
 
             return self::answer('minted', $number, $design->id);
         });
+
+        // After the commit, and only for this receipt's own mint: a replayed
+        // receipt answers the same but announces nothing a second time.
+        if ($fresh !== null) {
+            MintAnnouncement::send($fresh['channel_id'], $fresh['user'], $fresh['number'], (int) ($bits ?? config('services.twitch_extension.mint_bits')));
+        }
+
+        return $answer;
     }
 
     /**

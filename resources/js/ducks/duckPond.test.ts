@@ -8,6 +8,7 @@ import {
   BLINK_SECONDS,
   BLINKS,
   CONFETTI_SECONDS,
+  confettiNow,
   confettiProgress,
   DIVE_MOVE_SECONDS,
   DIVE_SECONDS,
@@ -247,6 +248,24 @@ describe('confetti', () => {
     expect(confettiProgress(won, 1001)).toBeCloseTo(0.5, 9);
     expect(confettiProgress(won, 1000 + CONFETTI_SECONDS)).toBeNull();
     expect(confettiProgress({ state: 'live', until: null, number: 1, championId: null }, 1001)).toBeNull();
+  });
+
+  it('plays a mint splash from the moment a duck.updated says one was minted here', () => {
+    const minted = applyDuckUpdate(EMPTY_POND, { ducks: [], mint: { number: 455, at: 2000 } }, 2000);
+
+    expect(minted.mint).toEqual({ number: 455, at: 2000 });
+    expect(confettiNow(minted, 1999.9)).toBeNull();
+    expect(confettiNow(minted, 2001)).toEqual({ progress: 0.5, seed: 455 });
+    expect(confettiNow(minted, 2000 + CONFETTI_SECONDS)).toBeNull();
+    // A later delta without a mint keeps it; a malformed one is ignored.
+    expect(applyDuckUpdate(minted, { ducks: [duck(1)] }, 2000.5).mint).toEqual({ number: 455, at: 2000 });
+    expect(applyDuckUpdate(EMPTY_POND, { mint: { number: 'x', at: 2000 } }, 2000)).toBe(EMPTY_POND);
+  });
+
+  it('still plays the winner confetti when no mint is playing', () => {
+    const pond = { ...EMPTY_POND, round: { state: 'champion' as const, until: 1010, number: 7, championId: 1 } };
+
+    expect(confettiNow(pond, 1001)).toEqual({ progress: 0.5, seed: 7 });
   });
 });
 

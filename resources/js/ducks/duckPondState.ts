@@ -66,6 +66,14 @@ export interface PondState {
   round: PondRound;
   ducks: PondDuck[];
   pops: PondPop[];
+  /** The latest duck minted in this channel (Part D, E4): its splash plays from `at`. */
+  mint?: PondMint | null;
+}
+
+/** A duck just minted in this channel, as the server sent it. Server Unix seconds. */
+export interface PondMint {
+  number: number;
+  at: number;
 }
 
 /** The quack: the bubble's contents bounce out and QUACK! springs in, holds, then the same back. Seconds. */
@@ -176,12 +184,13 @@ export function pondFromPayload(payload: unknown, localNow: number): PondState {
  * on the way, measured on the server's clock.
  */
 export function applyDuckUpdate(state: PondState, event: unknown, serverNow: number): PondState {
-  const e = event as { ducks?: unknown; pop?: unknown; round?: unknown; removed?: unknown } | null;
+  const e = event as { ducks?: unknown; pop?: unknown; round?: unknown; removed?: unknown; mint?: unknown } | null;
   const incoming = Array.isArray(e?.ducks) ? e.ducks.filter(isDuck) : [];
   const pop = isPop(e?.pop) ? e.pop : null;
   const round = toRound(e?.round);
   const removed = new Set(Array.isArray(e?.removed) ? e.removed.filter((id): id is number => Number.isFinite(id)) : []);
-  if (incoming.length === 0 && !pop && !round && removed.size === 0) return state;
+  const mint = toMint(e?.mint);
+  if (incoming.length === 0 && !pop && !round && removed.size === 0 && !mint) return state;
 
   const byId = new Map(incoming.map((d) => [d.id, d]));
   const ducks = state.ducks.filter((d) => !removed.has(d.id)).map((d) => byId.get(d.id) ?? d);
@@ -198,7 +207,12 @@ export function applyDuckUpdate(state: PondState, event: unknown, serverNow: num
     return target && target.hitAt !== p.landsAt ? { ...p, hitId: null } : p;
   });
 
-  return { ...state, round: round ?? state.round, ducks, pops: dodged };
+  return { ...state, round: round ?? state.round, ducks, pops: dodged, mint: mint ?? state.mint ?? null };
+}
+
+function toMint(value: unknown): PondMint | null {
+  const m = value as { number?: unknown; at?: unknown } | null;
+  return m && typeof m === 'object' && Number.isFinite(m.number) && Number.isFinite(m.at) ? { number: m.number as number, at: m.at as number } : null;
 }
 
 /** A dive: the duck drops under in a few steps, stays down, and comes back up. Seconds; DIVE_SECONDS mirrors DuckService::DIVE_SECONDS. */
@@ -290,6 +304,21 @@ export function confettiProgress(round: PondRound, serverNow: number): number | 
   if (round.state !== 'champion' || round.until === null) return null;
   const t = serverNow - (round.until - CHAMPION_SECONDS);
   return t >= 0 && t < CONFETTI_SECONDS ? t / CONFETTI_SECONDS : null;
+}
+
+/**
+ * The confetti to draw right now: a fresh mint's splash (Part D, E4) or a
+ * winner's, whichever is playing, the mint first. `seed` scatters the pieces
+ * the same way on every pond. Null when neither is.
+ */
+export function confettiNow(state: PondState, serverNow: number): { progress: number; seed: number } | null {
+  const mint = state.mint ?? null;
+  if (mint) {
+    const t = serverNow - mint.at;
+    if (t >= 0 && t < CONFETTI_SECONDS) return { progress: t / CONFETTI_SECONDS, seed: mint.number };
+  }
+  const progress = confettiProgress(state.round, serverNow);
+  return progress === null ? null : { progress, seed: state.round.number };
 }
 
 /**
