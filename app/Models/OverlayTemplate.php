@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\External\ExternalServiceRegistry;
 use App\Services\FunSlugGenerationService;
+use App\Services\Revisions\OverlayRevisions;
 use App\Services\TemplateDataMapperService;
 use App\Support\Dsl;
 use Database\Factories\OverlayTemplateFactory;
@@ -151,6 +152,14 @@ class OverlayTemplate extends Model
 
         // A template edit can add or remove an avatar tag; the next event must see it.
         static::saved(fn ($template) => self::forgetEventAvatarUsage($template->owner_id));
+
+        // Its history (overlay_revisions): a change to the overlay's own source
+        // is recorded at the end of the unit of work. See OverlayRevisions.
+        static::saved(function (OverlayTemplate $template): void {
+            if ($template->wasRecentlyCreated || $template->wasChanged(OverlayRevisions::SOURCE_FIELDS)) {
+                app(OverlayRevisions::class)->touched($template->id);
+            }
+        });
         static::deleted(fn ($template) => self::forgetEventAvatarUsage($template->owner_id));
     }
 
@@ -598,6 +607,12 @@ class OverlayTemplate extends Model
     public function controls(): HasMany
     {
         return $this->hasMany(OverlayControl::class, 'overlay_template_id');
+    }
+
+    /** Its history, oldest first. See OverlayRevisions. */
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(OverlayRevision::class, 'overlay_template_id');
     }
 
     /**

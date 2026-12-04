@@ -20,12 +20,14 @@ use App\Services\Bot\BotPushAnnouncer;
 use App\Services\BroadcastMeter;
 use App\Services\DefaultTemplateProviderService;
 use App\Services\EventMeter;
+use App\Services\Revisions\OverlayRevisions;
 use App\Services\TemplateDataMapperService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Broadcasting\Factory as BroadcastFactory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -71,6 +73,11 @@ class AppServiceProvider extends ServiceProvider
         // jobs, which is exactly the lifetime this wants.
         $this->app->scoped(BotPushAnnouncer::class);
 
+        // Overlay history: collects what a unit of work touched and records one
+        // revision per overlay at its end. Scoped for the same reason as above,
+        // and flushed at the end of every request, command and job (boot()).
+        $this->app->scoped(OverlayRevisions::class);
+
         // Register Telescope only in local development
         // Use class_exists() to avoid autoload failure when Telescope is not installed (--no-dev)
         if ($this->app->isLocal() && class_exists(TelescopeServiceProvider::class)) {
@@ -84,6 +91,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Record the overlay history nobody labelled (OverlayRevisions), once
+        // per unit of work: after the response, after an artisan command, and
+        // after every queue job (a worker never terminates between jobs).
+        $this->app->terminating(fn () => $this->app->make(OverlayRevisions::class)->flush());
+        Queue::after(fn () => $this->app->make(OverlayRevisions::class)->flush());
+
         // kamal-proxy terminates TLS and forwards plain HTTP to the container,
         // so Laravel sees an http request and would generate http asset URLs -
         // which the browser then blocks as mixed content on an https page.

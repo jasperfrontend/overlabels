@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\LivingTitleService;
+use App\Services\Revisions\OverlayRevisions;
 use Carbon\Carbon;
 use Database\Factories\OverlayControlFactory;
 use Eloquent;
@@ -94,6 +95,31 @@ class OverlayControl extends Model
     {
         static::saved(function (OverlayControl $control): void {
             app(LivingTitleService::class)->controlChanged($control);
+        });
+
+        // The overlay's history (OverlayRevisions): a control added to or
+        // removed from an overlay, or one whose definition changed, changes the
+        // overlay. A value write does not; neither does a timer's start/stop.
+        static::created(function (OverlayControl $control): void {
+            if ($control->overlay_template_id !== null) {
+                app(OverlayRevisions::class)->touched($control->overlay_template_id);
+            }
+        });
+
+        static::deleted(function (OverlayControl $control): void {
+            if ($control->overlay_template_id !== null) {
+                app(OverlayRevisions::class)->touched($control->overlay_template_id);
+            }
+        });
+
+        static::updated(function (OverlayControl $control): void {
+            if (! OverlayRevisions::definitionChanged($control)) {
+                return;
+            }
+
+            foreach (array_unique(array_filter([$control->getOriginal('overlay_template_id'), $control->overlay_template_id])) as $templateId) {
+                app(OverlayRevisions::class)->touched((int) $templateId);
+            }
         });
     }
 

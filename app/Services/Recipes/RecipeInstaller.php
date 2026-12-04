@@ -14,6 +14,7 @@ use App\Models\OverlayControl;
 use App\Models\OverlayTemplate;
 use App\Models\Picker;
 use App\Models\ProductInstall;
+use App\Models\ProductVersion;
 use App\Models\Recipe;
 use App\Models\RecipeChatTrigger;
 use App\Models\RecipeInstance;
@@ -25,6 +26,7 @@ use App\Services\External\ExternalControlService;
 use App\Services\External\ExternalServiceRegistry;
 use App\Services\HtmlSanitizationService;
 use App\Services\ImageUploadService;
+use App\Services\Revisions\OverlayRevisions;
 use App\Support\ListItems;
 use App\Support\OverlayMarkdown;
 use Illuminate\Support\Facades\DB;
@@ -135,7 +137,9 @@ class RecipeInstaller
         $aliases = $this->validatedAliases($manifest, $user);
         $commands = $this->validatedCommands($manifest, $user);
 
-        return DB::transaction(function () use ($recipe, $manifest, $answers, $user, $instanceSlug, $label, $aliases, $commands) {
+        // Every overlay this creates gets its first revision as an `install`,
+        // not as the streamer's edit: see OverlayRevisions.
+        return app(OverlayRevisions::class)->as('install', fn () => DB::transaction(function () use ($recipe, $manifest, $answers, $user, $instanceSlug, $label, $aliases, $commands) {
             $instance = RecipeInstance::create([
                 'recipe_id' => $recipe->id,
                 'user_id' => $user->id,
@@ -220,6 +224,10 @@ class RecipeInstaller
             foreach ($manifest['installs']['overlays'] ?? [] as $overlay) {
                 $template = $this->installOverlay($recipe, $user, $overlay['file'], $answers);
                 $primitiveMap['overlays'][$overlay['ref']] = $template->id;
+                app(OverlayRevisions::class)->basedOn($template->id, ProductVersion::where('slug', $recipe->slug)
+                    ->where('version', $recipe->version)
+                    ->where('overlay_ref', $overlay['ref'])
+                    ->value('id'));
                 $overlayTemplates[$overlay['ref']] = $template;
             }
 
@@ -312,7 +320,7 @@ class RecipeInstaller
             ProductInstall::opened($instance, $recipe->slug);
 
             return $instance->fresh(['recipe', 'optionSets', 'pickers', 'overlayControls', 'chatTriggers']);
-        });
+        }));
     }
 
     /**

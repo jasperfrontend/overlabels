@@ -62,6 +62,7 @@ class AdminTemplateController extends Controller
         $forksCount = $template->forks()->count();
         $controlsCount = $template->controls()->count();
         $eventMappingsCount = $template->eventMappings()->count();
+        $revisionsCount = $template->revisions()->count();
 
         return Inertia::render('admin/templates/show', [
             'template' => $template,
@@ -69,6 +70,7 @@ class AdminTemplateController extends Controller
             'forksCount' => $forksCount,
             'controlsCount' => $controlsCount,
             'eventMappingsCount' => $eventMappingsCount,
+            'revisionsCount' => $revisionsCount,
         ]);
     }
 

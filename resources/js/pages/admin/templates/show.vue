@@ -100,6 +100,7 @@ const props = defineProps<{
   share: ShareDocument;
   forksCount: number;
   controlsCount: number;
+  revisionsCount: number;
   eventMappingsCount: number;
 }>();
 
@@ -297,6 +298,10 @@ const activeSource = computed(() => {
           <div>
             <span class="text-muted-foreground">Event Mappings</span>
             <div>{{ eventMappingsCount }}</div>
+          </div>
+          <div>
+            <span class="text-muted-foreground">Revisions</span>
+            <div>{{ revisionsCount }}</div>
           </div>
           <div>
             <span class="text-muted-foreground">Created</span>
