@@ -1,5 +1,35 @@
 # Changelog - December 2026
 
+## OL-2612-007 - December 5th, 2026 - feat(notifications): the bell, notices, bans, Discord and announcements
+
+Overlabels can tell a streamer things now. Until this, a removed overlay simply vanished, a ban was a
+bare 404 with no reason, and a new product version reached nobody unless they happened to open the
+product page.
+
+- **The bell.** A bell in the app header with an unread count, a panel of the latest eight and a
+  full history at `/notifications`. It updates live over the user's own private channel. Ordinary
+  notifications are pruned 90 days after they arrive, read or not. Every notification has a kind
+  (what it is) and a tone (how it feels); the tone is drawn as a shape first and a colour second,
+  and red belongs to removal and ban notices alone.
+- **Removal notices.** Every admin action that removes, hides or disables something a streamer made
+  (an overlay, an overlay link, a saved duck) asks for the rule and the facts, and writes a notice
+  in the same transaction: a removal without a notice, or a notice without a removal, cannot happen.
+  A notice blocks the app until it is acknowledged, but never overlays, the API or the bot, and
+  never account deletion.
+- **Ban notices.** A banned account now logs in to one page: why it was banned, until when, its
+  earlier notices and how to object. It is never remembered across sessions, and everything else
+  still answers 404. IP bans are unchanged. A small moderation record (Twitch id, kind, rule, date)
+  survives account erasure for two years, so the admin user list can say "warned before".
+- **Discord.** `/settings/notifications` is a grid of kinds against destinations. In Overlabels is on
+  by default; Discord is off for everything until the streamer saves a webhook and ticks kinds. The
+  URL is encrypted and never shown back, mentions are switched off, removal notices link to their
+  page instead of posting the reasons, and a webhook Discord says is gone is reported once and left
+  alone. Never email, never Twitch whispers or chat.
+- **The senders.** A product version the deploy meets for the first time is announced to the
+  streamers who have it installed and loaded it from a real overlay link since the previous version.
+  Admins can send an announcement to everyone or to one product's active streamers, and an
+  `/updates` post can go out as News on publishing.
+
 ## OL-2612-004 - December 4th, 2026 - feat(versions): overlay history, restore, and product updates
 
 Every overlay now keeps a history, and every product can get a new version without anyone losing
