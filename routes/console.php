@@ -8,6 +8,7 @@ use App\Models\ExternalEvent;
 use App\Models\ImageUpload;
 use App\Models\ListAppendHistory;
 use App\Models\ListSnapshot;
+use App\Models\ModerationRecord;
 use App\Models\OverlayAccessLog;
 use App\Models\OverlayReport;
 use App\Models\OverloadReport;
@@ -245,6 +246,12 @@ Schedule::call(fn () => ListAppendHistory::where('fired_at', '<', now()->subDays
 // Removal and ban notices are never pruned: NotificationPrune skips them by kind.
 Schedule::call(fn () => NotificationPrune::run())
     ->daily()->name('prune:notifications')->withoutOverlapping();
+
+// Auto-prune the moderation record after two years, like the admin audit log.
+// It is kept past account erasure on purpose (a warning stays a warning), so
+// this sweep is the only thing that ever removes a row.
+Schedule::call(fn () => ModerationRecord::prune())
+    ->daily()->name('prune:moderation-records')->withoutOverlapping();
 
 // Auto-prune admin audit rows after two years. This table had no sweep at all,
 // and its metadata names the user an action was taken against - including rows

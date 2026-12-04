@@ -135,18 +135,12 @@ it('does not leave a banned user holding a remember cookie', function () {
 
     fakeTwitchLogin();
 
-    // Auth::login runs before the ban check, so a cookie is queued and then has
-    // to be revoked. A 5-year login credential handed to a banned account would
-    // outlive the ban itself.
-    //
-    // The 404 is the point: a banned requester gets the same hard 404 here as on
-    // every other route. The callback's catch-all used to swallow it - an
-    // HttpException is an Exception - and hand out the friendly "Authentication
-    // failed" redirect instead, which is a different answer from the rest of the
-    // app and tells a banned account that logging in is worth retrying.
+    // A banned account is logged in for this session only, to read its ban
+    // page (Part N, N4). A 5-year login credential handed to a banned account
+    // would outlive the ban itself, so it never gets one.
     $response = $this->get('/auth/callback/twitch');
-    $response->assertNotFound();
-    $this->assertGuest();
+    $response->assertRedirect(route('notices.banned'));
+    $this->assertAuthenticatedAs($user);
 
     $cookie = rememberCookie($response);
 

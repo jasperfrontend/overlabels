@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\ModerationRecord;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -47,6 +48,8 @@ final class RemovalNotices
         }
 
         $subject = mb_strimwidth($subject, 0, 200, '...');
+
+        ModerationRecord::remember($owner, NotificationKinds::REMOVAL_NOTICE, $rule);
 
         $owner->notify(new OverlabelsNotification(NotificationPayload::make(
             kind: NotificationKinds::REMOVAL_NOTICE,

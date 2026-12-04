@@ -55,6 +55,8 @@ const banForm = useForm({
   ban_ip: false,
   comment: '',
   duration: 'permanent',
+  rule: '',
+  facts: '',
 });
 
 function openBanForm(session: Session, banUser: boolean, banIp: boolean) {
@@ -64,6 +66,8 @@ function openBanForm(session: Session, banUser: boolean, banIp: boolean) {
   banForm.ban_ip = banIp;
   banForm.comment = '';
   banForm.duration = 'permanent';
+  banForm.rule = '';
+  banForm.facts = '';
 }
 
 function closeBanForm() {
@@ -105,7 +109,7 @@ const durations = [
           {{ banForm.ban_ip ? banTarget.ip_address : '' }}
         </h3>
         <div class="flex flex-wrap gap-3">
-          <Input v-model="banForm.comment" placeholder="Reason (optional)" class="w-64" />
+          <Input v-model="banForm.comment" placeholder="Internal note (optional)" class="w-64" />
           <select v-model="banForm.duration" class="rounded border border-sidebar bg-background px-3 py-1.5 text-sm">
             <option v-for="d in durations" :key="d.value" :value="d.value">{{ d.label }}</option>
           </select>
@@ -118,8 +122,23 @@ const durations = [
           </button>
           <button @click="closeBanForm" class="rounded border border-sidebar px-3 py-1.5 text-sm hover:bg-muted">Cancel</button>
         </div>
-        <div v-if="banForm.errors.ban_user || banForm.errors.ban_ip || banForm.errors.session_id" class="text-sm text-destructive">
-          {{ banForm.errors.ban_user || banForm.errors.ban_ip || banForm.errors.session_id }}
+        <!-- Banning the account sends it a ban notice with exactly this. An IP ban has nobody to tell. -->
+        <div v-if="banForm.ban_user" class="flex flex-col gap-2">
+          <p class="text-xs text-muted-foreground">They get a ban notice with exactly this, on the one page a banned account can still see.</p>
+          <Input v-model="banForm.rule" placeholder="Which rule: Terms, section 4.2 - ..." maxlength="300" />
+          <textarea
+            v-model="banForm.facts"
+            rows="3"
+            maxlength="5000"
+            placeholder="The facts: what was found, and where."
+            class="input-border w-full p-2 text-sm"
+          />
+        </div>
+        <div
+          v-if="banForm.errors.ban_user || banForm.errors.ban_ip || banForm.errors.session_id || banForm.errors.rule || banForm.errors.facts"
+          class="text-sm text-destructive"
+        >
+          {{ banForm.errors.ban_user || banForm.errors.ban_ip || banForm.errors.session_id || banForm.errors.rule || banForm.errors.facts }}
         </div>
       </div>
 

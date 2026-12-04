@@ -69,16 +69,15 @@ class DuckDesignerAuthController extends Controller
         }
         // A streamer or admin row is left exactly as it is.
 
-        Auth::login($user, true);
-
-        // Banned is banned, on this door too: the same plain 404 as the streamer login.
+        // Banned is banned, on this door too: the same one ban page as the
+        // streamer login, for this session only and never remembered.
         if ($user->isBanned()) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            Auth::login($user);
 
-            abort(404);
+            return redirect()->route('notices.banned');
         }
+
+        Auth::login($user, true);
 
         return redirect()->route('ducks.designer');
     }

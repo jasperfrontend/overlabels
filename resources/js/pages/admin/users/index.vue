@@ -24,6 +24,8 @@ interface User {
   overlay_access_tokens_count: number;
   twitch_followers_total: number | null;
   twitch_followers_checked_at: string | null;
+  /** 1 when an earlier, erased account with this Twitch id was warned or banned. */
+  warned_before: number | null;
 }
 
 interface Paginator {
@@ -129,6 +131,7 @@ watch([search, role, includeDeleted, sortByFollowers], () => {
             <Badge :variant="user.role === 'admin' ? 'default' : 'secondary'">{{ user.role }}</Badge>
             <Badge v-if="user.is_system_user" variant="outline">system</Badge>
             <Badge v-if="user.deleted_at" variant="destructive">deleted</Badge>
+            <Badge v-if="user.warned_before" variant="outline" class="border-orange-500 text-orange-500">warned before</Badge>
           </div>
           <div class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span v-if="user.twitch_id">Twitch: {{ user.twitch_id }}</span>
@@ -180,6 +183,7 @@ watch([search, role, includeDeleted, sortByFollowers], () => {
                 <Badge :variant="user.role === 'admin' ? 'default' : 'secondary'">{{ user.role }}</Badge>
                 <Badge v-if="user.is_system_user" variant="outline" class="ml-1">system</Badge>
                 <Badge v-if="user.deleted_at" variant="destructive" class="ml-1">deleted</Badge>
+                <Badge v-if="user.warned_before" variant="outline" class="ml-1 border-orange-500 text-orange-500">warned before</Badge>
               </td>
               <td class="px-3 py-2">{{ user.overlay_templates_count }}</td>
               <td class="px-3 py-2">{{ user.overlay_access_tokens_count }}</td>

@@ -26,23 +26,38 @@ class NoticeController extends Controller
 
     public function show(Request $request, string $id): Response
     {
-        $row = self::find($request, $id);
-        $payload = NotificationPayload::fromStored((string) $row->kind, (array) $row->data);
-
         return Inertia::render('notices/show', [
-            'notice' => [
-                'id' => $row->id,
-                'kind' => $row->kind,
-                'title' => $payload->title,
-                'details' => $payload->details,
-                'created_at' => $row->created_at?->toIso8601String(),
-                'acknowledged_at' => $row->acknowledged_at?->toIso8601String(),
-            ],
-            'contact' => [
-                'discord' => config('services.discord.invite'),
-                'email' => self::CONTACT_EMAIL,
-                'issues' => self::ISSUES_URL,
-            ],
+            'notice' => self::present(self::find($request, $id)),
+            'contact' => self::contact(),
+        ]);
+    }
+
+    /**
+     * /banned: the ban, its reason, the account's removal notices read-only,
+     * and the redress routes. No acknowledge box: there is no app left for it
+     * to unblock. Anyone not banned, a guest included, gets the bare 404: the
+     * route has no login middleware so it never even redirects to the login.
+     */
+    public function banned(Request $request): Response
+    {
+        $user = $request->user();
+        abort_unless($user?->isBanned(), 404);
+
+        $notices = $user->notifications()
+            ->whereIn('kind', NotificationKinds::KEPT)
+            ->reorder('created_at', 'desc')
+            ->get()
+            ->map(fn (DatabaseNotification $row) => self::present($row));
+
+        // Permanent if any active ban is; otherwise the last one to run out.
+        $active = $user->bans()->notExpired()->get();
+        $until = $active->contains(fn ($ban) => $ban->expired_at === null) ? null : $active->max('expired_at');
+
+        return Inertia::render('notices/banned', [
+            'bans' => $notices->where('kind', NotificationKinds::BAN_NOTICE)->values(),
+            'removals' => $notices->where('kind', NotificationKinds::REMOVAL_NOTICE)->values(),
+            'until' => $until?->toIso8601String(),
+            'contact' => self::contact(),
         ]);
     }
 
@@ -83,6 +98,33 @@ class NoticeController extends Controller
             ->where('kind', NotificationKinds::REMOVAL_NOTICE)
             ->whereNull('acknowledged_at')
             ->value('id');
+    }
+
+    /**
+     * @return array{id: string, kind: string, title: string, details: array<string, mixed>, created_at: ?string, acknowledged_at: ?string}
+     */
+    private static function present(DatabaseNotification $row): array
+    {
+        $payload = NotificationPayload::fromStored((string) $row->kind, (array) $row->data);
+
+        return [
+            'id' => (string) $row->id,
+            'kind' => (string) $row->kind,
+            'title' => $payload->title,
+            'details' => $payload->details,
+            'created_at' => $row->created_at?->toIso8601String(),
+            'acknowledged_at' => $row->acknowledged_at?->toIso8601String(),
+        ];
+    }
+
+    /** @return array{discord: mixed, email: string, issues: string} */
+    private static function contact(): array
+    {
+        return [
+            'discord' => config('services.discord.invite'),
+            'email' => self::CONTACT_EMAIL,
+            'issues' => self::ISSUES_URL,
+        ];
     }
 
     private static function find(Request $request, string $id): DatabaseNotification

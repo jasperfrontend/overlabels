@@ -11,7 +11,6 @@ import DuckCanvas from '@/components/ducks/DuckCanvas.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { Badge } from '@/components/ui/badge';
-import { useConfirm } from '@/composables/useConfirm';
 import { useDateTimeFormat } from '@/composables/useDateTimeFormat';
 import { DESIGNER_PREVIEW_SCALE } from '@/ducks/duckDesignCanvas';
 import type { DuckDesign } from '@/ducks/duckSprites';
@@ -33,7 +32,6 @@ defineProps<{
   };
 }>();
 
-const { confirm } = useConfirm();
 const { formatDateTime } = useDateTimeFormat();
 
 const breadcrumbs = [
@@ -69,19 +67,22 @@ function submitRemoval(reason: { rule: string; facts: string }): void {
   });
 }
 
-async function ban(entry: DesignEntry): Promise<void> {
-  if (!entry.owner) return;
-  const ok = await confirm({
-    message: `Ban ${entry.owner.name} from Overlabels for good? They can never log in again, and none of their ducks will swim anywhere.`,
-    confirmLabel: 'Ban',
-  });
-  if (ok) {
-    router.post(
-      route('admin.bans.store'),
-      { type: 'user', user_id: entry.owner.id, duration: 'permanent', comment: `Duck design ${entry.id}` },
-      { preserveScroll: true },
-    );
-  }
+// Banning asks for the rule and the facts too: they reach the author as a ban
+// notice, on the one page a banned account can still see.
+const banning = ref<DesignEntry | null>(null);
+
+function ban(entry: DesignEntry): void {
+  if (entry.owner) banning.value = entry;
+}
+
+function submitBan(reason: { rule: string; facts: string }): void {
+  const entry = banning.value;
+  if (!entry?.owner) return;
+  router.post(
+    route('admin.bans.store'),
+    { type: 'user', user_id: entry.owner.id, duration: 'permanent', comment: `Duck design ${entry.id}`, ...reason },
+    { preserveScroll: true, onSuccess: () => (banning.value = null) },
+  );
 }
 </script>
 
@@ -164,6 +165,14 @@ async function ban(entry: DesignEntry): Promise<void> {
       confirm-label="Delete and send notice"
       @update:open="(open: boolean) => (removing = open ? removing : null)"
       @submit="submitRemoval"
+    />
+    <RemovalReasonDialog
+      :open="banning !== null"
+      :title="`Ban ${banning?.owner?.name ?? ''} for good`"
+      confirm-label="Ban and send notice"
+      description="They can never use Overlabels again and none of their ducks will swim anywhere. They get a ban notice with exactly this, on the one page they can still see."
+      @update:open="(open: boolean) => (banning = open ? banning : null)"
+      @submit="submitBan"
     />
   </AppLayout>
 </template>

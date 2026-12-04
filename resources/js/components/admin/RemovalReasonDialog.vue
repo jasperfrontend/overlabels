@@ -14,6 +14,8 @@ const props = defineProps<{
   title: string;
   confirmLabel: string;
   processing?: boolean;
+  /** What the owner gets; a ban says so in its own words. */
+  description?: string;
 }>();
 
 const emit = defineEmits<{
@@ -46,7 +48,9 @@ function submit() {
   <Dialog :open="open" @update:open="emit('update:open', $event)">
     <DialogContent class="max-w-lg sm:max-w-lg">
       <DialogTitle>{{ title }}</DialogTitle>
-      <DialogDescription>The owner gets a removal notice with exactly this. It blocks their app until they acknowledge it.</DialogDescription>
+      <DialogDescription>{{
+        description ?? 'The owner gets a removal notice with exactly this. It blocks their app until they acknowledge it.'
+      }}</DialogDescription>
 
       <form class="space-y-4" @submit.prevent="submit">
         <div class="flex flex-col gap-1">

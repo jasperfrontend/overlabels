@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Notifications\BanNotices;
 use App\Services\AdminAuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,6 +72,9 @@ class AdminBanController extends Controller
             'ip' => 'required_if:type,ip|nullable|ip',
             'comment' => 'nullable|string|max:500',
             'duration' => 'nullable|in:1h,6h,24h,7d,30d,permanent',
+            // Banning an account tells its owner why (BanNotices). An IP has nobody to tell.
+            'rule' => 'required_if:type,user|nullable|string|max:300',
+            'facts' => 'required_if:type,user|nullable|string|max:5000',
         ]);
 
         $expiredAt = $this->resolveExpiry($request->input('duration'));
@@ -110,6 +114,8 @@ class AdminBanController extends Controller
             'ban_ip' => 'boolean',
             'comment' => 'nullable|string|max:500',
             'duration' => 'nullable|in:1h,6h,24h,7d,30d,permanent',
+            'rule' => 'required_if_accepted:ban_user|nullable|string|max:300',
+            'facts' => 'required_if_accepted:ban_user|nullable|string|max:5000',
         ]);
 
         $session = DB::table('sessions')->where('id', $request->input('session_id'))->first();
@@ -134,22 +140,27 @@ class AdminBanController extends Controller
                     return back()->withErrors(['ban_user' => 'Cannot ban the ghost user.']);
                 }
 
-                $ban = $user->ban([
-                    'comment' => $request->input('comment'),
-                    'ip' => $session->ip_address,
-                    'expired_at' => $expiredAt,
-                    'created_by_type' => User::class,
-                    'created_by_id' => $admin->id,
-                ]);
+                DB::transaction(function () use ($user, $request, $session, $expiredAt, $admin) {
+                    $user->ban([
+                        'comment' => $request->input('comment'),
+                        'ip' => $session->ip_address,
+                        'expired_at' => $expiredAt,
+                        'created_by_type' => User::class,
+                        'created_by_id' => $admin->id,
+                    ]);
 
-                DB::table('sessions')->where('user_id', $user->id)->delete();
+                    DB::table('sessions')->where('user_id', $user->id)->delete();
 
-                $this->audit->log($admin, 'ban.created', 'User', $user->id, [
-                    'type' => 'user',
-                    'comment' => $request->input('comment'),
-                    'expired_at' => $expiredAt,
-                    'from_session' => true,
-                ], $request);
+                    $this->audit->log($admin, 'ban.created', 'User', $user->id, [
+                        'type' => 'user',
+                        'comment' => $request->input('comment'),
+                        'rule' => $request->input('rule'),
+                        'expired_at' => $expiredAt,
+                        'from_session' => true,
+                    ], $request);
+
+                    BanNotices::send($user, (string) $request->input('rule'), (string) $request->input('facts'), $expiredAt);
+                });
 
                 $messages[] = "User {$user->name} banned.";
             }
@@ -206,21 +217,26 @@ class AdminBanController extends Controller
             return back()->withErrors(['user_id' => 'User is already banned.']);
         }
 
-        $user->ban([
-            'comment' => $request->input('comment'),
-            'expired_at' => $expiredAt,
-            'created_by_type' => User::class,
-            'created_by_id' => $admin->id,
-        ]);
+        DB::transaction(function () use ($user, $request, $expiredAt, $admin) {
+            $user->ban([
+                'comment' => $request->input('comment'),
+                'expired_at' => $expiredAt,
+                'created_by_type' => User::class,
+                'created_by_id' => $admin->id,
+            ]);
 
-        DB::table('sessions')->where('user_id', $user->id)->delete();
+            DB::table('sessions')->where('user_id', $user->id)->delete();
 
-        $this->audit->log($admin, 'ban.created', 'User', $user->id, [
-            'type' => 'user',
-            'user_name' => $user->name,
-            'comment' => $request->input('comment'),
-            'expired_at' => $expiredAt,
-        ], $request);
+            $this->audit->log($admin, 'ban.created', 'User', $user->id, [
+                'type' => 'user',
+                'user_name' => $user->name,
+                'comment' => $request->input('comment'),
+                'rule' => $request->input('rule'),
+                'expired_at' => $expiredAt,
+            ], $request);
+
+            BanNotices::send($user, (string) $request->input('rule'), (string) $request->input('facts'), $expiredAt);
+        });
 
         return back()->with('message', "User {$user->name} has been banned.");
     }

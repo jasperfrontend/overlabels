@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import EmptyState from '@/components/EmptyState.vue';
+import RemovalReasonDialog from '@/components/admin/RemovalReasonDialog.vue';
 import { ExternalLink } from '@lucide/vue';
 import { Input } from '@/components/ui/input';
 import { usePage } from '@inertiajs/vue3';
@@ -73,6 +74,8 @@ const props = defineProps<{
   integrationSeeds: IntegrationSeed[];
   isBanned: boolean;
   activeBan: BanInfo | null;
+  /** Removal or ban notices given to an earlier, erased account with this Twitch id. */
+  warnedBefore: { kind: string; rule: string; created_at: string }[];
 }>();
 
 const page = usePage();
@@ -118,10 +121,18 @@ const banForm = useForm({
   user_id: props.user.id,
   comment: '',
   duration: 'permanent',
+  rule: '',
+  facts: '',
 });
 
-function submitBan() {
-  banForm.post(route('admin.bans.store'));
+// Banning asks for the rule and the facts: the account gets them as a ban
+// notice. The comment stays an internal note the user never sees.
+const askingBanReason = ref(false);
+
+function submitBan(reason: { rule: string; facts: string }) {
+  banForm.rule = reason.rule;
+  banForm.facts = reason.facts;
+  banForm.post(route('admin.bans.store'), { onFinish: () => (askingBanReason.value = false) });
 }
 
 async function unban() {
@@ -189,6 +200,10 @@ function restore() {
             <Badge v-if="user.deleted_at" variant="destructive">deleted</Badge>
             <Badge v-if="isBanned" variant="destructive">BANNED</Badge>
           </div>
+          <p v-for="w in warnedBefore" :key="w.created_at + w.rule" class="mt-1 text-sm text-orange-500">
+            Warned before, on {{ formatDateTime(w.created_at) }}, under {{ w.rule }} ({{ w.kind === 'ban_notice' ? 'a ban' : 'a removal' }}, on an
+            earlier account with this Twitch id)
+          </p>
         </div>
       </div>
 
@@ -345,8 +360,8 @@ function restore() {
               </div>
               <div v-else class="space-y-3">
                 <p class="text-sm text-muted-foreground">Ban this user from accessing the application.</p>
-                <form @submit.prevent="submitBan" class="flex flex-wrap items-center gap-3">
-                  <Input v-model="banForm.comment" placeholder="Reason (optional)" class="w-64" />
+                <form @submit.prevent="askingBanReason = true" class="flex flex-wrap items-center gap-3">
+                  <Input v-model="banForm.comment" placeholder="Internal note (optional)" class="w-64" />
                   <select v-model="banForm.duration" class="rounded border bg-background px-3 py-1.5 text-sm">
                     <option v-for="d in durations" :key="d.value" :value="d.value">{{ d.label }}</option>
                   </select>
@@ -361,6 +376,14 @@ function restore() {
                 </form>
                 <p v-if="user.id === currentUserId" class="text-xs text-muted-foreground">Cannot ban yourself.</p>
                 <p v-if="banForm.errors.user_id" class="text-xs text-destructive">{{ banForm.errors.user_id }}</p>
+                <RemovalReasonDialog
+                  v-model:open="askingBanReason"
+                  :title="`Ban ${user.name}`"
+                  confirm-label="Ban and send notice"
+                  description="They get a ban notice with exactly this, on the one page a banned account can still see."
+                  :processing="banForm.processing"
+                  @submit="submitBan"
+                />
               </div>
             </CardContent>
           </Card>

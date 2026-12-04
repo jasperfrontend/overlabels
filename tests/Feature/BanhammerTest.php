@@ -21,6 +21,12 @@ function createAdmin(array $attrs = []): User
     return createUser(array_merge(['role' => 'admin'], $attrs));
 }
 
+/** Banning an account asks for the rule and the facts (BanNotices). */
+function banReason(): array
+{
+    return ['rule' => 'Terms, section 4.2', 'facts' => 'Facts.'];
+}
+
 // Middleware tests
 
 // A banned requester gets a hard 404 everywhere. These three used to expect a
@@ -53,15 +59,15 @@ test('banned IP gets a JSON 404 on API overlay render', function () {
         ->assertJson(['message' => 'Not Found.']);
 });
 
-test('a banned user gets nothing, including the old banned page', function () {
+test('a banned user gets nothing but the ban page', function () {
     $user = createUser();
     $user->ban();
 
-    // No exemption survives: /banned was the redirect target and is now just
-    // another URL a banned requester cannot see.
-    foreach (['/dashboard', '/banned', '/', '/help'] as $path) {
+    // Part N, N4: the one exemption is the page that says why (/banned).
+    foreach (['/dashboard', '/', '/help', '/notifications'] as $path) {
         $this->actingAs($user)->get($path)->assertNotFound();
     }
+    $this->actingAs($user)->get('/banned')->assertOk();
 });
 
 test('webhooks still get through for a banned IP', function () {
@@ -134,7 +140,7 @@ test('admin can create user ban', function () {
             'user_id' => $target->id,
             'comment' => 'Test ban',
             'duration' => '24h',
-        ])
+        ] + banReason())
         ->assertRedirect();
 
     expect($target->fresh()->isBanned())->toBeTrue();
@@ -168,7 +174,7 @@ test('admin cannot ban another admin', function () {
             'type' => 'user',
             'user_id' => $admin2->id,
             'duration' => 'permanent',
-        ])
+        ] + banReason())
         ->assertSessionHasErrors('user_id');
 });
 
@@ -180,7 +186,7 @@ test('admin cannot ban self', function () {
             'type' => 'user',
             'user_id' => $admin->id,
             'duration' => 'permanent',
-        ])
+        ] + banReason())
         ->assertSessionHasErrors('user_id');
 });
 
@@ -233,7 +239,7 @@ test('ban from session creates ban and deletes session', function () {
             'ban_ip' => true,
             'comment' => 'Spam',
             'duration' => '7d',
-        ])
+        ] + banReason())
         ->assertRedirect();
 
     expect($target->fresh()->isBanned())->toBeTrue();
@@ -286,7 +292,7 @@ test('ban creates audit log entry', function () {
             'user_id' => $target->id,
             'comment' => 'Audit test',
             'duration' => 'permanent',
-        ]);
+        ] + banReason());
 
     $this->assertDatabaseHas('admin_audit_logs', [
         'admin_id' => $admin->id,
@@ -296,15 +302,13 @@ test('ban creates audit log entry', function () {
     ]);
 });
 
-// Banned page is accessible
+// The ban page
 
-test('the banned explanation page is gone entirely', function () {
-    // It existed only as the redirect target. Nothing redirects there now, a
-    // banned requester 404s on everything, and the route and Vue page are
-    // deleted - so it is a 404 for everyone, not just the banned.
+test('the ban page is a bare 404 for anyone not banned', function () {
+    // It exists for the banned account alone (Part N, N4). A guest is not
+    // even sent to the login: that would confirm there is something there.
     $this->get('/banned')->assertNotFound();
-
-    expect(app('router')->getRoutes()->getByName('banned'))->toBeNull();
+    $this->actingAs(createUser())->get('/banned')->assertNotFound();
 });
 
 // Sessions page shows ban status

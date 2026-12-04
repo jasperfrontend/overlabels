@@ -98,14 +98,15 @@ test('a streamer through the duck door is logged in and left exactly as they wer
         ->and(auth()->id())->toBe($streamer->id);
 });
 
-test('a banned viewer gets the plain 404 and is not logged in', function () {
+test('a banned viewer is sent to the ban page and nowhere else', function () {
     $viewer = User::factory()->create(['twitch_id' => '555000111', 'role' => User::ROLE_DUCK_DESIGNER]);
     $viewer->ban();
     duckTwitchUser();
 
-    duckCallback()->assertNotFound();
+    duckCallback()->assertRedirect(route('notices.banned'));
 
-    $this->assertGuest();
+    $this->get('/ducks')->assertNotFound();
+    $this->get('/banned')->assertOk();
 });
 
 test('a viewer who logs in as a streamer is upgraded, set up as new, and keeps their ducks', function () {

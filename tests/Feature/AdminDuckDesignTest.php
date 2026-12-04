@@ -66,6 +66,7 @@ test('ban: the author is banned for good through the existing ban path, and logg
 
     $this->actingAs($admin)->post('/admin/bans', [
         'type' => 'user', 'user_id' => $viewer->id, 'duration' => 'permanent', 'comment' => "Duck design {$design->public_id}",
+        'rule' => 'Terms, section 4.2', 'facts' => 'Offensive duck.',
     ])->assertRedirect();
 
     expect($viewer->fresh()->isBanned())->toBeTrue();

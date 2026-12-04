@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AdminAuditLog;
 use App\Models\ExternalIntegration;
 use App\Models\Kit;
+use App\Models\ModerationRecord;
 use App\Models\OverlayControl;
 use App\Models\OverlayTemplate;
 use App\Models\User;
@@ -40,7 +41,14 @@ class AdminUserController extends Controller
     {
         $query = User::withTrashed()
             ->withCount('overlayTemplates')
-            ->withCount('overlayAccessTokens');
+            ->withCount('overlayAccessTokens')
+            // A removal or ban notice given to an earlier, erased account with the same Twitch id.
+            ->addSelect(['warned_before' => ModerationRecord::query()
+                ->selectRaw('1')
+                ->whereColumn('moderation_records.twitch_id', 'users.twitch_id')
+                ->whereColumn('moderation_records.created_at', '<', 'users.created_at')
+                ->limit(1),
+            ]);
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -121,6 +129,9 @@ class AdminUserController extends Controller
             'recentAuditEntries' => $recentAuditEntries,
             'integrationSeeds' => $integrationSeeds,
             'isBanned' => $user->isBanned(),
+            'warnedBefore' => $user->twitch_id ? ModerationRecord::warnedBefore($user)->get()
+                ->map(fn (ModerationRecord $r) => ['kind' => $r->kind, 'rule' => $r->rule, 'created_at' => $r->created_at->toISOString()])
+                ->all() : [],
             'activeBan' => $activeBan ? [
                 'id' => $activeBan->id,
                 'comment' => $activeBan->comment,

@@ -2,6 +2,7 @@
 import AppLayout from '@/layouts/AppLayout.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
+import RemovalReasonDialog from '@/components/admin/RemovalReasonDialog.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -83,6 +84,8 @@ const form = useForm({
   ip: '',
   comment: '',
   duration: 'permanent',
+  rule: '',
+  facts: '',
 });
 
 function submitBan() {
@@ -92,7 +95,18 @@ function submitBan() {
       form.reset();
       showForm.value = false;
     },
+    onFinish: () => (askingBanReason.value = false),
   });
+}
+
+// An account ban asks for the rule and the facts, which reach the account as
+// a ban notice. An IP ban has nobody to tell and asks nothing.
+const askingBanReason = ref(false);
+
+function submitUserBan(reason: { rule: string; facts: string }) {
+  form.rule = reason.rule;
+  form.facts = reason.facts;
+  submitBan();
 }
 
 // Unban
@@ -156,14 +170,14 @@ const durations = [
           <Input v-if="form.type === 'ip'" v-model="form.ip" placeholder="IP address (e.g. 1.2.3.4)" class="w-48" />
           <Input v-else v-model="form.user_id" type="number" placeholder="User ID" class="w-32" />
 
-          <Input v-model="form.comment" placeholder="Reason (optional)" class="w-64" />
+          <Input v-model="form.comment" placeholder="Internal note (optional)" class="w-64" />
 
           <select v-model="form.duration" class="rounded border bg-background px-3 py-1.5 text-sm">
             <option v-for="d in durations" :key="d.value" :value="d.value">{{ d.label }}</option>
           </select>
 
           <button
-            @click="submitBan"
+            @click="form.type === 'user' ? (askingBanReason = true) : submitBan()"
             :disabled="form.processing"
             class="rounded bg-destructive px-3 py-1.5 text-sm text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
           >
@@ -173,6 +187,14 @@ const durations = [
         <div v-if="form.errors.user_id || form.errors.ip || form.errors.type" class="text-sm text-destructive">
           {{ form.errors.user_id || form.errors.ip || form.errors.type }}
         </div>
+        <RemovalReasonDialog
+          v-model:open="askingBanReason"
+          title="Ban this account"
+          confirm-label="Ban and send notice"
+          description="They get a ban notice with exactly this, on the one page a banned account can still see."
+          :processing="form.processing"
+          @submit="submitUserBan"
+        />
       </div>
 
       <!-- Filters -->

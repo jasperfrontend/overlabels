@@ -254,6 +254,9 @@ Route::middleware(['auth.redirect'])->prefix('notices')->name('notices.')->group
     Route::post('/{id}/acknowledge', [NoticeController::class, 'acknowledge'])->whereUuid('id')->name('acknowledge');
 });
 
+// The one page a banned account can reach (CheckBanned::BANNED_ROUTES); a bare 404 for anyone else.
+Route::get('/banned', [NoticeController::class, 'banned'])->name('notices.banned');
+
 // The Lists and Recent pages left the /dashboard prefix on 2026-09-24. Links
 // written before then (help pages already read, bot replies in chat logs,
 // bookmarks, exported overlays' notes) land on the new address.
@@ -597,20 +600,20 @@ Route::get('/auth/callback/twitch', function (TwitchScopeService $scopeService) 
         // of idle by default, and prod does not override it), so without a
         // remember cookie two hours away from the site means re-authenticating
         // through Twitch - which in practice meant logging in every day. The
-        // remember cookie is cycled on logout, and Auth::logout() below clears
-        // it for a banned user before the session is thrown away.
-        Auth::login($user, true);
-
-        // Block banned users from logging in. 404 rather than a redirect to an
-        // explanation page: a banned requester gets nothing anywhere else, and
-        // the OAuth callback is not the place to make an exception.
+        // remember cookie is cycled on logout.
+        //
+        // Except for a banned account, which sees one page: why it was banned
+        // and how to object (Part N, N4). It is logged in for this session only,
+        // never remembered - a 5-year login credential would outlive the ban -
+        // CheckBanned answers everything but that page with the bare 404, and
+        // nothing below (EventSub setup, onboarding) runs for it.
         if ($user->isBanned()) {
-            Auth::logout();
-            request()->session()->invalidate();
-            request()->session()->regenerateToken();
+            Auth::login($user);
 
-            abort(404);
+            return redirect()->route('notices.banned');
         }
+
+        Auth::login($user, true);
 
         $currentMissingScopes = $scopeService->getMissingScopes($user);
         $scopesJustUnlocked = ! empty(array_diff($priorMissingScopes, $currentMissingScopes));
