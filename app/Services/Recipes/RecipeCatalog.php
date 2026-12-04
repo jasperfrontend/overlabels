@@ -2,14 +2,16 @@
 
 namespace App\Services\Recipes;
 
+use App\Models\ProductVersion;
 use App\Models\Recipe;
 use RuntimeException;
 
 /**
  * The recipe catalogue is the repo: resources/recipes/<slug>/manifest.json.
  * The `recipes` table row exists so instances have something to point at,
- * and it is written from the file on demand - by the seeder in dev, and by
- * the product install on prod, which runs no seeder. Same upsert either way.
+ * and it is written from the file - by the seeder in dev, by the product
+ * install, and by `recipes:sync` at every deploy. Same upsert either way.
+ * Each sync also stores the version's overlay documents (product_versions).
  */
 class RecipeCatalog
 {
@@ -105,6 +107,105 @@ class RecipeCatalog
      * @param  array<string, mixed>  $manifest
      */
     public function sync(array $manifest): Recipe
+    {
+        return $this->syncWithReport($manifest)['recipe'];
+    }
+
+    /**
+     * Every manifest on disk synced, as the deploy does (`recipes:sync`), so a
+     * new version is known the moment it ships rather than at its first install.
+     *
+     * @return array<string, array{version: int, new: bool, documents: int}>
+     */
+    public function syncAll(): array
+    {
+        $report = [];
+
+        foreach ($this->all() as $slug => $manifest) {
+            $result = $this->syncWithReport($manifest);
+            $report[$slug] = [
+                'version' => $result['recipe']->version,
+                'new' => $result['new'],
+                'documents' => $result['documents'],
+            ];
+        }
+
+        return $report;
+    }
+
+    /**
+     * @param  array<string, mixed>  $manifest
+     * @return array{recipe: Recipe, new: bool, documents: int}
+     */
+    private function syncWithReport(array $manifest): array
+    {
+        $recipe = $this->syncRecipe($manifest);
+
+        return [
+            'recipe' => $recipe,
+            'new' => $recipe->wasRecentlyCreated,
+            'documents' => $this->syncVersionDocuments($recipe, $manifest),
+        ];
+    }
+
+    /**
+     * The shipped overlay documents of this version, one product_versions row
+     * per overlay ref. A row is rewritten when the document on disk changed:
+     * an Overlabels update changes shipped source without a version bump, so
+     * this follows it instead of refusing. A ref the manifest no longer names
+     * loses its row. Returns how many rows were written.
+     *
+     * @param  array<string, mixed>  $manifest
+     */
+    private function syncVersionDocuments(Recipe $recipe, array $manifest): int
+    {
+        $written = 0;
+        $refs = [];
+
+        foreach ($manifest['installs']['overlays'] ?? [] as $overlay) {
+            $path = RecipeInstaller::directoryFor($recipe->slug).DIRECTORY_SEPARATOR.basename($overlay['file']);
+            $document = is_file($path) ? file_get_contents($path) : false;
+
+            // The validator already refuses a manifest naming a missing file;
+            // a hand-built manifest in a test may name none at all.
+            if ($document === false) {
+                continue;
+            }
+
+            $refs[] = $overlay['ref'];
+            $hash = hash('sha256', $document);
+
+            $row = ProductVersion::firstOrNew([
+                'slug' => $recipe->slug,
+                'version' => $recipe->version,
+                'overlay_ref' => $overlay['ref'],
+            ]);
+
+            if ($row->exists && $row->source_hash === $hash && $row->file === $overlay['file'] && $row->recipe_id === $recipe->id) {
+                continue;
+            }
+
+            $row->fill([
+                'recipe_id' => $recipe->id,
+                'file' => $overlay['file'],
+                'document' => $document,
+                'source_hash' => $hash,
+            ])->save();
+            $written++;
+        }
+
+        ProductVersion::where('slug', $recipe->slug)
+            ->where('version', $recipe->version)
+            ->whereNotIn('overlay_ref', $refs)
+            ->delete();
+
+        return $written;
+    }
+
+    /**
+     * @param  array<string, mixed>  $manifest
+     */
+    private function syncRecipe(array $manifest): Recipe
     {
         return Recipe::updateOrCreate(
             [

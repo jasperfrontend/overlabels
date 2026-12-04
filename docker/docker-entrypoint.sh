@@ -30,6 +30,11 @@ fi
 # Set this on the `web` role only so it happens once per deploy.
 if [ "${ENTRYPOINT_RUN_MIGRATIONS:-0}" = "1" ]; then
     php artisan migrate --force --no-interaction
+
+    # The product catalogue and every shipped version's overlay documents, so a
+    # new product version is known at deploy and not at its first install. A
+    # failure must not stop the boot: installs still sync their own product.
+    php artisan recipes:sync || echo "recipes:sync failed (continuing - installs sync their own product)"
 fi
 
 # storage:link creates public/storage -> storage/app/public so files written
