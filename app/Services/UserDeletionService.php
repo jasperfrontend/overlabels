@@ -109,6 +109,11 @@ class UserDeletionService
             // and a user agent.
             DB::table('sessions')->where('user_id', $user->id)->delete();
 
+            // notifications is polymorphic with no foreign key, so nothing
+            // cascades. Removal and ban notices go too: they are kept as long
+            // as the account exists, and no longer.
+            $user->notifications()->delete();
+
             if ($redactAuditTrail) {
                 $this->redactAuditTrail($user);
             }

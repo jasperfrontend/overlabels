@@ -14,6 +14,7 @@ use App\Models\OverloadReport;
 use App\Models\StreamState;
 use App\Models\TwitchEvent;
 use App\Models\User;
+use App\Notifications\NotificationPrune;
 use App\Services\ImageUploadService;
 use App\Services\LockdownService;
 use App\Services\StreamSessionService;
@@ -239,6 +240,11 @@ Schedule::call(fn () => Checkin::where('checked_in_at', '<', now()->subDays(90))
 // viewer names against free text they typed.
 Schedule::call(fn () => ListAppendHistory::where('fired_at', '<', now()->subDays(90))->delete())
     ->daily()->name('prune:list-append-history')->withoutOverlapping();
+
+// Auto-prune ordinary notifications 90 days after they were made, read or not.
+// Removal and ban notices are never pruned: NotificationPrune skips them by kind.
+Schedule::call(fn () => NotificationPrune::run())
+    ->daily()->name('prune:notifications')->withoutOverlapping();
 
 // Auto-prune admin audit rows after two years. This table had no sweep at all,
 // and its metadata names the user an action was taken against - including rows
