@@ -728,6 +728,7 @@ async function uninstall(): Promise<void> {
             class="mt-2 max-w-[600px] rounded-md border border-sidebar-border p-3 text-sm text-foreground"
           >
             <p class="font-medium">You're on version {{ product.installed_version }}. Version {{ product.version }} is out.</p>
+            <a href="/help/history-and-updates" target="_blank" rel="noopener" class="text-violet-400 hover:underline">How updates work</a>
             <ul class="mt-1.5 flex flex-col gap-1">
               <li v-for="entry in product.newer" :key="entry.version">
                 <span class="text-muted-foreground">Version {{ entry.version }}:</span> {{ entry.summary }}

@@ -1,5 +1,33 @@
 # Changelog - December 2026
 
+## OL-2612-004 - December 4th, 2026 - feat(versions): overlay history, restore, and product updates
+
+Every overlay now keeps a history, and every product can get a new version without anyone losing
+their own work. Until now a product was installed once and frozen: a better version could only
+reach a streamer by uninstalling and starting over, and an overlay broken at 2 a.m. had no way back.
+
+- **History on every overlay.** The editor has a History tab: the state before every change to the
+  code or the controls, with who made it (you, an install, an update, a restore), a preview at
+  1920x1080 and Restore. A restore is WordPress style: the code, the streamer's own values and the
+  control list come back exactly; live values (counters, timers, anything a service fills) never
+  move. What you had is kept first, so a restore is undone the same way. Every existing overlay got
+  its first entry at deploy ("History starts here").
+- **What's new on every product.** The manifest changelog is a list now, one entry per version,
+  validated newest first. Product pages show it, the product list shows an Updated badge for four
+  weeks, and an install on an older version reads "You're on version 1. Version 2 is out."
+- **Update, for an unchanged overlay**: written in place, so the OBS browser source keeps working.
+  A value comes along when the setting still exists, with the same type, and the choice is still
+  allowed; the dialog names every one that falls back to a default and why. Lists, integration
+  settings, live data, install answers and alert assignments are never touched.
+- **Update, for an overlay the streamer changed**: left exactly as it is on its OBS link, renamed
+  "(your edited version 1)" and no longer part of the product, so an uninstall never takes it. The
+  new version installs next to it, clean. An edited alert keeps playing on its events.
+- **Going back**: restoring "Before the upgrade to version 2" from the history is the downgrade and
+  points the product back at version 1. A product with several overlays has "Back to version 1".
+- "Edited" is decided by who wrote the last change, never by comparing text, and moving a Designer
+  slider never makes an overlay edited.
+- New guide: [History and product updates](/help/history-and-updates).
+
 ## OL-2612-003 - December 3rd, 2026 - feat(ducks): share a saved duck, and its link preview shows the duck
 
 A duck made in the Duck Designer can now be shown off. Every saved duck has a Share button that

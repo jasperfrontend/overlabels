@@ -80,6 +80,8 @@ need, ignore the rest.
 - [**Styling with Tailwind**](/help/tailwind) - utility classes compile at save time, not in the
   browser: which Tailwind v3 syntax works, why borders need one extra line, and when to just write
   CSS.
+- [**History and product updates**](/help/history-and-updates) - restore any earlier version of an
+  overlay, and update a product when a new version is out without losing your own settings.
 - [**Snow Overlay for OBS**](/help/snow-overlay) - snow falling over your stream as one browser
   source. How to set it up and design your own snow.
 - [**Free Resources**](/help/resources) - colors, fonts, animations, images, and other tools for building

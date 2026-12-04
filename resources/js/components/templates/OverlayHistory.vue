@@ -189,6 +189,7 @@ async function restore() {
       <p class="text-sm text-foreground">
         Every time this overlay's code or controls change, the version before is kept here. Restore puts back the code, your values and your controls
         as they were. Live values, like counters and timers, stay as they are now.
+        <a href="/help/history-and-updates" target="_blank" rel="noopener" class="text-violet-400 hover:underline">How history works</a>
       </p>
     </div>
 
