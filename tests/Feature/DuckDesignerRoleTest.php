@@ -191,3 +191,18 @@ test('viewers idle for 90 days are deleted with their ducks; active and banned o
         ->and(User::find($banned->id))->not->toBeNull()
         ->and(User::find($streamer->id))->not->toBeNull();
 });
+
+test('a viewer who owns a minted duck is never pruned, however long they stay away', function () {
+    $old = now()->subDays(PruneIdleDuckDesigners::DAYS * 4);
+    $owner = User::factory()->create(['role' => User::ROLE_DUCK_DESIGNER]);
+    $minted = DuckDesign::factory()->create(['user_id' => $owner->id, 'created_at' => $old]);
+    $minted->markMinted(random_int(100_000_000_000, 999_999_999_999));
+    DuckDesign::factory()->create(['user_id' => $owner->id, 'created_at' => $old]); // an unminted one beside it
+    User::whereKey($owner->id)->update(['updated_at' => $old]);
+
+    $this->artisan('ducks:prune-designers')->assertSuccessful();
+
+    expect(User::find($owner->id))->not->toBeNull()
+        ->and($minted->fresh())->not->toBeNull()
+        ->and(DuckDesign::where('user_id', $owner->id)->count())->toBe(2);
+});

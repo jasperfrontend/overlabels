@@ -14,7 +14,8 @@ use Throwable;
  * have done nothing for DAYS days: no login and no design saved. A login
  * touches `updated_at` (DuckDesignerAuthController); a saved design is a new
  * duck_designs row. Their designs go with them (cascade), so their duck stops
- * swimming. Banned viewers are kept, or deleting the row would delete the ban.
+ * swimming. Banned viewers are kept, or deleting the row would delete the ban,
+ * and so is anyone who owns a minted duck, however long they stay away.
  *
  * Scheduled daily in routes/console.php. IdleAccountSweep leaves these
  * accounts alone: it would delete every viewer after 48 hours.
@@ -38,7 +39,9 @@ class PruneIdleDuckDesigners extends Command
             ->where('role', User::ROLE_DUCK_DESIGNER)
             ->where('updated_at', '<=', $cutoff)
             ->whereDoesntHave('bans')
-            ->whereDoesntHave('duckDesigns', fn (Builder $q) => $q->where('created_at', '>', $cutoff));
+            ->whereDoesntHave('duckDesigns', fn (Builder $q) => $q->where('created_at', '>', $cutoff))
+            // A minted duck was paid for: its owner is never pruned (Jasper, 2026-12-05).
+            ->whereDoesntHave('duckDesigns', fn (Builder $q) => $q->whereNotNull('number'));
     }
 
     public function handle(UserDeletionService $deletion): int
