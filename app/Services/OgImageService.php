@@ -27,6 +27,9 @@ class OgImageService
      */
     private const DUCK_CARD_VERSION = 2;
 
+    /** The same for the minted variant of that card only: bump when its part of og/duck changes. */
+    private const MINTED_CARD_VERSION = 1;
+
     private const DEFAULT_IMAGE = '/ogimage.png';
 
     private const TITLE_MAX = 32;
@@ -112,23 +115,29 @@ class OgImageService
 
     /**
      * The share card of one MINTED duck (/ducks/minted/<n>): the same night
-     * pond, with the duck wearing its sheen's border ring as the pond draws
-     * it, the glow and sparkles in that colour, a "MINTED" stamp and the
-     * number as the headline. Bounded like urlForDuck: one per minted duck.
+     * pond, with the duck wearing its sheen's border ring (half a duck pixel
+     * thick), the glow and sparkles in that colour, who minted it top left,
+     * its number top right. "Minted by", never "designed by": a saved copy
+     * of someone else's shared duck is minted by whoever saved it, and
+     * nothing records who drew it first. Bounded like urlForDuck: one per
+     * minted duck.
      *
      * @param  array<string, mixed>  $design  a stored DuckDesign::$design
      * @param  array{name: string, color: string}  $sheen  DuckSheens::worn()
      */
-    public function urlForMintedDuck(array $design, int $number, string $designedBy, array $sheen): string
+    public function urlForMintedDuck(array $design, int $number, string $mintedBy, array $sheen): string
     {
         $cells = DuckPixels::draw($design);
-        $filled = fn (int $x, int $y) => $x >= 0 && $y >= 0 && $x < DuckPixels::WIDTH && $y < DuckPixels::HEIGHT && $cells[$y][$x] !== null;
+        // Half a duck pixel: the ring is found on a grid twice as fine, so it
+        // is 8px thick at the card's 16px per duck pixel.
+        $filled = fn (int $x, int $y) => $x >= 0 && $y >= 0 && $x < 2 * DuckPixels::WIDTH && $y < 2 * DuckPixels::HEIGHT
+            && $cells[intdiv($y, 2)][intdiv($x, 2)] !== null;
 
         // The ring: every empty cell touching the duck, diagonals included
         // (cardGeometry.ts outlineCells, which the pond and the card share).
         $ring = [];
-        for ($y = -1; $y <= DuckPixels::HEIGHT; $y++) {
-            for ($x = -1; $x <= DuckPixels::WIDTH; $x++) {
+        for ($y = -1; $y <= 2 * DuckPixels::HEIGHT; $y++) {
+            for ($x = -1; $x <= 2 * DuckPixels::WIDTH; $x++) {
                 if ($filled($x, $y)) {
                     continue;
                 }
@@ -143,17 +152,35 @@ class OgImageService
             }
         }
 
+        $label = '#'.number_format($number);
+
         return $this->renderOrCached([
             'runs' => self::duckRuns($design),
             'card' => self::DUCK_CARD_VERSION,
             'minted' => [
-                'number' => '#'.number_format($number),
-                'by' => $designedBy,
-                'sheen' => mb_strtoupper($sheen['name']),
+                'number' => $label,
+                'by' => $mintedBy,
                 'color' => strtolower($sheen['color']),
                 'ring' => $ring,
+                'size' => self::cornerFontSize([$label, $mintedBy]),
+                'version' => self::MINTED_CARD_VERSION,
             ],
         ], 'og.duck');
+    }
+
+    /**
+     * One size for both top corners, the largest at which the longer of the
+     * two bold lines still fits beside the duck (about 300px; Albert Sans 800
+     * runs near 0.62em a character). A long Twitch name or a trillion-sized
+     * number shrinks both corners together, never below 22px.
+     *
+     * @param  list<string>  $lines
+     */
+    private static function cornerFontSize(array $lines): int
+    {
+        $longest = max(array_map('mb_strlen', $lines));
+
+        return (int) max(22, min(44, floor(300 / (0.62 * max(1, $longest)))));
     }
 
     /**
