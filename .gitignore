@@ -51,7 +51,7 @@ yarn-error.log
 /.env.testing
 /nul
 /backup.sql
-/docs/private/app-specifications.txt
+/docs/private/archive/app-specifications.txt
 /docs/data-1776350278629.csv
 /docs/data-1776367217151.csv
 /docs/gpsdata-1776348006372.csv
