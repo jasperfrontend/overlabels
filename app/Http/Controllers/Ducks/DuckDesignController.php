@@ -60,6 +60,8 @@ class DuckDesignController extends Controller
         return Inertia::render('ducks/Designer', [
             'loggedIn' => $user !== null,
             'viewer' => $user ? ['name' => $user->name, 'avatar' => $user->avatar] : null,
+            // Only a viewer account deletes itself here; a streamer does it in settings.
+            'canDeleteAccount' => $user?->isDuckDesigner() ?? false,
             'designs' => $user ? $user->duckDesigns()->latest('id')->get()->map(fn (DuckDesign $d) => [
                 'id' => $d->public_id,
                 'design' => $d->design,

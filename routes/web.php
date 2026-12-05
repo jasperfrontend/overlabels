@@ -383,6 +383,8 @@ Route::middleware(['auth.redirect', 'throttle:30,1'])->group(function () {
     // Minting (Part D, E1): pick a number, then hold it for an hour as a pending mint.
     Route::post('/ducks/mint/pick', [DuckMintController::class, 'pick'])->name('ducks.mint.pick');
     Route::post('/ducks/mint', [DuckMintController::class, 'store'])->name('ducks.mint.store');
+    // A viewer account deletes itself here; a streamer's is deleted from settings.
+    Route::delete('/ducks/account', [DuckDesignerAuthController::class, 'destroyAccount'])->name('ducks.account.destroy');
 });
 // Is this duck number still free? Available or not, nothing more.
 Route::get('/ducks/numbers/{number}', [DuckMintController::class, 'check'])

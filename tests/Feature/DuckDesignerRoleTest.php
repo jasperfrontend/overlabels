@@ -7,9 +7,11 @@ use App\Http\Middleware\RestrictDuckDesigners;
 use App\Jobs\SetupUserEventSubSubscriptions;
 use App\Models\DuckDesign;
 use App\Models\User;
+use App\Services\Ducks\DuckNumbers;
 use App\Services\IdleAccountSweep;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -205,4 +207,80 @@ test('a viewer who owns a minted duck is never pruned, however long they stay aw
     expect(User::find($owner->id))->not->toBeNull()
         ->and($minted->fresh())->not->toBeNull()
         ->and(DuckDesign::where('user_id', $owner->id)->count())->toBe(2);
+});
+
+/*
+ * "Delete my account" on /ducks (2026-12-05): a viewer deletes their own
+ * account there; minted numbers stay retired and purchase records stay,
+ * unlinked from the account.
+ */
+
+test('a viewer deletes their account from /ducks: ducks gone, numbers retired, receipts kept', function () {
+    $viewer = User::factory()->create(['role' => User::ROLE_DUCK_DESIGNER]);
+    $number = random_int(100_000_000_000, 999_999_999_999);
+    $minted = DuckDesign::factory()->create(['user_id' => $viewer->id]);
+    $minted->markMinted($number);
+    DB::table('extension_transactions')->insert([
+        'transaction_id' => 'tx-before-delete',
+        'user_id' => $viewer->id,
+        'twitch_user_id' => $viewer->twitch_id,
+        'sku' => 'mint_duck',
+        'bits' => 100,
+        'duck_design_id' => $minted->id,
+        'number' => $number,
+        'outcome' => 'minted',
+    ]);
+
+    $this->actingAs($viewer)
+        ->delete('/ducks/account', ['confirmation' => 'DELETE ACCOUNT'])
+        ->assertRedirect(route('ducks.designer'));
+
+    $receipt = DB::table('extension_transactions')->where('transaction_id', 'tx-before-delete')->first();
+    expect(User::withTrashed()->find($viewer->id))->toBeNull()
+        ->and(DuckDesign::where('user_id', $viewer->id)->count())->toBe(0)
+        ->and(DuckNumbers::availableFor($number))->toBeFalse()
+        ->and($receipt)->not->toBeNull()
+        ->and($receipt->user_id)->toBeNull()
+        ->and($receipt->number)->toBe($number);
+    $this->assertGuest();
+});
+
+test('the delete needs DELETE ACCOUNT typed exactly', function () {
+    $viewer = User::factory()->create(['role' => User::ROLE_DUCK_DESIGNER]);
+
+    $this->actingAs($viewer)
+        ->delete('/ducks/account', ['confirmation' => 'delete account'])
+        ->assertSessionHasErrors('confirmation');
+
+    expect(User::find($viewer->id))->not->toBeNull();
+});
+
+test('a streamer cannot delete their account from /ducks', function () {
+    $streamer = User::factory()->create();
+
+    $this->actingAs($streamer)->delete('/ducks/account', ['confirmation' => 'DELETE ACCOUNT'])->assertNotFound();
+
+    expect(User::find($streamer->id))->not->toBeNull();
+});
+
+test('an impersonating admin cannot delete a viewer account', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $viewer = User::factory()->create(['role' => User::ROLE_DUCK_DESIGNER]);
+
+    $this->actingAs($admin)
+        ->withSession(['impersonating_user_id' => $viewer->id, 'real_admin_id' => $admin->id])
+        ->delete('/ducks/account', ['confirmation' => 'DELETE ACCOUNT'])
+        ->assertForbidden();
+
+    expect(User::find($viewer->id))->not->toBeNull();
+});
+
+test('only a viewer is offered the delete button on /ducks', function () {
+    $viewer = User::factory()->create(['role' => User::ROLE_DUCK_DESIGNER]);
+    $streamer = User::factory()->create(['eventsub_auto_connect' => false, 'eventsub_connected_at' => now()]);
+
+    $this->actingAs($viewer)->get('/ducks')->assertInertia(fn ($page) => $page->where('canDeleteAccount', true));
+    $this->actingAs($streamer)->get('/ducks')->assertInertia(fn ($page) => $page->where('canDeleteAccount', false));
+    auth()->logout();
+    $this->get('/ducks')->assertInertia(fn ($page) => $page->where('canDeleteAccount', false));
 });

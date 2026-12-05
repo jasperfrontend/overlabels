@@ -42,6 +42,8 @@ const props = defineProps<{
   mint: MintState | null;
   /** After the switch-over (Part D, E7) only a minted duck swims. */
   mintRequired: boolean;
+  /** A viewer account can delete itself here; a streamer's is deleted in its settings. */
+  canDeleteAccount: boolean;
 }>();
 
 /** Whether "Use this duck" can make it swim: always, until the switch-over (E7); then only once minted. */
@@ -269,6 +271,21 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshAf
 const pendingUntil = computed(() =>
   props.mint?.pending ? new Date(props.mint.pending.expires_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
 );
+
+// "Delete my account": two steps, the second a typed confirmation, as in the streamer settings.
+const deletingAccount = ref(false);
+const deleteConfirm = ref('');
+const deleteError = computed(() => (page.props.errors as Record<string, string> | undefined)?.confirmation ?? null);
+
+function deleteAccount(): void {
+  busy.value = true;
+  router.delete('/ducks/account', { data: { confirmation: deleteConfirm.value }, onFinish: () => (busy.value = false) });
+}
+
+function cancelDeleteAccount(): void {
+  deletingAccount.value = false;
+  deleteConfirm.value = '';
+}
 
 const presetName = computed(() => SPECIES.find((s) => s.key === design.value.preset)?.name ?? null);
 </script>
@@ -529,6 +546,32 @@ const presetName = computed(() => SPECIES.find((s) => s.key === design.value.pre
             @close="minting = null"
           />
         </div>
+      </section>
+
+      <section v-if="canDeleteAccount" class="mt-12 border-t pt-6" aria-labelledby="delete-account-heading">
+        <h2 id="delete-account-heading" class="mb-1 text-base font-semibold">Delete my account</h2>
+        <p class="mb-3 text-sm text-muted-foreground">
+          Deletes your Overlabels account and every duck you saved. Minted ducks go too: their cards go offline, they stop swimming, and their numbers
+          are never used again. Bits spent on them are not refunded.
+        </p>
+        <button v-if="!deletingAccount" type="button" class="btn btn-sm btn-danger cursor-pointer" @click="deletingAccount = true">
+          Delete my account
+        </button>
+        <form v-else class="flex flex-col gap-2" @submit.prevent="deleteAccount">
+          <label for="delete-account-confirm" class="text-sm">Type <strong>DELETE ACCOUNT</strong> to confirm.</label>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="delete-account-confirm" v-model="deleteConfirm" autocomplete="off" class="input-border w-56 flex-none" />
+            <button
+              type="submit"
+              class="btn btn-sm btn-danger cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+              :disabled="busy || deleteConfirm !== 'DELETE ACCOUNT'"
+            >
+              Delete it for good
+            </button>
+            <button type="button" class="btn btn-sm btn-cancel cursor-pointer" @click="cancelDeleteAccount">Keep my account</button>
+          </div>
+          <p v-if="deleteError" class="text-sm text-destructive">{{ deleteError }}</p>
+        </form>
       </section>
     </main>
   </div>
