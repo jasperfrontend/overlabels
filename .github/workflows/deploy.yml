@@ -138,6 +138,7 @@ jobs:
           BR_GOTENBERG_URL: ${{ secrets.BR_GOTENBERG_URL }}
           GOTENBERG_API_BASIC_AUTH_USERNAME: ${{ secrets.GOTENBERG_API_BASIC_AUTH_USERNAME }}
           GOTENBERG_API_BASIC_AUTH_PASSWORD: ${{ secrets.GOTENBERG_API_BASIC_AUTH_PASSWORD }}
+          TWITCH_EXTENSION_SECRETS: ${{ secrets.TWITCH_EXTENSION_SECRETS }}
           APP_COMMIT_SHA: ${{ github.sha }}
         run: |
           mkdir -p ~/.ssh
@@ -166,7 +167,8 @@ jobs:
                      BACKUP_ALERT_WEBHOOK_URL HC_PING_URL HC_EVENTSUB_MONITOR_PING_URL \
                      FRONT_DESK_SECRET \
                      PADDLE_ENVIRONMENT PADDLE_API_KEY PADDLE_CLIENT_TOKEN PADDLE_WEBHOOK_SECRET \
-                     BR_GOTENBERG_URL GOTENBERG_API_BASIC_AUTH_USERNAME GOTENBERG_API_BASIC_AUTH_PASSWORD; do
+                     BR_GOTENBERG_URL GOTENBERG_API_BASIC_AUTH_USERNAME GOTENBERG_API_BASIC_AUTH_PASSWORD \
+                     TWITCH_EXTENSION_SECRETS; do
               printf '%s=%q\n' "$v" "${!v}"
             done
           } > .kamal/secrets

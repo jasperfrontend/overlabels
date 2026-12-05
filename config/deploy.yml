@@ -401,6 +401,9 @@ env:
     - BR_GOTENBERG_URL
     - GOTENBERG_API_BASIC_AUTH_USERNAME
     - GOTENBERG_API_BASIC_AUTH_PASSWORD
+    # The Duck'n Quack extension's base64 secret (Part D): verifies every
+    # request and Bits receipt from the panel. Empty refuses them all.
+    - TWITCH_EXTENSION_SECRETS
     # Healthchecks.io dead-man's switch for the daily backup. A capability
     # URL - anyone holding it can fake a successful ping - so it lives here
     # rather than in env.clear.
