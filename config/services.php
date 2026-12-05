@@ -193,8 +193,8 @@ return [
     ],
 
     // The Overlabels community Discord. A public invite, not a secret, so it
-    // lives here rather than in env. Every "Got questions?" link on the site
-    // reads it (shared to Vue as the `discordUrl` Inertia prop).
+    // lives here rather than in env. Only the /discord page links it; every
+    // other Discord link on the site points at that page.
     'discord' => [
         'invite' => 'https://discord.gg/qANdj5QPpd',
     ],

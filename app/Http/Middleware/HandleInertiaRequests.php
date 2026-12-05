@@ -80,8 +80,9 @@ class HandleInertiaRequests extends Middleware
             // this stays empty until a page claims the route.
             'help' => fn () => HelpContext::forRequest($request),
             'isAdmin' => fn () => $request->user()?->isAdmin() ?? false,
-            // The community Discord, for the "Got questions?" links (config/services.php).
-            'discordUrl' => config('services.discord.invite'),
+            // Our /discord page, for the "Got questions?" links. Only that page links
+            // the invite itself (config/services.php), so a stray click never opens Discord.
+            'discordUrl' => route('discord'),
             // The origin "Add to OBS" mints hosted-overlay URLs on
             // (https://overlabels.net on prod). Null = use the current origin.
             // Only the OBS dialog reads it; the events-feed link stays on the

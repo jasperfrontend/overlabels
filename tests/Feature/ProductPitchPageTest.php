@@ -177,7 +177,8 @@ it('keeps the generic search title for a pitch that names none', function () {
 it('turns a [text](url) in an answer into a link, off-site ones in a new tab', function () {
     $this->get(route('products.show', 'twitch-chat-overlay'))
         ->assertOk()
-        ->assertSee('<a href="https://discord.gg/qANdj5QPpd" class="cursor-pointer text-sky-500 hover:underline" target="_blank" rel="noopener noreferrer">Overlabels Discord</a>', escape: false)
+        ->assertSee('<a href="https://7tv.app" class="cursor-pointer text-sky-500 hover:underline" target="_blank" rel="noopener noreferrer">7TV</a>', escape: false)
+        ->assertSee('<a href="/discord" class="cursor-pointer text-sky-500 hover:underline">Overlabels Discord</a>', escape: false)
         ->assertSee('<a href="/help/llms-txt" class="cursor-pointer text-sky-500 hover:underline">Ask an AI to do it for you</a>', escape: false)
         ->assertDontSee('](', escape: false);
 });

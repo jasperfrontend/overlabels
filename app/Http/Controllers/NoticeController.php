@@ -123,7 +123,7 @@ class NoticeController extends Controller
     private static function contact(): array
     {
         return [
-            'discord' => config('services.discord.invite'),
+            'discord' => route('discord'),
             'email' => self::CONTACT_EMAIL,
             'issues' => self::ISSUES_URL,
         ];

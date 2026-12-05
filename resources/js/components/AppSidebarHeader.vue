@@ -52,8 +52,8 @@ const settingsLinks = [
         </div>
 
         <nav class="hidden items-center gap-1 md:flex">
-          <!-- Off-site, so a plain link in a new tab rather than an Inertia visit. -->
-          <a :href="page.props.discordUrl" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost">
+          <!-- Our /discord page, a Blade view: a plain link, not an Inertia visit. -->
+          <a :href="page.props.discordUrl" class="btn btn-sm btn-ghost">
             <DiscordIcon class="size-4" />
             Discord
           </a>
@@ -72,7 +72,7 @@ const settingsLinks = [
           </DropdownMenuTrigger>
           <DropdownMenuContent class="min-w-48" align="end">
             <DropdownMenuItem as-child>
-              <a :href="page.props.discordUrl" target="_blank" rel="noopener noreferrer" class="flex w-full cursor-pointer items-center">
+              <a :href="page.props.discordUrl" class="flex w-full cursor-pointer items-center">
                 <DiscordIcon class="mr-2 size-4" />
                 Discord
               </a>

@@ -312,12 +312,8 @@ const effectiveDate = 'January 13, 2025';
               <p class="text-gray-700 dark:text-gray-300">
                 Email: jasper@emailjasper.com<br />
                 Discord:
-                <a
-                  href="https://discord.gg/qANdj5QPpd"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="text-purple-600 hover:underline dark:text-purple-400"
-                  >discord.gg/qANdj5QPpd</a
+                <a href="/discord" target="_blank" rel="noopener noreferrer" class="text-purple-600 hover:underline dark:text-purple-400"
+                  >overlabels.com/discord</a
                 >
               </p>
             </div>

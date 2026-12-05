@@ -61,7 +61,7 @@ export type AppPageProps<T extends Record<string, unknown> = Record<string, unkn
   help: HelpLink[];
   flash: FlashMessage;
   isAdmin: boolean;
-  /** The community Discord invite (config services.discord.invite). */
+  /** Our /discord page. Only that page links the invite (config services.discord.invite). */
   discordUrl: string;
   /** Origin the "Add to OBS" dialog mints hosted-overlay URLs on; null = the current origin. */
   overlayOrigin: string | null;

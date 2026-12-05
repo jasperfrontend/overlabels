@@ -45,7 +45,7 @@
             <li class="flex items-start gap-2.5">{!! $heart !!}<span>Always 100% free and <a href="https://github.com/jasperfrontend/overlabels" class="cursor-pointer text-sky-500 hover:underline" target="_blank" rel="noopener noreferrer">open source</a>.</span></li>
             <li class="flex items-start gap-2.5">{!! $heart !!}<span>Created by <a href="https://www.twitch.tv/jasperdiscovers" class="cursor-pointer whitespace-nowrap text-sky-500 hover:underline" target="_blank" rel="noopener noreferrer">JasperDiscovers</a> for Twitch streamers.</span></li>
             <li class="flex items-start gap-2.5">{!! $heart !!}<span>We don't sell your data. <a href="/ai" class="cursor-pointer text-sky-500 hover:underline" target="_blank" rel="noopener">Promised</a>.</span></li>
-            <li class="flex items-start gap-2.5">{!! $heart !!}<span>Got questions? <a href="{{ config('services.discord.invite') }}" class="cursor-pointer text-sky-500 hover:underline" target="_blank" rel="noopener noreferrer">Visit our Discord</a>.</span></li>
+            <li class="flex items-start gap-2.5">{!! $heart !!}<span>Got questions? <a href="{{ route('discord') }}" class="cursor-pointer text-sky-500 hover:underline" target="_blank" rel="noopener noreferrer">Visit our Discord</a>.</span></li>
           </ul>
         </x-slot:footer>
       </x-brand-icons>

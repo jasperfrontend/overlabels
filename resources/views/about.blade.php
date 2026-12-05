@@ -145,7 +145,8 @@
                         part below before you leave.
                     </p>
 
-                    <h2>Nobody works for Overlabels</h2>
+                    {{-- Linked from /discord as /about#no-team. scroll-mt clears the sticky navbar. --}}
+                    <h2 id="no-team" class="scroll-mt-24">Nobody works for Overlabels</h2>
                     <p>
                         There is no team, no staff and no support department. There are no ambassadors, partners or recruiters
                         either. Overlabels is one person.

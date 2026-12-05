@@ -91,6 +91,10 @@ Route::get('/terms', function () {
 // to be readable by a crawler and by anyone checking a claim.
 Route::view('/about', 'about')->name('about');
 
+// Every Discord link on the site lands here; only this page links the invite
+// (config services.discord.invite), so a stray click never opens Discord.
+Route::view('/discord', 'discord')->name('discord');
+
 // Help pages are markdown files in resources/help/pages. Both the URL and the
 // route name are derived from the slug, so adding a page is adding a file - no
 // route, no controller, no Vue component. A slug ending in `index` maps to its
