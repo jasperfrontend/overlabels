@@ -5,7 +5,7 @@ import LoginSocial from '@/components/LoginSocial.vue';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, ArrowRight } from '@lucide/vue';
 
-const lastUpdated = 'November 24, 2026';
+const lastUpdated = 'December 5, 2026';
 const effectiveDate = 'January 13, 2025';
 </script>
 
@@ -230,7 +230,51 @@ const effectiveDate = 'January 13, 2025';
           </section>
 
           <section>
-            <h2 class="mb-4 text-2xl font-semibold text-gray-900 dark:text-white">11. Changes to Terms</h2>
+            <h2 class="mb-4 text-2xl font-semibold text-gray-900 dark:text-white">11. Duck'n Quack ducks and Bits</h2>
+            <h3 class="mb-3 text-xl font-semibold text-gray-800 dark:text-gray-200">11.1 Designing and minting</h3>
+            <p class="mb-4 text-gray-600 dark:text-gray-400">
+              Designing a duck on <a href="/ducks" class="text-purple-600 hover:underline dark:text-purple-400">overlabels.com/ducks</a> is free.
+              Minting it costs 100 Bits, bought only in the Duck'n Quack by Overlabels panel on Twitch. Twitch sells and processes Bits under Twitch's
+              own terms; we never handle your payment.
+            </p>
+
+            <h3 class="mb-3 text-xl font-semibold text-gray-800 dark:text-gray-200">11.2 What a mint gives you</h3>
+            <p class="mb-4 text-gray-600 dark:text-gray-400">
+              A minted duck is a cosmetic: it gets a number, its design, sheen and border colour are fixed for good, it gets a public card with your
+              Twitch display name, and it is the duck that swims when you type <code>!duck</code> in a channel that plays Duck'n Quack. It gives no
+              advantage in any game. It is a licence to use that duck on Overlabels, not property: it cannot be sold, traded or transferred to another
+              account, and it has no value outside Overlabels.
+            </p>
+
+            <h3 class="mb-3 text-xl font-semibold text-gray-800 dark:text-gray-200">11.3 Numbers</h3>
+            <p class="mb-4 text-gray-600 dark:text-gray-400">
+              You pick a number from 1 to a trillion, and we hold it for you for one hour while you mint. Some numbers are not available to anyone. A
+              number is used once, ever: a duck that is deleted or removed keeps its number out of use for good.
+            </p>
+
+            <h3 class="mb-3 text-xl font-semibold text-gray-800 dark:text-gray-200">11.4 Where your duck swims</h3>
+            <p class="mb-4 text-gray-600 dark:text-gray-400">
+              Your duck appears only in channels whose streamer runs Duck'n Quack, and only while they do. Streamers decide what is on their stream,
+              and we do not promise your duck appears in any particular channel.
+            </p>
+
+            <h3 class="mb-3 text-xl font-semibold text-gray-800 dark:text-gray-200">11.5 Removal, and no refunds</h3>
+            <p class="mb-4 text-gray-600 dark:text-gray-400">
+              A minted duck must follow section 4 like anything else on Overlabels. We may remove a duck, or suspend the account that minted it, for
+              breaking these Terms. A duck that is removed, or that you delete yourself, is not refunded, because Bits cannot be refunded by us, and
+              its number is not given back.
+            </p>
+
+            <h3 class="mb-3 text-xl font-semibold text-gray-800 dark:text-gray-200">11.6 Changes</h3>
+            <p class="text-gray-600 dark:text-gray-400">
+              We may change how ducks look and behave in the pond, on the card and in Duck'n Quack over time. A minted duck's number, design, sheen
+              and border colour never change. If we stop running Duck'n Quack or the duck shop, minted ducks may stop swimming and their cards may go
+              offline; that is not refunded either.
+            </p>
+          </section>
+
+          <section>
+            <h2 class="mb-4 text-2xl font-semibold text-gray-900 dark:text-white">12. Changes to Terms</h2>
             <p class="text-gray-600 dark:text-gray-400">
               We may change these Terms at any time. We will not notify you about changes: the "Last updated" date at the top of this page shows when
               they last changed. Continued use of the Service after a change means you accept the changed Terms.
@@ -238,23 +282,23 @@ const effectiveDate = 'January 13, 2025';
           </section>
 
           <section>
-            <h2 class="mb-4 text-2xl font-semibold text-gray-900 dark:text-white">12. General Provisions</h2>
-            <h3 class="mb-3 text-xl font-semibold text-gray-800 dark:text-gray-200">12.1 Entire Agreement</h3>
+            <h2 class="mb-4 text-2xl font-semibold text-gray-900 dark:text-white">13. General Provisions</h2>
+            <h3 class="mb-3 text-xl font-semibold text-gray-800 dark:text-gray-200">13.1 Entire Agreement</h3>
             <p class="mb-4 text-gray-600 dark:text-gray-400">
               These Terms constitute the entire agreement between you and Overlabels regarding the Service.
             </p>
 
-            <h3 class="mb-3 text-xl font-semibold text-gray-800 dark:text-gray-200">12.2 Severability</h3>
+            <h3 class="mb-3 text-xl font-semibold text-gray-800 dark:text-gray-200">13.2 Severability</h3>
             <p class="mb-4 text-gray-600 dark:text-gray-400">
               If any provision of these Terms is found to be unenforceable, the remaining provisions will continue in effect.
             </p>
 
-            <h3 class="mb-3 text-xl font-semibold text-gray-800 dark:text-gray-200">12.3 Waiver</h3>
+            <h3 class="mb-3 text-xl font-semibold text-gray-800 dark:text-gray-200">13.3 Waiver</h3>
             <p class="mb-4 text-gray-600 dark:text-gray-400">
               Our failure to enforce any right or provision of these Terms will not be considered a waiver.
             </p>
 
-            <h3 class="mb-3 text-xl font-semibold text-gray-800 dark:text-gray-200">12.4 Assignment</h3>
+            <h3 class="mb-3 text-xl font-semibold text-gray-800 dark:text-gray-200">13.4 Assignment</h3>
             <p class="text-gray-600 dark:text-gray-400">
               You may not assign or transfer these Terms without our prior written consent. We may assign our rights and obligations without
               restriction.
@@ -262,7 +306,7 @@ const effectiveDate = 'January 13, 2025';
           </section>
 
           <section>
-            <h2 class="mb-4 text-2xl font-semibold text-gray-900 dark:text-white">13. Contact Information</h2>
+            <h2 class="mb-4 text-2xl font-semibold text-gray-900 dark:text-white">14. Contact Information</h2>
             <p class="mb-4 text-gray-600 dark:text-gray-400">For questions about these Terms of Service, please contact us at:</p>
             <div class="rounded-lg bg-gray-100 p-4 dark:bg-gray-800">
               <p class="text-gray-700 dark:text-gray-300">

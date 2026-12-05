@@ -20,7 +20,7 @@ use Inertia\Response;
  */
 class NoticeController extends Controller
 {
-    /** The address in the Terms, section 13. */
+    /** The address in the Terms, section 14. */
     public const string CONTACT_EMAIL = 'jasper@emailjasper.com';
 
     public const string ISSUES_URL = 'https://github.com/jasperfrontend/overlabels/issues';
