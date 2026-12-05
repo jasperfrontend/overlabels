@@ -7,6 +7,7 @@
 // passing on the last one draws a number at random.
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { ColorPicker } from '@/components/ui/color-picker';
 
 export interface MintPicks {
   number: number | null;
@@ -221,8 +222,8 @@ function mint(): void {
         </label>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <label for="mint-outline" class="text-sm">Border colour</label>
-        <input id="mint-outline" v-model="outlineColor" type="color" class="h-8 w-12 cursor-pointer border" />
+        <ColorPicker v-model="outlineColor" opaque-hex label="Border colour" />
+        <span class="text-sm">Border colour</span>
         <span class="font-mono text-xs text-muted-foreground">{{ outlineColor }}</span>
       </div>
       <p class="text-xs text-muted-foreground">
