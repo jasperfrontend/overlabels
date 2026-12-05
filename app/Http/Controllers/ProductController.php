@@ -1014,6 +1014,24 @@ class ProductController extends Controller
     }
 
     /**
+     * The shelf card's "Updated" badge: a version after the first, shipped in
+     * the last UPDATED_BADGE_DAYS days by its changelog date (never the day a
+     * row was written). A first release is not an update.
+     *
+     * @param  array<string, mixed>  $manifest
+     */
+    public static function recentlyUpdated(array $manifest): bool
+    {
+        $latest = $manifest['changelog'][0] ?? null;
+
+        if (! is_array($latest) || ($latest['version'] ?? 1) < 2 || ! isset($latest['date'])) {
+            return false;
+        }
+
+        return Carbon::parse($latest['date'])->startOfDay()->greaterThanOrEqualTo(now()->subDays(self::UPDATED_BADGE_DAYS)->startOfDay());
+    }
+
+    /**
      * The installed product as the page shows it: its circuit, and each
      * overlay the install created with what the page needs to say about it.
      *
@@ -1040,24 +1058,6 @@ class ProductController extends Controller
      *
      * @return array<string, mixed>
      */
-    /**
-     * The shelf card's "Updated" badge: a version after the first, shipped in
-     * the last UPDATED_BADGE_DAYS days by its changelog date (never the day a
-     * row was written). A first release is not an update.
-     *
-     * @param  array<string, mixed>  $manifest
-     */
-    public static function recentlyUpdated(array $manifest): bool
-    {
-        $latest = $manifest['changelog'][0] ?? null;
-
-        if (! is_array($latest) || ($latest['version'] ?? 1) < 2 || ! isset($latest['date'])) {
-            return false;
-        }
-
-        return Carbon::parse($latest['date'])->startOfDay()->greaterThanOrEqualTo(now()->subDays(self::UPDATED_BADGE_DAYS)->startOfDay());
-    }
-
     private function installedView(RecipeInstance $instance, string $slug): array
     {
         $report = WiringReport::build(['products' => [WiringFacts::productSubject($instance)]]);

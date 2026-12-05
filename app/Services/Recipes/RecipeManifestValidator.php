@@ -136,24 +136,10 @@ class RecipeManifestValidator
     }
 
     /**
-     * Cross-reference checks that JSON Schema can't express on its own:
-     *   - picker.option_set_ref points at a declared option_set
-     *   - control_export.from references a declared picker
-     *   - trigger.fires references a declared picker
-     *   - manifest-local refs are unique within their list
-     *   - installs.alert_triggers / alert_targets reference a declared
-     *     overlay, and name an event type the platform actually has
-     *   - ingredients are well-formed, every placeholder names one, and
-     *     every choice resolves to something the installer can pour
-     *
-     * @param  array<string, mixed>  $manifest
-     * @return list<array{pointer: string, message: string}>
-     */
-    /**
      * The changelog is the product page's What's new, newest first, one entry
      * per version. A version cannot ship without its entry, and no entry may
      * describe a version that does not exist yet. See
-     * docs/private/product-versioning.md, section 7.
+     * docs/private/archive/product-versioning.md, section 7.
      *
      * @param  array<string, mixed>  $manifest
      * @return list<array{pointer: string, message: string}>
@@ -202,6 +188,20 @@ class RecipeManifestValidator
         return $errors;
     }
 
+    /**
+     * Cross-reference checks that JSON Schema can't express on its own:
+     *   - picker.option_set_ref points at a declared option_set
+     *   - control_export.from references a declared picker
+     *   - trigger.fires references a declared picker
+     *   - manifest-local refs are unique within their list
+     *   - installs.alert_triggers / alert_targets reference a declared
+     *     overlay, and name an event type the platform actually has
+     *   - ingredients are well-formed, every placeholder names one, and
+     *     every choice resolves to something the installer can pour
+     *
+     * @param  array<string, mixed>  $manifest
+     * @return list<array{pointer: string, message: string}>
+     */
     private function semanticErrors(array $manifest, ?string $directory): array
     {
         $errors = [];
