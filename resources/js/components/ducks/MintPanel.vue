@@ -101,12 +101,47 @@ function pick(): void {
 const sheen = ref(props.closet[0]?.key ?? 'smooth');
 const outlineColor = ref(props.defaultColor);
 
+/**
+ * A number in the box that is not the chosen one. "Mint it" never ignores it:
+ * with nothing chosen yet it is chosen first (free), otherwise minting waits
+ * until the viewer picks it or clears the box, since picking it then costs a
+ * pick (or draws one at random) and that has to be their own click.
+ */
+const unpicked = computed(() => !props.picks.random && typedNumber.value !== null && typedNumber.value !== props.picks.number);
+const pickFirst = computed(() => unpicked.value && props.picks.number === null && available.value === true);
+const mintBlockedBy = computed<string | null>(() => {
+  if (!props.picks.random && typed.value.trim() !== '' && typedNumber.value === null) return 'Fix the number in the box, or clear it.';
+  if (!unpicked.value || pickFirst.value) return null;
+  const typedLabel = format(typedNumber.value as number);
+  if (checking.value || available.value === null) return `Checking ${typedLabel}...`;
+  if (available.value === false) return `${typedLabel} is not available. Pick another number, or clear the box.`;
+  return `Your number is ${format(props.picks.number as number)}. Press "Pick this one instead" to take ${typedLabel}, or clear the box.`;
+});
+
 function mint(): void {
+  if (mintBlockedBy.value) return;
   busy.value = true;
+  const send = () =>
+    router.post(
+      '/ducks/mint',
+      { id: props.designId, sheen: sheen.value, outline_color: outlineColor.value },
+      { preserveScroll: true, onSuccess: () => emit('close'), onFinish: () => (busy.value = false) },
+    );
+  if (!pickFirst.value) {
+    send();
+    return;
+  }
   router.post(
-    '/ducks/mint',
-    { id: props.designId, sheen: sheen.value, outline_color: outlineColor.value },
-    { preserveScroll: true, onSuccess: () => emit('close'), onFinish: () => (busy.value = false) },
+    '/ducks/mint/pick',
+    { number: typedNumber.value },
+    {
+      preserveScroll: true,
+      onSuccess: () => {
+        typed.value = '';
+        send();
+      },
+      onError: () => (busy.value = false),
+    },
   );
 }
 </script>
@@ -201,14 +236,15 @@ function mint(): void {
         <button
           type="button"
           class="btn btn-primary cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
-          :disabled="busy || leftToday === 0"
+          :disabled="busy || leftToday === 0 || mintBlockedBy !== null"
           @click="mint"
         >
-          Mint it
+          {{ pickFirst ? `Mint it as ${format(typedNumber as number)}` : 'Mint it' }}
         </button>
       </div>
+      <p v-if="mintBlockedBy" class="text-sm text-orange-500">{{ mintBlockedBy }}</p>
       <p class="text-xs text-muted-foreground">
-        <template v-if="picks.number === null">No number picked yet: one is drawn for you. </template>
+        <template v-if="picks.number === null && !pickFirst">No number picked yet: one is drawn for you. </template>
         Your number is held for an hour. Open the Duck'n Quack panel in any channel on Twitch to mint it for 100 Bits.
       </p>
       <p v-if="leftToday === 0" class="text-sm text-orange-500">That is as many ducks as you can get ready to mint in one day. Try again tomorrow.</p>

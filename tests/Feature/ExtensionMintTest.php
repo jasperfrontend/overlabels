@@ -129,7 +129,8 @@ it('mints the duck from a signed receipt: its number, swimming, the hold closed'
     $this->withToken(extToken($viewer))->getJson(route('api.extension.state'))
         ->assertJsonPath('pending', null)
         ->assertJsonPath('ducks.0.number', $number)
-        ->assertJsonPath('ducks.0.swimming', true);
+        ->assertJsonPath('ducks.0.swimming', true)
+        ->assertJsonPath('ducks.0.card_url', route('ducks.minted.show', $number));
 });
 
 it('never mints the same transaction twice', function () {

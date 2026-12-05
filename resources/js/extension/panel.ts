@@ -40,6 +40,9 @@ declare global {
 
 const API = (import.meta.env.VITE_EXTENSION_API as string | undefined) ?? 'https://overlabels.com/api/extension/v1';
 
+/** How often an open panel looks for a newly readied duck. */
+const REFRESH_MS = 20_000;
+
 const root = document.getElementById('panel') as HTMLElement;
 let token: string | null = null;
 let state: PanelState | null | 'error' = null;
@@ -69,10 +72,16 @@ function ducksList(ducks: PanelDuck[]): HTMLElement | null {
   const list = el('ul');
   for (const duck of ducks) {
     const item = el('li');
-    item.append(
+    // The whole row opens the duck's card, in a new tab as Twitch requires.
+    const card = el('a');
+    card.href = duck.card_url;
+    card.target = '_blank';
+    card.rel = 'noopener';
+    card.append(
       duckCanvas(duck.design, 2, `Duck ${duckNumber(duck.number)}`),
       el('span', '', duckNumber(duck.number) + (duck.swimming ? ' - swimming' : '')),
     );
+    item.append(card);
     list.append(item);
   }
   section.append(list);
@@ -194,6 +203,16 @@ function start(ext: TwitchExt): void {
     buying = false;
     render();
   });
+
+  // A duck readied on overlabels.com shows up without a reload: look again
+  // whenever the viewer comes back to this tab, and now and then while it is
+  // open (overlabels.com in a window beside it never hides this one).
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && !buying) void load();
+  });
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && !buying) void load();
+  }, REFRESH_MS);
 }
 
 render();

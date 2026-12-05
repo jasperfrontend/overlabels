@@ -65,6 +65,7 @@ class ExtensionController extends Controller
                     'number' => $duck->number,
                     'design' => $duck->design,
                     'swimming' => $duck->id === $user->active_duck_design_id,
+                    'card_url' => route('ducks.minted.show', $duck->number),
                 ])->values(),
         ]);
     }

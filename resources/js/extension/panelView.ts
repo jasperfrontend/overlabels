@@ -16,6 +16,8 @@ export interface PanelDuck {
   number: number;
   design: DuckDesign;
   swimming: boolean;
+  /** Its public card on overlabels.com. */
+  card_url: string;
 }
 
 /** GET /api/extension/v1/state, as ExtensionController::state() sends it. */

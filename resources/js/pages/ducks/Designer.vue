@@ -258,6 +258,14 @@ function openMint(id: string): void {
   window.setTimeout(() => document.getElementById('mint')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
 }
 
+// A duck waiting to be minted gets minted on Twitch, in another tab: coming
+// back here shows it minted without a reload.
+function refreshAfterMint(): void {
+  if (document.visibilityState === 'visible' && props.mint?.pending) router.reload({ only: ['designs', 'mint'] });
+}
+onMounted(() => document.addEventListener('visibilitychange', refreshAfterMint));
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshAfterMint));
+
 const pendingUntil = computed(() =>
   props.mint?.pending ? new Date(props.mint.pending.expires_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
 );
@@ -461,7 +469,13 @@ const presetName = computed(() => SPECIES.find((s) => s.key === design.value.pre
             <div class="flex justify-center py-2">
               <DuckCanvas :design="saved.design" :scale="4" label="A saved duck" />
             </div>
-            <p v-if="saved.number !== null" class="text-sm font-semibold">Duck #{{ saved.number.toLocaleString() }}</p>
+            <a
+              v-if="saved.number !== null"
+              :href="`/ducks/minted/${saved.number}`"
+              class="text-sm font-semibold text-sky-600 underline-offset-4 hover:underline dark:text-sky-400"
+            >
+              Duck #{{ saved.number.toLocaleString() }}: see its card
+            </a>
             <p v-else-if="mint?.pending?.design_id === saved.id" class="text-sm">Ready to mint as #{{ mint.pending.number.toLocaleString() }}</p>
             <p v-if="saved.active && canSwim(saved)" class="text-sm font-semibold text-sky-600 dark:text-sky-400">Swimming</p>
             <p v-else-if="saved.active" class="text-sm text-muted-foreground">Picked, but only a minted duck swims</p>
