@@ -257,6 +257,9 @@ env:
     # The @overlabels bot account's Twitch user id - public, so clear not secret.
     # Goes into the channel.chat.notification subscription condition.
     TWITCHBOT_USER_ID: "1130071166"
+    # TEMPORARY, Hosted Test only: lets a test-Bits receipt mint a duck. Back to
+    # "false" (or delete the line) before the extension is released.
+    TWITCH_EXTENSION_ALLOW_IN_DEVELOPMENT: "true"
 
     DB_CONNECTION: pgsql
     DB_HOST: overlabels-postgres
