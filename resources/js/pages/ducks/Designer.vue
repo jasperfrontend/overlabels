@@ -472,6 +472,8 @@ const presetName = computed(() => SPECIES.find((s) => s.key === design.value.pre
             <a
               v-if="saved.number !== null"
               :href="`/ducks/minted/${saved.number}`"
+              target="_blank"
+              rel="noopener"
               class="text-sm font-semibold text-sky-600 underline-offset-4 hover:underline dark:text-sky-400"
             >
               Duck #{{ saved.number.toLocaleString() }}: see its card
