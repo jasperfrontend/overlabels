@@ -104,7 +104,7 @@ it('answers !myduck with the chatter\'s card, or an invite when there is none', 
     $unminted->forceFill(['active_duck_design_id' => DuckDesign::factory()->create(['user_id' => $unminted->id])->id])->save();
 
     cardCommand($channel, 'myduck', $owner)->assertOk()
-        ->assertJsonPath('reply', '@Chatter'.$owner->twitch_id.' your duck is #'.number_format($number).': '.route('ducks.minted.show', $number));
+        ->assertJsonPath('reply', '@Chatter'.$owner->twitch_id.' your duck is #'.number_format($number).' (Smooth): '.route('ducks.minted.show', $number));
 
     $invite = '@Chatter%s you have no minted duck yet. Design yours at '.route('ducks.designer').' and mint it in the Overlabels extension.';
     cardCommand($channel, 'myduck', $unminted)->assertJsonPath('reply', sprintf($invite, '777000111'));
@@ -120,9 +120,9 @@ it('answers !showduck with that card, the same line for any number without one, 
     $gone->delete();
 
     cardCommand($channel, 'showduck', '1', (string) $number)
-        ->assertJsonPath('reply', 'Duck #'.number_format($number).' by TicanUK: '.route('ducks.minted.show', $number));
+        ->assertJsonPath('reply', 'Duck #'.number_format($number).' (Smooth) by TicanUK: '.route('ducks.minted.show', $number));
     cardCommand($channel, 'showduck', '1', '#'.number_format($number))
-        ->assertJsonPath('reply', 'Duck #'.number_format($number).' by TicanUK: '.route('ducks.minted.show', $number));
+        ->assertJsonPath('reply', 'Duck #'.number_format($number).' (Smooth) by TicanUK: '.route('ducks.minted.show', $number));
 
     foreach ([1488, $retired, cardFreeNumber()] as $none) {
         cardCommand($channel, 'showduck', '1', (string) $none)->assertJsonPath('reply', '@Chatter1 there is no duck #'.number_format($none).'.');

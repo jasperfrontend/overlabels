@@ -39,8 +39,9 @@
 
 import * as THREE from 'three';
 import { BALL_SIZE, ballKind, type BallKind, BALLS, DEFAULT_BALL, paintBall } from './duckBalls';
-import { designId, lookupDesign } from './duckDesignStore';
+import { designId, lookupDesign, lookupSheen } from './duckDesignStore';
 import { duckAt } from './duckMotion';
+import { paintSheenRow } from './duckPondSheen';
 import type { BubbleSpan, PondDuck, PondPop, PondState } from './duckPondState';
 import {
   ballAt,
@@ -88,9 +89,14 @@ const DUCK_VERTEX = /* glsl */ `
   attribute float aAlpha;
   uniform float uRows;
   varying vec2 vUv;
+  varying vec2 vLocal;
   varying float vAlpha;
+  varying float vPhase;
   void main() {
     vAlpha = aAlpha;
+    vLocal = uv;
+    // Sheened ducks glint out of step with each other, by atlas row.
+    vPhase = aSpecies * 0.7;
     // Atlas row 0 is the TOP of the canvas; with flipY the texture's v runs
     // bottom-up, so species s spans v from (rows-1-s)/rows to (rows-s)/rows.
     vUv = vec2(uv.x, (uv.y + (uRows - 1.0 - aSpecies)) / uRows);
@@ -100,13 +106,27 @@ const DUCK_VERTEX = /* glsl */ `
 
 const DUCK_FRAGMENT = /* glsl */ `
   uniform sampler2D uAtlas;
+  uniform float uTime;
   varying vec2 vUv;
+  varying vec2 vLocal;
   varying float vAlpha;
+  varying float vPhase;
   void main() {
     vec4 c = texture2D(uAtlas, vUv);
     if (c.a < 0.5) discard;
     // 1 for a duck in play; less while a duck that is out swims off (leaveLook).
-    gl_FragColor = vec4(c.rgb, vAlpha);
+    float alpha = vAlpha;
+    vec3 rgb = c.rgb;
+    // A minted duck's calm sheen, marked in the atlas alpha (duckPondSheen.ts):
+    // its border pulses slowly, and a soft glint crosses the duck.
+    if (c.a < 0.75) {
+      alpha *= 0.55 + 0.25 * sin(uTime * 2.0 + vPhase);
+    } else if (c.a < 0.95) {
+      vec2 px = floor(vec2(vLocal.x * 32.0, (1.0 - vLocal.y) * 20.0));
+      float k = fract((uTime + vPhase) / 2.6) * 70.0 - 15.0;
+      if (abs(px.x + px.y - k) < 1.2) rgb = mix(rgb, vec3(1.0), 0.5);
+    }
+    gl_FragColor = vec4(rgb, alpha);
   }
 `;
 
@@ -290,7 +310,7 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
     depthTest: false,
     depthWrite: false,
     side: THREE.DoubleSide, // a duck facing left is mirrored with a negative scale
-    uniforms: { uAtlas: { value: atlas }, uRows: { value: SPECIES.length + CUSTOM_ROWS } },
+    uniforms: { uAtlas: { value: atlas }, uRows: { value: SPECIES.length + CUSTOM_ROWS }, uTime: { value: 0 } },
   });
   const duckGeometry = new THREE.PlaneGeometry(SPRITE_WIDTH, SPRITE_HEIGHT);
 
@@ -310,7 +330,9 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
     const design = lookupDesign(id);
     if (!design || designRows.size >= CUSTOM_ROWS) return d.species;
     const next = SPECIES.length + designRows.size;
-    paintAtlasRow(atlasCanvas, next, design);
+    const sheen = lookupSheen(id);
+    if (sheen) paintSheenRow(atlasCanvas, next, design, sheen.color);
+    else paintAtlasRow(atlasCanvas, next, design);
     atlas.needsUpdate = true;
     designRows.set(id, next);
     return next;
@@ -700,6 +722,8 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
     }
 
     const serverNow = Date.now() / 1000 + state.clockOffset;
+    // Seconds, kept small: a float in the shader cannot hold Unix time to the millisecond.
+    duckMaterial.uniforms.uTime.value = (nowMs / 1000) % 1300;
     drawDucks(serverNow);
     drawBalls(serverNow);
     drawConfetti(serverNow);

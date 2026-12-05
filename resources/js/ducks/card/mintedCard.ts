@@ -15,18 +15,23 @@ import { designPixels, type DuckDesign, speciesByKey } from '@/ducks/duckSprites
 import { type CardFace, drawCard, drawDuckShadow } from './cardArt';
 import { buildCardGeometry, buildDuckBlocks, CARD_H, CARD_W, type CardGeometry, DUCK_PX, type Motion, rgb, rotation, settle } from './cardGeometry';
 
+/** What the duck wears (DuckSheens::worn): a foil pattern, by its index in FS_FACE, and its border colour. */
+interface Sheen {
+  name: string;
+  pattern: number;
+  color: string;
+}
+
 interface CardData {
   number: number;
   design: DuckDesign;
   designedBy: string;
   mintedAt: string | null;
+  sheen: Sheen | null;
 }
 
-/**
- * Every card's look until sheens exist (E6): the Smooth foil and a cyan
- * outline. The shader carries all eight patterns already; a sheen picks one.
- */
-const PLAIN = { pattern: 0, color: '#46e0f0', name: 'Plain' };
+/** The server always sends a minted duck's sheen; this only covers a malformed page. */
+const PLAIN: Sheen = { name: 'Smooth', pattern: 0, color: '#46e0f0' };
 
 const PROJECT = `
 uniform mat3 u_rot; uniform float u_D; uniform vec2 u_half; uniform float u_side; uniform float u_back;
@@ -192,13 +197,14 @@ function mintedLabel(iso: string | null): string {
 
 function start(canvas: HTMLCanvasElement, data: CardData): void {
   const grid = designPixels(data.design);
+  const look = data.sheen ?? PLAIN;
   const face: CardFace = {
     number: data.number,
     designedBy: data.designedBy,
     minted: mintedLabel(data.mintedAt),
-    sheenName: PLAIN.name,
+    sheenName: look.name,
     startedFrom: speciesByKey(data.design.preset)?.name ?? 'Own design',
-    color: PLAIN.color,
+    color: look.color,
     grid,
   };
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -428,7 +434,7 @@ function start(canvas: HTMLCanvasElement, data: CardData): void {
       g.uniform2f(P.face.u.u_shadowOff, (-duckH * lx) / lz / view.card, (-duckH * ly) / lz / (view.card * 1.4));
       // How far this side has turned away from the viewer slides the lamp's reflection across it.
       g.uniform2f(P.face.u.u_tilt, side * rot[6] * 1.9, side * rot[7] * 1.9);
-      g.uniform1f(P.face.u.u_pattern, PLAIN.pattern);
+      g.uniform1f(P.face.u.u_pattern, look.pattern);
       g.uniform3f(P.face.u.u_sheen, sheen[0], sheen[1], sheen[2]);
       attribs(
         g,

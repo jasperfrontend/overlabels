@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { designId, lookupDesign, resetDesignStore, toDesign } from './duckDesignStore';
+import { designId, lookupDesign, lookupSheen, resetDesignStore, toDesign, toSheen } from './duckDesignStore';
 import { speciesDesign } from './duckSprites';
 
 const MALLARD = speciesDesign(17);
@@ -43,6 +43,19 @@ describe('the pond fetches a viewer duck once by its id', () => {
     expect(lookupDesign('abc123def0', fetcher)).toEqual(MALLARD);
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect((fetcher as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0]).toBe('/api/overlay/duck-designs/abc123def0');
+  });
+
+  it('keeps the sheen a minted duck wears, and only a colour it can trust', async () => {
+    const fetcher = respond(200, { id: 'mint000000', design: MALLARD, sheen: { key: 'cat_eye', name: 'Cat eye', pattern: 6, color: '#a78bfa' } });
+
+    lookupDesign('mint000000', fetcher);
+    await settle();
+
+    expect(lookupSheen('mint000000')).toEqual({ color: '#a78bfa' });
+    expect(lookupSheen('abc123def0')).toBeNull();
+    expect(toSheen(null)).toBeNull();
+    expect(toSheen({ color: 'red' })).toBeNull();
+    expect(toSheen({ color: '#46e0f0;background:url(x)' })).toBeNull();
   });
 
   it('remembers a gone design (404) as null and never asks again', async () => {

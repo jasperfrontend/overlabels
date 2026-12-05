@@ -98,7 +98,7 @@ final class PendingMints
     /**
      * The viewer's open, unexpired pending mint, or null.
      *
-     * @return array{design_id: string, number: int, expires_at: Carbon}|null
+     * @return array{design_id: string, number: int, sheen: ?string, outline_color: ?string, expires_at: Carbon}|null
      */
     public static function openFor(User $viewer): ?array
     {
@@ -107,11 +107,13 @@ final class PendingMints
             ->where('pending_mints.user_id', $viewer->id)
             ->whereNull('pending_mints.closed_at')
             ->where('pending_mints.expires_at', '>', now())
-            ->first(['duck_designs.public_id', 'pending_mints.number', 'pending_mints.expires_at']);
+            ->first(['duck_designs.public_id', 'pending_mints.number', 'pending_mints.sheen', 'pending_mints.outline_color', 'pending_mints.expires_at']);
 
         return $row === null ? null : [
             'design_id' => $row->public_id,
             'number' => (int) $row->number,
+            'sheen' => $row->sheen,
+            'outline_color' => $row->outline_color,
             'expires_at' => Carbon::parse($row->expires_at),
         ];
     }
@@ -134,8 +136,19 @@ final class PendingMints
      *
      * @throws ValidationException
      */
-    public static function open(User $viewer, DuckDesign $design): array
+    public static function open(User $viewer, DuckDesign $design, ?string $sheen = null, ?string $outlineColor = null): array
     {
+        // What the duck will wear (Part D, E6): a sheen from the viewer's
+        // closet and any border colour, held with the number until the mint.
+        $sheen ??= DuckSheens::DEFAULT;
+        $outlineColor = strtolower($outlineColor ?? DuckSheens::DEFAULT_COLOR);
+        if (! in_array($sheen, DuckSheens::closetFor($viewer), true)) {
+            throw ValidationException::withMessages(['sheen' => 'That sheen is not in your closet.']);
+        }
+        if (! DuckSheens::isColor($outlineColor)) {
+            throw ValidationException::withMessages(['outline_color' => 'Pick a border colour.']);
+        }
+
         if ($design->user_id !== $viewer->id) {
             throw ValidationException::withMessages(['design' => 'That is not one of your ducks.']);
         }
@@ -152,7 +165,7 @@ final class PendingMints
         }
 
         try {
-            return DB::transaction(function () use ($viewer, $design) {
+            return DB::transaction(function () use ($viewer, $design, $sheen, $outlineColor) {
                 // One open hold per viewer, and the limit counted, under one lock.
                 DB::table('users')->where('id', $viewer->id)->lockForUpdate()->first();
 
@@ -181,6 +194,8 @@ final class PendingMints
                     'user_id' => $viewer->id,
                     'duck_design_id' => $design->id,
                     'number' => $number,
+                    'sheen' => $sheen,
+                    'outline_color' => $outlineColor,
                     'expires_at' => $expires,
                     'created_at' => now(),
                 ]);

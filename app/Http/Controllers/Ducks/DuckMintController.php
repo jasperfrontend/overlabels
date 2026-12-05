@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Ducks;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Ducks\DuckNumbers;
+use App\Services\Ducks\DuckSheens;
 use App\Services\Ducks\PendingMints;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -43,8 +44,13 @@ class DuckMintController extends Controller
         /** @var User $user */
         $user = $request->user();
         $design = $user->duckDesigns()->where('public_id', (string) $request->input('id'))->firstOrFail();
+        $data = $request->validate([
+            'sheen' => ['nullable', 'string', 'max:32'],
+            'outline_color' => ['nullable', 'string', 'regex:'.DuckSheens::COLOR_PATTERN.'i'],
+        ]);
 
-        PendingMints::open($user, $design);
+        // PendingMints checks the sheen against the viewer's closet.
+        PendingMints::open($user, $design, $data['sheen'] ?? null, $data['outline_color'] ?? null);
 
         return back();
     }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Ducks;
 
 use App\Http\Controllers\Controller;
+use App\Services\Ducks\DuckSheens;
 use App\Services\Ducks\MintedDucks;
 use Illuminate\View\View;
 
@@ -25,6 +26,7 @@ class MintedDuckController extends Controller
                 'design' => $design->design,
                 'designedBy' => $design->user->name ?? '',
                 'mintedAt' => $design->minted_at?->toIso8601String(),
+                'sheen' => DuckSheens::worn($design),
             ],
             'designerUrl' => route('ducks.designer'),
         ]);

@@ -13,6 +13,13 @@ import type { DuckDesign } from './duckSprites';
 
 /** id -> design, or null when the server has none. Absent = not asked yet. */
 const designs = new Map<string, DuckDesign | null>();
+/** id -> what a minted duck wears (Part D, E6); absent for a duck with no sheen. */
+const sheens = new Map<string, PondSheen>();
+
+/** A minted duck's sheen as the pond draws it: only the border colour matters there. */
+export interface PondSheen {
+  color: string;
+}
 const pending = new Set<string>();
 
 /** After a failed fetch, wait this long before asking again (the pond asks every frame). */
@@ -48,8 +55,12 @@ export function lookupDesign(id: string, fetcher: typeof fetch = fetch, now: num
     const failed = () => retryAt.set(id, Date.now() + RETRY_MS);
     fetcher(`/api/overlay/duck-designs/${id}`, { headers: { Accept: 'application/json' } })
       .then(async (response) => {
-        if (response.ok) designs.set(id, toDesign((await response.json())?.design));
-        else if (response.status === 404) designs.set(id, null);
+        if (response.ok) {
+          const body = await response.json();
+          const sheen = toSheen(body?.sheen);
+          if (sheen) sheens.set(id, sheen);
+          designs.set(id, toDesign(body?.design));
+        } else if (response.status === 404) designs.set(id, null);
         else failed(); // throttled or a server hiccup: ask again later, never "gone"
       })
       .catch(failed)
@@ -58,9 +69,21 @@ export function lookupDesign(id: string, fetcher: typeof fetch = fetch, now: num
   return undefined;
 }
 
+/** Whatever the server sent as a sheen, if its colour is one the drawing code can trust. */
+export function toSheen(value: unknown): PondSheen | null {
+  const s = value as { color?: unknown } | null;
+  return s && typeof s === 'object' && typeof s.color === 'string' && COLOUR.test(s.color) ? { color: s.color } : null;
+}
+
+/** The sheen of a design already loaded by lookupDesign, or null when it wears none. */
+export function lookupSheen(id: string): PondSheen | null {
+  return sheens.get(id) ?? null;
+}
+
 /** Test-only: forget everything. */
 export function resetDesignStore(): void {
   designs.clear();
+  sheens.clear();
   pending.clear();
   retryAt.clear();
 }

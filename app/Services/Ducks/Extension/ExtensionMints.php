@@ -101,7 +101,8 @@ final class ExtensionMints
 
             $number = DuckNumbers::availableFor((int) $pending->number, $user) ? (int) $pending->number : DuckNumbers::randomFor($user);
 
-            $design->markMinted($number);
+            // What the duck wears, as picked with "Mint it"; a hold from before sheens has none.
+            $design->markMinted($number, $pending->sheen ?? null, $pending->outline_color ?? null);
             $user->forceFill(['active_duck_design_id' => $design->id])->save();
             DB::table('pending_mints')->where('id', $pending->id)->update(['closed_at' => now()]);
             DB::table('extension_transactions')->insert([...$row, 'duck_design_id' => $design->id, 'number' => $number, 'outcome' => 'minted']);

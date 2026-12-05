@@ -8,7 +8,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import DuckCanvas from '@/components/ducks/DuckCanvas.vue';
-import MintPanel, { type MintPicks } from '@/components/ducks/MintPanel.vue';
+import MintPanel, { type MintPicks, type MintSheen } from '@/components/ducks/MintPanel.vue';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { DESIGNER_PREVIEW_SCALE } from '@/ducks/duckDesignCanvas';
 import { decodeDesign, encodeDesign, readDraft, writeDraft } from '@/ducks/duckDesignLink';
@@ -26,6 +26,9 @@ interface MintState {
   picks: MintPicks;
   pending: { design_id: string; number: number; expires_at: string } | null;
   left_today: number;
+  /** The sheens the viewer can put on a duck, and the border colour to start from (E6). */
+  closet: MintSheen[];
+  default_color: string;
 }
 
 const props = defineProps<{
@@ -486,6 +489,8 @@ const presetName = computed(() => SPECIES.find((s) => s.key === design.value.pre
             :viewer-name="viewer?.name ?? ''"
             :picks="mint.picks"
             :left-today="mint.left_today"
+            :closet="mint.closet"
+            :default-color="mint.default_color"
             @close="minting = null"
           />
         </div>

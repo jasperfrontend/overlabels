@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\DuckDesign;
 use App\Models\User;
 use App\Services\Ducks\DuckDesignRules;
+use App\Services\Ducks\DuckSheens;
 use App\Services\Ducks\PendingMints;
 use App\Services\OgImageService;
 use Illuminate\Http\JsonResponse;
@@ -74,6 +75,9 @@ class DuckDesignController extends Controller
                     'expires_at' => $pending['expires_at']->toIso8601String(),
                 ],
                 'left_today' => PendingMints::leftToday($user),
+                // What a duck can wear (E6): the sheens in the viewer's closet, and the border colour to start from.
+                'closet' => DuckSheens::closetList($user),
+                'default_color' => DuckSheens::DEFAULT_COLOR,
             ] : null,
         ]);
     }
@@ -142,9 +146,12 @@ class DuckDesignController extends Controller
             abort(404);
         }
 
+        // A minted duck never changes again, sheen included, so it may be kept
+        // for good. An unminted one can still be minted and gain a sheen
+        // (Part D, E6): a pond that loads it again later must see that.
         return response()
-            ->json(['id' => $design->public_id, 'design' => $design->design])
-            ->header('Cache-Control', 'public, max-age=31536000, immutable');
+            ->json(['id' => $design->public_id, 'design' => $design->design, 'sheen' => DuckSheens::worn($design)])
+            ->header('Cache-Control', $design->number === null ? 'public, max-age=300' : 'public, max-age=31536000, immutable');
     }
 
     /** "Use this duck": make one of your own designs the one that swims, or none (null). */

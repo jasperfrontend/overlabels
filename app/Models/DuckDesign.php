@@ -22,6 +22,8 @@ use LogicException;
  * @property int $user_id
  * @property array<string, mixed> $design
  * @property int|null $number
+ * @property string|null $sheen a DuckSheens key, fixed at the mint
+ * @property string|null $outline_color #rrggbb, fixed at the mint
  * @property Carbon|null $minted_at
  */
 class DuckDesign extends Model
@@ -73,9 +75,10 @@ class DuckDesign extends Model
             $design->public_id = $id;
         });
 
-        // Immutable, except the mint itself: number and minted_at, set once.
+        // Immutable, except the mint itself: number, minted_at and what the
+        // duck wears (sheen, outline_color), set once.
         static::updating(function (DuckDesign $design) {
-            $minting = array_diff(array_keys($design->getDirty()), ['number', 'minted_at']) === []
+            $minting = array_diff(array_keys($design->getDirty()), ['number', 'minted_at', 'sheen', 'outline_color']) === []
                 && $design->getOriginal('number') === null;
 
             if (! $minting) {
@@ -87,17 +90,18 @@ class DuckDesign extends Model
     /**
      * The mint (Part D): the design gets its number for good, and the number
      * goes into the ledger of every number ever minted, which is what keeps
-     * it retired after the duck is gone. Once only.
+     * it retired after the duck is gone. Once only. The sheen and border
+     * colour (Part D, E6) are fixed by the same write; null = the plain look.
      */
-    public function markMinted(int $number): void
+    public function markMinted(int $number, ?string $sheen = null, ?string $outlineColor = null): void
     {
         if ($this->number !== null) {
             throw new LogicException('This duck is already minted.');
         }
 
-        DB::transaction(function () use ($number) {
+        DB::transaction(function () use ($number, $sheen, $outlineColor) {
             DB::table('minted_duck_numbers')->insert(['number' => $number, 'minted_at' => now()]);
-            $this->forceFill(['number' => $number, 'minted_at' => now()])->save();
+            $this->forceFill(['number' => $number, 'minted_at' => now(), 'sheen' => $sheen, 'outline_color' => $outlineColor])->save();
         });
     }
 

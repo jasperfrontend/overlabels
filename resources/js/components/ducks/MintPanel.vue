@@ -14,11 +14,19 @@ export interface MintPicks {
   picks_left: number;
 }
 
+/** A sheen in the viewer's closet (DuckSheens). */
+export interface MintSheen {
+  key: string;
+  name: string;
+}
+
 const props = defineProps<{
   designId: string;
   viewerName: string;
   picks: MintPicks;
   leftToday: number;
+  closet: MintSheen[];
+  defaultColor: string;
 }>();
 
 const emit = defineEmits<{ close: [] }>();
@@ -89,9 +97,17 @@ function pick(): void {
   );
 }
 
+// What the duck wears (E6): a sheen from the closet and a border colour, both fixed by the mint.
+const sheen = ref(props.closet[0]?.key ?? 'smooth');
+const outlineColor = ref(props.defaultColor);
+
 function mint(): void {
   busy.value = true;
-  router.post('/ducks/mint', { id: props.designId }, { preserveScroll: true, onSuccess: () => emit('close'), onFinish: () => (busy.value = false) });
+  router.post(
+    '/ducks/mint',
+    { id: props.designId, sheen: sheen.value, outline_color: outlineColor.value },
+    { preserveScroll: true, onSuccess: () => emit('close'), onFinish: () => (busy.value = false) },
+  );
 }
 </script>
 
@@ -156,6 +172,29 @@ function mint(): void {
       </template>
       <p v-if="errors.number" class="text-sm text-destructive">{{ errors.number }}</p>
     </div>
+
+    <fieldset class="flex flex-col gap-2">
+      <legend class="mb-2 text-sm font-semibold">Sheen</legend>
+      <div class="flex flex-wrap gap-2">
+        <label
+          v-for="s in closet"
+          :key="s.key"
+          class="cursor-pointer border px-3 py-1 text-sm has-[:checked]:border-sky-500 has-[:checked]:bg-sky-500 has-[:checked]:text-black has-[:focus-visible]:outline-2"
+        >
+          <input v-model="sheen" type="radio" name="mint-sheen" :value="s.key" class="sr-only" />
+          {{ s.name }}
+        </label>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <label for="mint-outline" class="text-sm">Border colour</label>
+        <input id="mint-outline" v-model="outlineColor" type="color" class="h-8 w-12 cursor-pointer border" />
+        <span class="font-mono text-xs text-muted-foreground">{{ outlineColor }}</span>
+      </div>
+      <p class="text-xs text-muted-foreground">
+        The sheen shimmers on the duck's card and, calmer, in the pond. Neither the sheen nor the border colour can change after the mint.
+      </p>
+      <p v-if="errors.sheen || errors.outline_color" class="text-sm text-destructive">{{ errors.sheen ?? errors.outline_color }}</p>
+    </fieldset>
 
     <div class="flex flex-col gap-1">
       <div>

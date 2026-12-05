@@ -8,6 +8,7 @@ use App\Models\ExternalIntegration;
 use App\Models\User;
 use App\Services\Ducks\DuckPondGate;
 use App\Services\Ducks\DuckService;
+use App\Services\Ducks\DuckSheens;
 use App\Services\Ducks\DuckSupport;
 use App\Services\Ducks\MintedDucks;
 use App\Services\ViewerErasureService;
@@ -102,7 +103,7 @@ class BotDuckController extends Controller
         $design = DuckDesign::whereKey(User::where('twitch_id', $chatterId)->value('active_duck_design_id'))->first();
 
         if ($design?->number !== null && MintedDucks::find($design->number) !== null) {
-            return "@{$displayName} your duck is #".number_format($design->number).': '.MintedDucks::cardUrl($design->number);
+            return "@{$displayName} your duck is #".number_format($design->number).' ('.DuckSheens::worn($design)['name'].'): '.MintedDucks::cardUrl($design->number);
         }
 
         return "@{$displayName} you have no minted duck yet. Design yours at ".route('ducks.designer').' and mint it in the Overlabels extension.';
@@ -126,7 +127,7 @@ class BotDuckController extends Controller
             return "@{$displayName} there is no duck #".number_format($number).'.';
         }
 
-        return 'Duck #'.number_format($number).' by '.($design->user->name ?? 'someone').': '.MintedDucks::cardUrl($number);
+        return 'Duck #'.number_format($number).' ('.DuckSheens::worn($design)['name'].') by '.($design->user->name ?? 'someone').': '.MintedDucks::cardUrl($number);
     }
 
     /** `left` / `l` and `right` / `r`; anything else lets SaveFellowDucks() pick. */

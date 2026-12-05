@@ -76,14 +76,19 @@ test('a duck already swimming keeps its looks when the design is deleted', funct
     expect($duck->fresh()->design_public_id)->toBe($design->public_id);
 });
 
-test('the pond fetches a design by id, cacheable forever', function () {
+test('the pond fetches a design by id, cacheable forever once minted', function () {
     [, $design] = viewerWithDuck();
 
     $response = $this->getJson("/api/overlay/duck-designs/{$design->public_id}")->assertOk();
 
+    // Unminted, it can still be minted and gain a sheen (Part D, E6).
     expect($response->json('id'))->toBe($design->public_id)
         ->and($response->json('design'))->toEqualCanonicalizing($design->design)
-        ->and($response->headers->get('Cache-Control'))->toContain('immutable');
+        ->and($response->headers->get('Cache-Control'))->not->toContain('immutable');
+
+    $design->markMinted(random_int(100_000_000_000, 999_999_999_999));
+
+    expect($this->getJson("/api/overlay/duck-designs/{$design->public_id}")->headers->get('Cache-Control'))->toContain('immutable');
 });
 
 test('a gone design or a banned author answers 404, so the pond draws the species', function () {
