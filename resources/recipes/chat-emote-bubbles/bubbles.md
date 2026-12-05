@@ -6,7 +6,7 @@ author: Overlabels
 
 # Chat Emote Bubbles
 
-Every emote your chat types floats across the stream in a soap bubble, one bubble per emote, in the order they were typed. Sixteen controls set the look (bubble, snowflake, heart, one of twenty shapes, or plain), the size, the two colors and the angle of the gradient between them, a shape's border, fill and breathing room, the speed, the direction, how many bubbles can be on screen at once, where they appear and whether they pop at the edge or float off it. Every change lands in OBS the moment it is made.
+Every emote your chat types floats across the stream in a soap bubble, one bubble per emote, in the order they were typed. Sixteen controls set the look (bubble, snowflake, heart, one of twenty-five shapes, or plain), the size, the two colors and the angle of the gradient between them, a shape's border, fill and breathing room, the speed, the direction, how many bubbles can be on screen at once, where they appear and whether they pop at the edge or float off it. Every change lands in OBS the moment it is made.
 
 An Overlabels **static overlay** by Overlabels.
 
@@ -28,7 +28,7 @@ Fonts and `<style>` blocks. No scripts - they are stripped on save. Nothing to l
 
 ### `html`
 
-The markup. One element per emote occurrence, keyed by the occurrence id so the renderer keeps the node - and its animation - across every update. The four random numbers on each bubble are stable per occurrence, which is what lets a bubble keep its course while new ones arrive behind it. The SVG before the loop draws nothing itself. It holds the twenty drawings of the Shape look and the one mask every bubble is cut out with: the chosen shape, filled at the fill strength, plus its border. The border is drawn at twice its width and clipped by the shape, so only the inner half shows and the outline never moves. It sits before the loop so it never counts as one of the newest bubbles.
+The markup. One element per emote occurrence, keyed by the occurrence id so the renderer keeps the node - and its animation - across every update. The four random numbers on each bubble are stable per occurrence, which is what lets a bubble keep its course while new ones arrive behind it. The SVG before the loop draws nothing itself. It holds the twenty-five drawings of the Shape look and the one mask every bubble is cut out with: the chosen shape, filled at the fill strength, plus its border. The border is drawn at twice its width and clipped by the shape, so only the inner half shows and the outline never moves. It sits before the loop so it never counts as one of the newest bubbles.
 
 ```html
 <div class="ol-bubbles look-[[[c:look]]] shape-[[[c:shape]]] dir-[[[c:direction]]] spawn-[[[c:spawn]]][[[if:c:pop_after > 0]]] popping[[[endif]]]">
@@ -54,6 +54,11 @@ The markup. One element per emote occurrence, keyed by the occurrence id so the 
       <path id="ol-shape-star" transform="translate(41.85 44)" d="M0.00,-44.00 L14.11,-19.42 L41.85,-13.60 L22.83,7.42 L25.86,35.60 L0.00,24.00 L-25.86,35.60 L-22.83,7.42 L-41.85,-13.60 L-14.11,-19.42 Z"/>
       <path id="ol-shape-triangle" transform="translate(39.84 46)" d="M0.00,-46.00 L39.84,23.00 L-39.84,23.00 Z"/>
       <path id="ol-shape-dodecagon" transform="translate(38.64 38.64)" d="M10.35,-38.64 L28.28,-28.28 L38.64,-10.35 L38.64,10.35 L28.28,28.28 L10.35,38.64 L-10.35,38.64 L-28.28,28.28 L-38.64,10.35 L-38.64,-10.35 L-28.28,-28.28 L-10.35,-38.64 Z"/>
+      <path id="ol-shape-square" transform="translate(36 36)" d="M-36,-36 L36,-36 L36,36 L-36,36 Z"/>
+      <path id="ol-shape-pin" transform="translate(34 34)" d="M0,58 L-27.55,19.93 A34,34 0 1 1 27.55,19.93 Z"/>
+      <path id="ol-shape-cloud" transform="translate(46 32)" d="M-24,30 A22,22 0 1 1 -19.93,-13.62 A20,20 0 0 1 19.93,-13.62 A22,22 0 1 1 24,30 Z"/>
+      <path id="ol-shape-shield" transform="translate(34 36)" d="M-34,-36 L34,-36 L34,-2 C34,24 18,40 0,48 C-18,40 -34,24 -34,-2 Z"/>
+      <path id="ol-shape-crown" transform="translate(40 42)" d="M-38,30 L-40,-34 L-19,-16 L0,-42 L19,-16 L40,-34 L38,30 Z"/>
       <clipPath id="ol-shape-clip"><use href="#ol-shape-[[[c:shape]]]"/></clipPath>
       <mask id="ol-shape-mask">
         <g class="ol-shape-fit">
@@ -292,6 +297,11 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: trans
 .shape-star { --sr: 24; --ox: -41.85; --oy: -44; --bw: 83.7; --bh: 79.6; }
 .shape-triangle { --sr: 23; --ox: -39.84; --oy: -46; --bw: 79.68; --bh: 69; }
 .shape-dodecagon { --sr: 38.64; --ox: -38.64; --oy: -38.64; --bw: 77.28; --bh: 77.28; }
+.shape-square { --sr: 36; --ox: -36; --oy: -36; --bw: 72; --bh: 72; }
+.shape-pin { --sr: 33.99; --ox: -34; --oy: -34; --bw: 68; --bh: 92; }
+.shape-cloud { --sr: 26; --ox: -46; --oy: -36; --bw: 92; --bh: 62; }
+.shape-shield { --sr: 34; --ox: -34; --oy: -34; --bw: 68; --bh: 84; }
+.shape-crown { --sr: 26.87; --ox: -40; --oy: -45; --bw: 80; --bh: 72; }
 
 /* Plain: no shape at all, so the emote fills the box the bubble would have. */
 .look-plain .skin img { height: calc(var(--size) * 0.8); max-width: var(--size); }
@@ -339,10 +349,10 @@ Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`
 
 ### Control detail
 
-- `c:look` - What each emote floats in. One of `bubble` (a soap bubble), `snow` (a snowflake behind the emote), `heart` (a heart-shaped bubble), `shape` (one of twenty shapes, picked under Shape) or `plain` (no bubble, just the emote).
-  - choices=[{"value":"bubble","label":"Bubble","hint":"A soap bubble."},{"value":"snow","label":"Snowflake","hint":"A snowflake behind the emote."},{"value":"heart","label":"Heart","hint":"A heart-shaped bubble."},{"value":"shape","label":"Choose another shape","hint":"One of twenty shapes, picked under Shape."},{"value":"plain","label":"Plain","hint":"No bubble, just the emote."}]
+- `c:look` - What each emote floats in. One of `bubble` (a soap bubble), `snow` (a snowflake behind the emote), `heart` (a heart-shaped bubble), `shape` (one of twenty-five shapes, picked under Shape) or `plain` (no bubble, just the emote).
+  - choices=[{"value":"bubble","label":"Bubble","hint":"A soap bubble."},{"value":"snow","label":"Snowflake","hint":"A snowflake behind the emote."},{"value":"heart","label":"Heart","hint":"A heart-shaped bubble."},{"value":"shape","label":"Choose another shape","hint":"One of twenty-five shapes, picked under Shape."},{"value":"plain","label":"Plain","hint":"No bubble, just the emote."}]
 - `c:shape` - For the Shape look: which shape each emote floats in. The emote is the same size in every shape; the shape grows around it.
-  - choices=[{"value":"ghost","label":"Ghost","hint":"A little ghost with a wavy hem."},{"value":"cat","label":"Cat head","hint":"A cat's head with two pointed ears."},{"value":"bauble","label":"Christmas bauble","hint":"A round bauble with its cap on."},{"value":"drop","label":"Water drop","hint":"A drop, point up."},{"value":"starburst","label":"Starburst badge","hint":"A badge with twelve short points."},{"value":"octagram","label":"Octagram","hint":"An eight-pointed star."},{"value":"hexagon","label":"Hexagon","hint":"Six sides, point up."},{"value":"octagon","label":"Octagon","hint":"Eight sides, like a stop sign."},{"value":"squircle","label":"Squircle","hint":"A square with soft round corners."},{"value":"paw","label":"Paw print","hint":"A paw pad with four toes."},{"value":"flame","label":"Flame","hint":"A flickering flame."},{"value":"decagram","label":"Decagram","hint":"A ten-pointed star."},{"value":"heptagon","label":"Heptagon","hint":"Seven sides."},{"value":"pentagon","label":"Pentagon","hint":"Five sides, point up."},{"value":"hexagram","label":"Hexagram","hint":"A six-pointed star."},{"value":"decagon","label":"Decagon","hint":"Ten sides, almost round."},{"value":"diamond","label":"Diamond","hint":"A tall diamond."},{"value":"star","label":"Star","hint":"A five-pointed star."},{"value":"triangle","label":"Triangle","hint":"Three sides, point up."},{"value":"dodecagon","label":"Dodecagon","hint":"Twelve sides, nearly a circle."}], enabled_if=["c:look = shape"]
+  - choices=[{"value":"ghost","label":"Ghost","hint":"A little ghost with a wavy hem."},{"value":"cat","label":"Cat head","hint":"A cat's head with two pointed ears."},{"value":"bauble","label":"Christmas bauble","hint":"A round bauble with its cap on."},{"value":"drop","label":"Water drop","hint":"A drop, point up."},{"value":"starburst","label":"Starburst badge","hint":"A badge with twelve short points."},{"value":"octagram","label":"Octagram","hint":"An eight-pointed star."},{"value":"hexagon","label":"Hexagon","hint":"Six sides, point up."},{"value":"octagon","label":"Octagon","hint":"Eight sides, like a stop sign."},{"value":"squircle","label":"Squircle","hint":"A square with soft round corners."},{"value":"paw","label":"Paw print","hint":"A paw pad with four toes."},{"value":"flame","label":"Flame","hint":"A flickering flame."},{"value":"decagram","label":"Decagram","hint":"A ten-pointed star."},{"value":"heptagon","label":"Heptagon","hint":"Seven sides."},{"value":"pentagon","label":"Pentagon","hint":"Five sides, point up."},{"value":"hexagram","label":"Hexagram","hint":"A six-pointed star."},{"value":"decagon","label":"Decagon","hint":"Ten sides, almost round."},{"value":"diamond","label":"Diamond","hint":"A tall diamond."},{"value":"star","label":"Star","hint":"A five-pointed star."},{"value":"triangle","label":"Triangle","hint":"Three sides, point up."},{"value":"dodecagon","label":"Dodecagon","hint":"Twelve sides, nearly a circle."},{"value":"square","label":"Square","hint":"A plain block with sharp corners."},{"value":"pin","label":"Map pin","hint":"A round pin with its point down."},{"value":"cloud","label":"Cloud","hint":"A puffy cloud with three bumps on top."},{"value":"shield","label":"Shield","hint":"Flat on top, pointed at the bottom."},{"value":"crown","label":"Crown","hint":"A crown with three points on top."}], enabled_if=["c:look = shape"]
 - `c:bubble_size` - Width and height of a bubble in pixels. The emote inside scales with it. On the Shape look it sets the emote's size, and the shape grows around it.
   - min=32, max=240, step=1, reset_value=96, random=false, random_interval=null
 - `c:bubble_color` - The color of the bubble's ring and glow, the snowflake, the heart or the shape, where the gradient starts. White reads as soap; try a pale pink on the heart.

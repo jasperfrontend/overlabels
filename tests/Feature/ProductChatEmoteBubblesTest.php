@@ -142,7 +142,7 @@ it('draws every shape choice, and cuts each bubble out with the one mask', funct
     $doc = bubblesDocument();
     $shapes = array_column(collect($doc['controls'])->firstWhere('key', 'shape')['config']['choices'], 'value');
 
-    expect($shapes)->toHaveCount(20);
+    expect($shapes)->toHaveCount(25);
 
     foreach ($shapes as $shape) {
         expect(substr_count($doc['html'], '<path id="ol-shape-'.$shape.'" '))->toBe(1)

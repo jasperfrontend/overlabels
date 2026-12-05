@@ -42,8 +42,12 @@ function shapesRows(OverlayTemplate $template): array
         ->all();
 }
 
-it('gives an install from before the shapes exactly what a fresh install has now', function () {
+it('gives an install from before the shapes exactly what a fresh install had then', function () {
     $fresh = shapesInstall(shapesUser());
+    // The backfill brought installs up to version 1, so that is the target;
+    // version 2 arrives through the product's Update instead.
+    makeBubblesVersionOne($fresh);
+    $fresh->refresh();
     $expectedHtml = $fresh->html;
     $expectedCss = $fresh->css;
     $expectedRows = shapesRows($fresh);

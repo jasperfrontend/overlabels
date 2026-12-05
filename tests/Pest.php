@@ -56,6 +56,41 @@ function shapesBackfill(): Migration
 }
 
 /**
+ * Turn a fresh Chat Emote Bubbles install back into version 1: version 2
+ * (2026-12-05) added five shapes and nothing else, so its five drawings, their
+ * five size lines and their five choices come out again. Frozen here as
+ * literals, like a migration's, so a version 3 does not move them.
+ */
+function makeBubblesVersionOne(OverlayTemplate $template): void
+{
+    $html = $template->html;
+    foreach (['square', 'pin', 'cloud', 'shield', 'crown'] as $shape) {
+        $html = preg_replace('/\n *<path id="ol-shape-'.$shape.'" [^\n]*/', '', $html, -1, $count);
+        expect($count)->toBe(1);
+    }
+
+    $css = $template->css;
+    foreach (['square', 'pin', 'cloud', 'shield', 'crown'] as $shape) {
+        $css = preg_replace('/\n\.shape-'.$shape.' \{[^\n]*/', '', $css, -1, $count);
+        expect($count)->toBe(1);
+    }
+
+    $shape = $template->controls()->where('key', 'shape')->first();
+    $config = $shape->config;
+    $config['choices'] = array_slice($config['choices'], 0, 20);
+    $shape->config = $config;
+    $shape->saveQuietly();
+
+    // The look's description and its Shape choice counted the shapes.
+    $look = $template->controls()->where('key', 'look')->first();
+    $look->description = str_replace('twenty-five shapes', 'twenty shapes', $look->description);
+    $look->config = json_decode(str_replace('twenty-five shapes', 'twenty shapes', json_encode($look->config)), true);
+    $look->saveQuietly();
+
+    $template->update(['html' => $html, 'css' => $css]);
+}
+
+/**
  * Turn a fresh Chat Emote Bubbles install back into one from before the
  * shapes: the backfill's own patches run backwards, the four rows deleted and
  * the order closed up, the look select and the three descriptions as they
@@ -67,6 +102,10 @@ function shapesBackfill(): Migration
  */
 function makePreShapes(OverlayTemplate $template): void
 {
+    if (str_contains($template->html, 'id="ol-shape-square"')) {
+        makeBubblesVersionOne($template);
+    }
+
     $migration = new ReflectionClass(shapesBackfill());
 
     $html = $template->html;
