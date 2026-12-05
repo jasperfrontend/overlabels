@@ -212,7 +212,8 @@ final class DuckService
      * they marked "Use this duck", or null for a random species. Keyed on the
      * Twitch id, so a rename changes nothing. The streamer has no say in it
      * (decided: a streamer who hates a duck bans the viewer). A banned
-     * Overlabels account's duck never swims.
+     * Overlabels account's duck never swims. After the switch-over only a
+     * minted duck swims (MintedDucks::required()).
      */
     public static function activeDesignFor(?string $twitchId): ?string
     {
@@ -225,7 +226,9 @@ final class DuckService
             return null;
         }
 
-        return DuckDesign::whereKey($owner->active_duck_design_id)->value('public_id');
+        return DuckDesign::whereKey($owner->active_duck_design_id)
+            ->when(MintedDucks::required(), fn ($query) => $query->whereNotNull('number'))
+            ->value('public_id');
     }
 
     /**

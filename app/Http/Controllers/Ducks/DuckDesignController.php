@@ -7,6 +7,7 @@ use App\Models\DuckDesign;
 use App\Models\User;
 use App\Services\Ducks\DuckDesignRules;
 use App\Services\Ducks\DuckSheens;
+use App\Services\Ducks\MintedDucks;
 use App\Services\Ducks\PendingMints;
 use App\Services\OgImageService;
 use Illuminate\Http\JsonResponse;
@@ -66,6 +67,8 @@ class DuckDesignController extends Controller
                 'number' => $d->number,
             ])->values() : [],
             'maxSaved' => self::MAX_SAVED,
+            // After the switch-over (E7) only a minted duck swims.
+            'mintRequired' => MintedDucks::required(),
             'sharedDesign' => $shared?->design,
             // Minting (Part D, E1): the viewer's picks and their pending mint.
             'mint' => $user ? [
@@ -162,6 +165,9 @@ class DuckDesignController extends Controller
         $publicId = $request->input('id');
 
         $design = $publicId === null ? null : $user->duckDesigns()->where('public_id', $publicId)->firstOrFail();
+        if ($design !== null && $design->number === null && MintedDucks::required()) {
+            throw ValidationException::withMessages(['id' => 'Only a minted duck swims. Mint this one first.']);
+        }
         $user->forceFill(['active_duck_design_id' => $design?->id])->save();
 
         return back();

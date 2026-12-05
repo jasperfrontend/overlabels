@@ -23,6 +23,18 @@ final class MintedDucks
         return DuckDesign::with('user:id,name')->where('number', $number)->whereNotNull('minted_at')->first();
     }
 
+    /**
+     * The switch-over (Part D, E7): once on, only a minted duck swims, so
+     * "Use this duck" takes minted ducks only and an unminted design that was
+     * already picked stops swimming. Nothing is grandfathered (Jasper,
+     * 2026-12-04: the only unminted ducks are his own). Off until the
+     * extension is live, because before that nobody could mint.
+     */
+    public static function required(): bool
+    {
+        return (bool) config('services.twitch_extension.mint_required');
+    }
+
     public static function cardUrl(int $number): string
     {
         return route('ducks.minted.show', $number);

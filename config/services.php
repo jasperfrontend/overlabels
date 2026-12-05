@@ -39,6 +39,9 @@ return [
         'mint_sku' => env('TWITCH_EXTENSION_MINT_SKU', 'duck-mint'),
         'mint_bits' => 100,
         'allow_in_development' => (bool) env('TWITCH_EXTENSION_ALLOW_IN_DEVELOPMENT', false),
+        // The switch-over (Part D, E7): only a minted duck swims. Off until the
+        // extension is live on Twitch, or nobody could make a design swim.
+        'mint_required' => (bool) env('DUCK_MINT_REQUIRED', false),
     ],
 
     // Paddle is the merchant of record for the Overlabels store (one-off

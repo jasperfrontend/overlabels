@@ -40,7 +40,14 @@ const props = defineProps<{
   sharedDesign: DuckDesign | null;
   /** Minting (Part D): the viewer's number picks and pending mint. Null for a guest. */
   mint: MintState | null;
+  /** After the switch-over (Part D, E7) only a minted duck swims. */
+  mintRequired: boolean;
 }>();
+
+/** Whether "Use this duck" can make it swim: always, until the switch-over (E7); then only once minted. */
+function canSwim(saved: SavedDuck): boolean {
+  return !props.mintRequired || saved.number !== null;
+}
 
 const MALLARD = SPECIES.findIndex((s) => s.key === 'mallard');
 
@@ -291,7 +298,9 @@ const presetName = computed(() => SPECIES.find((s) => s.key === design.value.pre
       <h1 class="mb-2 text-3xl font-bold tracking-tight">Design your own duck</h1>
       <p class="mb-8 max-w-2xl text-muted-foreground">
         Whenever you type <code class="font-mono">!duck</code> in a channel that plays Duck'n Quack, the duck you pick here swims in. Start from one
-        of the 27 ducks, make it yours, save it, and press "Use this duck".
+        of the 27 ducks, make it yours, save it, and
+        <template v-if="mintRequired">mint it in the Duck'n Quack panel on Twitch.</template>
+        <template v-else>press "Use this duck".</template>
       </p>
 
       <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
@@ -400,6 +409,7 @@ const presetName = computed(() => SPECIES.find((s) => s.key === design.value.pre
                 <button type="button" class="btn btn-primary cursor-pointer" :disabled="busy || atCap" @click="save">Save this duck</button>
                 <span class="text-sm text-muted-foreground">
                   <template v-if="atCap">{{ maxSaved }} ducks saved, which is the most there is room for. Delete one to save another.</template>
+                  <template v-else-if="mintRequired">Saving keeps it in your saved ducks. It swims once you mint it.</template>
                   <template v-else>Saving keeps it in your saved ducks. It swims once you press "Use this duck".</template>
                 </span>
               </div>
@@ -453,12 +463,21 @@ const presetName = computed(() => SPECIES.find((s) => s.key === design.value.pre
             </div>
             <p v-if="saved.number !== null" class="text-sm font-semibold">Duck #{{ saved.number.toLocaleString() }}</p>
             <p v-else-if="mint?.pending?.design_id === saved.id" class="text-sm">Ready to mint as #{{ mint.pending.number.toLocaleString() }}</p>
-            <p v-if="saved.active" class="text-sm font-semibold text-sky-600 dark:text-sky-400">Swimming</p>
+            <p v-if="saved.active && canSwim(saved)" class="text-sm font-semibold text-sky-600 dark:text-sky-400">Swimming</p>
+            <p v-else-if="saved.active" class="text-sm text-muted-foreground">Picked, but only a minted duck swims</p>
             <div class="flex flex-wrap gap-1.5">
-              <button v-if="!saved.active" type="button" class="btn btn-sm btn-secondary cursor-pointer" :disabled="busy" @click="useDuck(saved.id)">
+              <button
+                v-if="!saved.active && canSwim(saved)"
+                type="button"
+                class="btn btn-sm btn-secondary cursor-pointer"
+                :disabled="busy"
+                @click="useDuck(saved.id)"
+              >
                 Use this duck
               </button>
-              <button v-else type="button" class="btn btn-sm btn-cancel cursor-pointer" :disabled="busy" @click="useDuck(null)">Stop using it</button>
+              <button v-else-if="saved.active" type="button" class="btn btn-sm btn-cancel cursor-pointer" :disabled="busy" @click="useDuck(null)">
+                Stop using it
+              </button>
               <button type="button" class="btn btn-sm btn-cancel cursor-pointer" :disabled="busy" @click="load(saved)">Load</button>
               <button
                 v-if="mint && saved.number === null && mint.pending?.design_id !== saved.id"
