@@ -2,13 +2,18 @@
   "recipe_format_version": 1,
   "slug": "chat-emote-bubbles",
   "name": "Chat Emote Bubbles",
-  "version": 2,
+  "version": 3,
   "description": "Every emote your chat types floats across your stream in a soap bubble. Type PogChamp five times and five PogChamps drift up and away. Twitch, 7TV, BTTV and FFZ emotes all count, read straight from Twitch chat with nothing to connect and no bot to add. Sixteen controls set the look (bubble, snowflake, heart, twenty-five shapes or plain), a two-color gradient, the speed, the direction, how many can be on screen, where they appear and whether they pop.",
   "author": {
     "name": "Overlabels",
     "twitch_login": "overlabels"
   },
   "changelog": [
+    {
+      "version": 3,
+      "date": "2026-12-05",
+      "summary": "A castle replaces the water drop, which Firefox drew with a stray line under it. If you picked the drop, your bubbles become ghosts when you update."
+    },
     { "version": 2, "date": "2026-12-05", "summary": "Five more shapes: a square, a map pin, a cloud, a shield and a crown, twenty-five in all." },
     { "version": 1, "date": "2026-09-26", "summary": "First release: every emote your chat types floats across your stream in a bubble." }
   ],

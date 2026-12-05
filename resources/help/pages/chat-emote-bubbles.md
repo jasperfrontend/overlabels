@@ -21,8 +21,9 @@ in OBS the moment it is made.
   is a heart-shaped bubble. Winter and Valentine's Day are the point of the second and third.
   `shape` draws one of twenty-five shapes around the emote, picked under Shape.
 - **Shape** - for the Shape look: a ghost, a cat head, a Christmas bauble, a paw print, a flame,
-  a cloud, a crown, a shield, a map pin, stars and polygons, twenty-five in all. The emote is the
-  same size in every shape; the shape grows around it, so a star comes out bigger than a squircle.
+  a cloud, a crown, a castle, a shield, a map pin, stars and polygons, twenty-five in all. The
+  emote is the same size in every shape; the shape grows around it, so a star comes out bigger
+  than a squircle.
 - **Bubble size** - width and height in pixels, 32 to 240. The emote inside scales with it. On the
   Shape look it sets the emote's size.
 - **Bubble color** - the ring and shine, the snowflake, or the heart. White reads as soap; try a pale

@@ -56,6 +56,41 @@ function shapesBackfill(): Migration
 }
 
 /**
+ * Turn a fresh Chat Emote Bubbles install back into version 2: version 3
+ * (2026-12-05) swapped the water drop for a castle and nothing else, so the
+ * castle's drawing, size line and choice come out, and the drop's go back in
+ * after the bauble's. The count of shapes stayed twenty-five. Frozen here as
+ * literals, like a migration's.
+ */
+function makeBubblesVersionTwo(OverlayTemplate $template): void
+{
+    $html = preg_replace('/\n *<path id="ol-shape-castle" [^\n]*/', '', $template->html, -1, $count);
+    expect($count)->toBe(1);
+    $css = preg_replace('/\n\.shape-castle \{[^\n]*/', '', $template->css, -1, $count);
+    expect($count)->toBe(1);
+
+    $html = preg_replace(
+        '/(\n *)(<path id="ol-shape-bauble" [^\n]*)/',
+        '$1$2$1<path id="ol-shape-drop" transform="translate(32 44)" d="M0,-44 C14,-24 32,-6 32,12 A32,32 0 0 1 -32,12 C-32,-6 -14,-24 0,-44 Z"/>',
+        $html, -1, $count,
+    );
+    expect($count)->toBe(1);
+
+    $css = preg_replace('/(\n\.shape-bauble \{[^\n]*)/', '$1'."\n".'.shape-drop { --sr: 29; --ox: -32; --oy: -56; --bw: 64; --bh: 88; }', $css, -1, $count);
+    expect($count)->toBe(1);
+
+    $shape = $template->controls()->where('key', 'shape')->first();
+    $config = $shape->config;
+    $config['choices'] = array_values(array_filter($config['choices'], fn ($c) => $c['value'] !== 'castle'));
+    $bauble = array_search('bauble', array_column($config['choices'], 'value'), true);
+    array_splice($config['choices'], $bauble + 1, 0, [['value' => 'drop', 'label' => 'Water drop', 'hint' => 'A drop, point up.']]);
+    $shape->config = $config;
+    $shape->saveQuietly();
+
+    $template->update(['html' => $html, 'css' => $css]);
+}
+
+/**
  * Turn a fresh Chat Emote Bubbles install back into version 1: version 2
  * (2026-12-05) added five shapes and nothing else, so its five drawings, their
  * five size lines and their five choices come out again. Frozen here as
@@ -63,6 +98,11 @@ function shapesBackfill(): Migration
  */
 function makeBubblesVersionOne(OverlayTemplate $template): void
 {
+    if (! str_contains($template->html, 'id="ol-shape-drop"')) {
+        makeBubblesVersionTwo($template);
+        $template->refresh();
+    }
+
     $html = $template->html;
     foreach (['square', 'pin', 'cloud', 'shield', 'crown'] as $shape) {
         $html = preg_replace('/\n *<path id="ol-shape-'.$shape.'" [^\n]*/', '', $html, -1, $count);
