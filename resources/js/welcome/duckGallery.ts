@@ -1,10 +1,11 @@
 import { duckPixels, SPECIES, SPRITE_HEIGHT, SPRITE_WIDTH } from '../ducks/duckSprites';
+import { wireToggle } from './galleryToggles';
 
 /**
  * The "All 27 ducks" page (products/extras/duckn-quack/ducks.blade.php): one
  * tile per species, drawn by the pond's own sprite code so the page can never
  * show a duck the game does not. Size, facing and bobbing are three toggle
- * groups; a pressed button is the blue outline, the rest slate.
+ * groups (./galleryToggles).
  */
 
 function drawDuck(index: number): HTMLCanvasElement {
@@ -26,28 +27,13 @@ function drawDuck(index: number): HTMLCanvasElement {
   return canvas;
 }
 
-function wireToggle(root: HTMLElement, attr: string, onPick: (value: string) => void): void {
-  const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>(`[${attr}]`));
-  for (const button of buttons) {
-    button.addEventListener('click', () => {
-      for (const b of buttons) {
-        const on = b === button;
-        b.setAttribute('aria-pressed', on ? 'true' : 'false');
-        b.classList.toggle('btn-secondary', on);
-        b.classList.toggle('btn-cancel', !on);
-      }
-      onPick(button.getAttribute(attr) ?? '');
-    });
-  }
-}
-
 export function initDuckGallery(root: HTMLElement): void {
   const grid = root.querySelector<HTMLElement>('[data-duck-grid]');
   if (!grid) return;
 
   SPECIES.forEach((species, i) => {
     const tile = document.createElement('li');
-    tile.className = 'dg-tile';
+    tile.className = 'pg-tile';
     const pond = document.createElement('div');
     pond.className = 'dg-pond';
     const canvas = drawDuck(i);
@@ -57,11 +43,11 @@ export function initDuckGallery(root: HTMLElement): void {
     canvas.style.animationDelay = `${-((i * 0.37) % 1.6)}s`;
     pond.appendChild(canvas);
     const name = document.createElement('p');
-    name.className = 'dg-name';
+    name.className = 'pg-name';
     name.textContent = species.name;
     // Every tile is a way into the designer, starting from this duck.
     const make = document.createElement('a');
-    make.className = 'dg-make';
+    make.className = 'pg-link';
     make.href = `/ducks?from=${encodeURIComponent(species.key)}`;
     make.textContent = 'Make this one yours';
     tile.append(pond, name, make);

@@ -368,21 +368,55 @@
   color: var(--muted-foreground);
 }
 
-/* The "All 27 ducks" page (products/extras/duckn-quack/ducks.blade.php,
-   welcome/duckGallery.ts). --dg-scale is screen pixels per sprite pixel. */
-.dg-grid {
-  --dg-scale: 4;
+/* A product gallery page (resources/views/products/_gallery.blade.php): a
+   grid of tiles, each a picture above a name. --pg-min is the narrowest a
+   tile may get; each page sets it from its own picture size. */
+.pg-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(max(150px, calc(32px * var(--dg-scale) + 40px)), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(150px, var(--pg-min, 150px)), 1fr));
   gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.dg-tile {
+.pg-tile {
   overflow: hidden;
   border: 1px solid var(--sidebar-border);
   background: var(--background);
+}
+.pg-name {
+  margin: 0;
+  padding: 8px 12px 2px;
+  border-top: 1px solid var(--sidebar-border);
+  font-size: 15px;
+}
+.pg-hint {
+  margin: 0;
+  padding: 0 12px 10px;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.pg-link {
+  display: block;
+  padding: 0 12px 10px;
+  font-size: 14px;
+  color: var(--color-sky-600, #0284c7);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.dark .pg-link {
+  color: var(--color-sky-400, #38bdf8);
+}
+.pg-link:hover {
+  text-decoration: none;
+}
+
+/* The "All 27 ducks" page (products/extras/duckn-quack/ducks.blade.php,
+   welcome/duckGallery.ts). --dg-scale is screen pixels per sprite pixel. */
+.dg-grid {
+  --dg-scale: 4;
+  --pg-min: calc(32px * var(--dg-scale) + 40px);
 }
 .dg-pond {
   position: relative;
@@ -411,27 +445,6 @@
 .dg-left .dg-pond canvas {
   transform: scaleX(-1);
 }
-.dg-name {
-  margin: 0;
-  padding: 8px 12px 2px;
-  border-top: 1px solid var(--sidebar-border);
-  font-size: 15px;
-}
-.dg-make {
-  display: block;
-  padding: 0 12px 10px;
-  font-size: 14px;
-  color: var(--color-sky-600, #0284c7);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-.dark .dg-make {
-  color: var(--color-sky-400, #38bdf8);
-}
-.dg-make:hover {
-  text-decoration: none;
-}
 @media (prefers-reduced-motion: no-preference) {
   .dg-bob .dg-pond canvas {
     animation: dg-bob 1.6s steps(2, jump-none) infinite;
@@ -444,5 +457,35 @@
   }
   50% {
     translate: 0 calc(1px * var(--dg-scale));
+  }
+}
+
+/* The "All bubbles" page of Chat Emote Bubbles
+   (products/extras/chat-emote-bubbles/bubbles.blade.php, welcome/bubbleGallery.ts).
+   The bubble itself is drawn by the overlay's own rules, which the page
+   inlines (App\Support\BubbleGallery); these only frame it. The stage is a
+   dark stream in both themes, because a white soap bubble is the default. */
+.eb-grid {
+  --pg-min: calc(var(--size) * 1.5 + 40px);
+}
+.eb-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--size) * 1.5 + 48px);
+  background: #0d0b16;
+  overflow: hidden;
+}
+.eb-bubble {
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+}
+.eb-still .sway {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .eb-grid .sway {
+    animation: none;
   }
 }

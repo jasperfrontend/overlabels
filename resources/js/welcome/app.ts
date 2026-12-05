@@ -132,4 +132,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // Only the duck gallery page loads the sprite code.
   const duckGallery = document.querySelector<HTMLElement>('[data-duck-gallery]');
   if (duckGallery) void import('./duckGallery').then(({ initDuckGallery }) => initDuckGallery(duckGallery));
+  const bubbleGallery = document.querySelector<HTMLElement>('[data-bubble-gallery]');
+  if (bubbleGallery) void import('./bubbleGallery').then(({ initBubbleGallery }) => initBubbleGallery(bubbleGallery));
 });
