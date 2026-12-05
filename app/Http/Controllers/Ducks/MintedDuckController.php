@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Ducks;
 use App\Http\Controllers\Controller;
 use App\Services\Ducks\DuckSheens;
 use App\Services\Ducks\MintedDucks;
+use App\Services\OgImageService;
 use Illuminate\View\View;
 
 /**
@@ -15,20 +16,25 @@ use Illuminate\View\View;
  */
 class MintedDuckController extends Controller
 {
-    public function show(string $number): View
+    public function show(string $number, OgImageService $og): View
     {
         $design = MintedDucks::find((int) $number);
         abort_if($design === null, 404);
+
+        $designedBy = $design->user->name ?? '';
+        $sheen = DuckSheens::worn($design);
 
         return view('ducks.minted', [
             'card' => [
                 'number' => $design->number,
                 'design' => $design->design,
-                'designedBy' => $design->user->name ?? '',
+                'designedBy' => $designedBy,
                 'mintedAt' => $design->minted_at?->toIso8601String(),
-                'sheen' => DuckSheens::worn($design),
+                'sheen' => $sheen,
             ],
             'designerUrl' => route('ducks.designer'),
+            // The share picture: rendered once per duck (and per name change), then a stored file.
+            'ogImage' => url($og->urlForMintedDuck($design->design, $design->number, $designedBy !== '' ? $designedBy : 'a viewer', $sheen)),
         ]);
     }
 }

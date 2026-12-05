@@ -107,8 +107,64 @@ class OgImageService
      */
     public function urlForDuck(array $design): string
     {
-        // One rect per horizontal run of one colour: a duck is ~400 pixels and
-        // ~150 runs, and resvg renders runs without seams between cells.
+        return $this->renderOrCached(['runs' => self::duckRuns($design), 'card' => self::DUCK_CARD_VERSION], 'og.duck');
+    }
+
+    /**
+     * The share card of one MINTED duck (/ducks/minted/<n>): the same night
+     * pond, with the duck wearing its sheen's border ring as the pond draws
+     * it, the glow and sparkles in that colour, a "MINTED" stamp and the
+     * number as the headline. Bounded like urlForDuck: one per minted duck.
+     *
+     * @param  array<string, mixed>  $design  a stored DuckDesign::$design
+     * @param  array{name: string, color: string}  $sheen  DuckSheens::worn()
+     */
+    public function urlForMintedDuck(array $design, int $number, string $designedBy, array $sheen): string
+    {
+        $cells = DuckPixels::draw($design);
+        $filled = fn (int $x, int $y) => $x >= 0 && $y >= 0 && $x < DuckPixels::WIDTH && $y < DuckPixels::HEIGHT && $cells[$y][$x] !== null;
+
+        // The ring: every empty cell touching the duck, diagonals included
+        // (cardGeometry.ts outlineCells, which the pond and the card share).
+        $ring = [];
+        for ($y = -1; $y <= DuckPixels::HEIGHT; $y++) {
+            for ($x = -1; $x <= DuckPixels::WIDTH; $x++) {
+                if ($filled($x, $y)) {
+                    continue;
+                }
+                for ($j = -1; $j <= 1; $j++) {
+                    for ($i = -1; $i <= 1; $i++) {
+                        if ($filled($x + $i, $y + $j)) {
+                            $ring[] = ['x' => $x, 'y' => $y];
+                            break 2;
+                        }
+                    }
+                }
+            }
+        }
+
+        return $this->renderOrCached([
+            'runs' => self::duckRuns($design),
+            'card' => self::DUCK_CARD_VERSION,
+            'minted' => [
+                'number' => '#'.number_format($number),
+                'by' => $designedBy,
+                'sheen' => mb_strtoupper($sheen['name']),
+                'color' => strtolower($sheen['color']),
+                'ring' => $ring,
+            ],
+        ], 'og.duck');
+    }
+
+    /**
+     * One rect per horizontal run of one colour: a duck is ~400 pixels and
+     * ~150 runs, and resvg renders runs without seams between cells.
+     *
+     * @param  array<string, mixed>  $design
+     * @return list<array{x: int, y: int, w: int, c: string}>
+     */
+    private static function duckRuns(array $design): array
+    {
         $runs = [];
         foreach (DuckPixels::draw($design) as $y => $row) {
             $x = 0;
@@ -124,7 +180,7 @@ class OgImageService
             }
         }
 
-        return $this->renderOrCached(['runs' => $runs, 'card' => self::DUCK_CARD_VERSION], 'og.duck');
+        return $runs;
     }
 
     /**

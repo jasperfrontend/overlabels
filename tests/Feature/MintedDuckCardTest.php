@@ -7,6 +7,7 @@ use App\Models\DuckDesign;
 use App\Models\ExternalIntegration;
 use App\Models\User;
 use App\Services\Ducks\DuckNumbers;
+use App\Services\OgImageService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -76,6 +77,21 @@ it('shows a minted duck\'s card: its number, its design and who designed it', fu
     expect($json['number'])->toBe($number)
         ->and($json['design'])->toEqual($design->design)
         ->and($json['designedBy'])->toBe('QuietFox');
+});
+
+it('gives a minted duck its own share picture, apart from the saved-duck one', function () {
+    [, $design, $number] = cardMinted();
+
+    $html = $this->get('/ducks/minted/'.$number)->assertOk()->getContent();
+
+    // A rendered card is /og/<hash>.png; without resvg (CI) the render falls back to /ogimage.png.
+    preg_match('#<meta property="og:image" content="([^"]+)"#', $html, $m);
+    expect($m[1] ?? '')->toMatch('#/og/[0-9a-f]{64}\.png$|/ogimage\.png$#');
+
+    // Where resvg runs, the minted picture is its own file, not the saved duck's.
+    if (str_contains($m[1], '/og/')) {
+        expect($m[1])->not->toEndWith(app(OgImageService::class)->urlForDuck($design->design));
+    }
 });
 
 it('answers unknown, blocked and retired numbers with the same bare 404', function () {
