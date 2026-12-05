@@ -127,7 +127,7 @@ class BotDuckController extends Controller
             return "@{$displayName} there is no duck #".number_format($number).'.';
         }
 
-        return 'Duck #'.number_format($number).' ('.DuckSheens::worn($design)['name'].') by '.($design->user->name ?? 'someone').': '.MintedDucks::cardUrl($number);
+        return 'Duck #'.number_format($number).' ('.DuckSheens::worn($design)['name'].') minted by '.($design->user->name ?? 'someone').': '.MintedDucks::cardUrl($number);
     }
 
     /** `left` / `l` and `right` / `r`; anything else lets SaveFellowDucks() pick. */

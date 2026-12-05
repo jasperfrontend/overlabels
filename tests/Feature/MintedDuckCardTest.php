@@ -70,7 +70,7 @@ it('shows a minted duck\'s card: its number, its design and who designed it', fu
 
     $response = $this->get('/ducks/minted/'.$number)->assertOk()
         ->assertSee('Duck #'.number_format($number))
-        ->assertSee('Designed by QuietFox')
+        ->assertSee('Minted by QuietFox')
         ->assertSee('<meta name="robots" content="noindex">', false);
 
     $json = json_decode(Str::between($response->getContent(), '<script type="application/json" id="duck-card-data">', '</script>'), true);
@@ -136,9 +136,9 @@ it('answers !showduck with that card, the same line for any number without one, 
     $gone->delete();
 
     cardCommand($channel, 'showduck', '1', (string) $number)
-        ->assertJsonPath('reply', 'Duck #'.number_format($number).' (Smooth) by TicanUK: '.route('ducks.minted.show', $number));
+        ->assertJsonPath('reply', 'Duck #'.number_format($number).' (Smooth) minted by TicanUK: '.route('ducks.minted.show', $number));
     cardCommand($channel, 'showduck', '1', '#'.number_format($number))
-        ->assertJsonPath('reply', 'Duck #'.number_format($number).' (Smooth) by TicanUK: '.route('ducks.minted.show', $number));
+        ->assertJsonPath('reply', 'Duck #'.number_format($number).' (Smooth) minted by TicanUK: '.route('ducks.minted.show', $number));
 
     foreach ([1488, $retired, cardFreeNumber()] as $none) {
         cardCommand($channel, 'showduck', '1', (string) $none)->assertJsonPath('reply', '@Chatter1 there is no duck #'.number_format($none).'.');

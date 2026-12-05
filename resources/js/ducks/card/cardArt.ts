@@ -137,7 +137,7 @@ export function drawCard(ctx: CanvasRenderingContext2D, mode: 'art' | 'mask', ca
     ctx.fillStyle = P('#f3effa', 0);
     ctx.fillText(fitText(ctx, value, 300), x, y + 38);
   };
-  field(48, 866, 'DESIGNED BY', card.designedBy || ' ');
+  field(48, 866, 'MINTED BY', card.designedBy || ' ');
   field(400, 866, 'SHEEN', card.sheenName);
   field(48, 954, card.startedFrom === 'Own design' ? 'DESIGN' : 'STARTED FROM', card.startedFrom);
   field(400, 954, 'SWIMS IN', 'Every pond');

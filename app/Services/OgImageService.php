@@ -28,7 +28,7 @@ class OgImageService
     private const DUCK_CARD_VERSION = 2;
 
     /** The same for the minted variant of that card only: bump when its part of og/duck changes. */
-    private const MINTED_CARD_VERSION = 1;
+    private const MINTED_CARD_VERSION = 2;
 
     private const DEFAULT_IMAGE = '/ogimage.png';
 
