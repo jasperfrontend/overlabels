@@ -155,6 +155,10 @@ it('lifts the block once the owner ticks the box, and keeps the time as proof', 
     expect($row->acknowledged_at)->not->toBeNull()
         ->and($row->read_at)->not->toBeNull();
     $this->actingAs($owner)->get(route('dashboard.index'))->assertOk();
+
+    // The notice stays readable afterwards, showing when it was acknowledged.
+    $this->actingAs($owner)->get(route('notices.show', ['id' => $id]))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('notice.acknowledged_at', fn ($at) => is_string($at) && str_contains($at, 'T')));
 });
 
 it('sends the owner through every pending notice in turn', function () {

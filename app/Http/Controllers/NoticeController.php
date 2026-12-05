@@ -7,6 +7,7 @@ use App\Notifications\NotificationPayload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -113,7 +114,8 @@ class NoticeController extends Controller
             'title' => $payload->title,
             'details' => $payload->details,
             'created_at' => $row->created_at?->toIso8601String(),
-            'acknowledged_at' => $row->acknowledged_at?->toIso8601String(),
+            // Laravel's notification model has no cast for this column of ours.
+            'acknowledged_at' => $row->acknowledged_at ? Carbon::parse($row->acknowledged_at)->toIso8601String() : null,
         ];
     }
 
