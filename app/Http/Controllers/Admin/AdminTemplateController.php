@@ -7,6 +7,7 @@ use App\Models\OverlayTemplate;
 use App\Notifications\RemovalNotices;
 use App\Services\AdminAuditService;
 use App\Services\OverlayShareService;
+use App\Support\ProductDesigner;
 use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,10 +47,47 @@ class AdminTemplateController extends Controller
 
         $templates = $query->latest()->paginate(25)->withQueryString();
 
+        $loads = $this->streamLoads($templates->getCollection()->pluck('slug')->all());
+        $templates->through(fn (OverlayTemplate $template) => $template->setAttribute('stream_loads', $loads[$template->slug] ?? 0));
+
         return Inertia::render('admin/templates/index', [
             'templates' => $templates,
             'filters' => $request->only(['search', 'type', 'is_public', 'owner']),
         ]);
+    }
+
+    /**
+     * How many times an overlay link loaded each of these overlays, keyed by
+     * slug. This is what says an overlay is used on stream: view_count only
+     * counts the public preview page, which a private overlay (every product
+     * install) never has.
+     *
+     * One load is one render call, so an OBS browser source refresh or a
+     * scene switch that reloads it counts again. The designer's preview token
+     * is left out: its frame renders through the same path every time the
+     * designer opens (see ProductDesigner::TOKEN_PURPOSE). The log is pruned
+     * at 90 days, so this is loads in the last 90 days.
+     *
+     * @param  list<string>  $slugs
+     * @return array<string, int>
+     */
+    private function streamLoads(array $slugs): array
+    {
+        if ($slugs === []) {
+            return [];
+        }
+
+        return DB::table('overlay_access_logs')
+            ->join('overlay_access_tokens', 'overlay_access_tokens.id', '=', 'overlay_access_logs.token_id')
+            ->whereIn('overlay_access_logs.template_slug', $slugs)
+            ->where(fn ($query) => $query
+                ->whereNull('overlay_access_tokens.metadata->purpose')
+                ->orWhere('overlay_access_tokens.metadata->purpose', '!=', ProductDesigner::TOKEN_PURPOSE))
+            ->groupBy('overlay_access_logs.template_slug')
+            ->selectRaw('overlay_access_logs.template_slug, count(*) as loads')
+            ->pluck('loads', 'template_slug')
+            ->map(fn ($count) => (int) $count)
+            ->all();
     }
 
     /**

@@ -168,6 +168,7 @@ export interface AdminTemplate {
   is_public: boolean;
   fork_count?: number;
   view_count?: number;
+  stream_loads?: number;
   created_at: string;
   updated_at?: string;
   owner?: { id: number; name: string; twitch_id: string | null } | null;
