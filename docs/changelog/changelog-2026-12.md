@@ -1,5 +1,26 @@
 # Changelog - December 2026
 
+## OL-2612-009 - December 6th, 2026 - feat(bot): the bot settings page is two steps, and it sees the mod land
+
+Of the fourteen streamers with Chat Checkin installed, six never modded the bot, so it could never
+reply in their chat. The bot settings page was the reason: clicking Enable showed a green
+"Connected" badge, said "The bot is in your chat", and hid the only `/mod overlabels` instruction on
+the page at the moment it became the next step.
+
+- **Two steps.** Step 1 is "Switch the bot on", which turns into a green check. Step 2 is "Make the
+  bot a mod so it can reply in chat", with the command on a big copy button and an "Open my Twitch
+  chat" button beside it.
+- **The chat opens beside the page.** The button opens the streamer's own Stream Manager chat as a
+  small window at the right edge of the screen, so the settings page stays in view. A blocked popup
+  falls back to a normal tab.
+- **It sees the mod land.** The page asks Twitch every five seconds while step 2 is open and in
+  view, and straight away when the streamer comes back to the window. Once Twitch lists the channel,
+  the box becomes one green "The bot is ready", with the way back to the product during an install.
+  When Twitch cannot be asked, a grey line says so; nothing turns red over something that is not the
+  streamer's fault.
+- **Off is a link, not a button.** "Switch the bot off" sits under the box in small text instead of
+  next to the main action at the same weight.
+
 ## OL-2612-007 - December 5th, 2026 - feat(notifications): the bell, notices, bans, Discord and announcements
 
 Overlabels can tell a streamer things now. Until this, a removed overlay simply vanished, a ban was a
