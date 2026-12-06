@@ -26,6 +26,8 @@ final class NotificationKinds
 
     public const string PRODUCT_UPDATE = 'product_update';
 
+    public const string UNFINISHED_SETUP = 'unfinished_setup';
+
     public const string NEWS = 'news';
 
     public const string ANNOUNCEMENT = 'announcement';
@@ -108,6 +110,16 @@ final class NotificationKinds
             'details' => [
                 'product' => 'required|string|max:100',
                 'version' => 'required|integer|min:1',
+            ],
+        ],
+        // A product installed a day ago with a step still open (ProductSetupNotices).
+        self::UNFINISHED_SETUP => [
+            'label' => 'Unfinished product setups',
+            'tone' => 'problem',
+            'defaults' => [self::IN_APP => true, self::DISCORD => false],
+            'locked' => [],
+            'details' => [
+                'product' => 'required|string|max:100',
             ],
         ],
         self::NEWS => [

@@ -13,9 +13,11 @@ use Illuminate\Support\Carbon;
  * first install only; this is every install after it too, read by the admin
  * funnel page.
  *
- * Written at three moments and nowhere else: RecipeInstaller::install()
- * opens the row, the overlay render endpoint stamps the first load, and
- * RecipeInstaller::uninstall() closes it. `recipe_instance_id` goes null
+ * Written at four moments and nowhere else: RecipeInstaller::install()
+ * opens the row, the overlay render endpoint stamps the first load,
+ * RecipeInstaller::uninstall() closes it, and ProductSetupNotices stamps
+ * its reminder and its "fully set up" (`reminded_at`, `completed_at`,
+ * `predates_setup_notices`). `recipe_instance_id` goes null
  * when the install row is deleted, so a live install is one that still has
  * it. A null `uninstalled_at` on a closed row means the uninstall predates
  * this table and its date is unknown.
@@ -28,6 +30,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon $installed_at
  * @property Carbon|null $first_loaded_at
  * @property Carbon|null $uninstalled_at
+ * @property Carbon|null $reminded_at
+ * @property Carbon|null $completed_at
+ * @property bool $predates_setup_notices
  * @property-read User|null $user
  * @property-read RecipeInstance|null $instance
  */
@@ -43,6 +48,9 @@ class ProductInstall extends Model
         'installed_at',
         'first_loaded_at',
         'uninstalled_at',
+        'reminded_at',
+        'completed_at',
+        'predates_setup_notices',
     ];
 
     protected $casts = [
@@ -50,6 +58,9 @@ class ProductInstall extends Model
         'installed_at' => 'datetime',
         'first_loaded_at' => 'datetime',
         'uninstalled_at' => 'datetime',
+        'reminded_at' => 'datetime',
+        'completed_at' => 'datetime',
+        'predates_setup_notices' => 'boolean',
     ];
 
     public function user(): BelongsTo

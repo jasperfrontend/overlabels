@@ -270,6 +270,14 @@ Schedule::command('users:prune-idle')
     ->name('users:prune-idle')
     ->appendOutputTo(storage_path('logs/prune-idle-accounts.log'));
 
+// One reminder for a product install still unfinished a day later, one
+// "fully set up" (and, for a bot product, one chat line) when it finishes.
+// See App\Services\Recipes\ProductSetupNotices.
+Schedule::command('products:setup-notices')
+    ->everyFiveMinutes()
+    ->withoutOverlapping()
+    ->name('products:setup-notices');
+
 // Hard-delete Duck Designer viewer accounts idle for 90 days (no login, no
 // design saved). Banned ones are kept. See PruneIdleDuckDesigners.
 Schedule::command('ducks:prune-designers')

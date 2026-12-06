@@ -1,5 +1,26 @@
 # Changelog - December 2026
 
+## OL-2612-010 - December 6th, 2026 - feat(products): a reminder for an unfinished install, and a reward when it is done
+
+A product install could stop halfway and nobody would ever say so: the setup banner only reaches
+someone who comes back to Overlabels. Notifications are a day old, and this is their first use that
+reaches a streamer about their own setup.
+
+- **One reminder.** A day after an install, if a step is still open (the bot off or not a mod, an
+  integration not connected, the overlay never loaded in OBS), the streamer gets one notification:
+  "Hey, we noticed you haven't finished installing something. There's 1 step missing before you can
+  show Chat Checkin on your stream: type /mod overlabels in your own chat. Click here to make that
+  work for you!" With more steps open it counts them and names the first. It opens the product page.
+- **One reward.** When the last step lands, "Chat Checkin is fully set up". For a bot product the
+  bot also says so in the streamer's chat, once, and only when Twitch confirms the bot is a moderator
+  at that moment, so the line is itself the proof that it works.
+- **Same answer as the product page.** "Done" is the product page's checklist plus its OBS step,
+  read the same way, so a notification can never disagree with the page it links to.
+- **Existing installs** that are unfinished get their reminder on the first run. Ones already
+  finished are closed quietly: a celebration weeks after the fact would come out of nowhere.
+- "Unfinished product setups" has its own row on the notification settings, in the app by default
+  and on Discord for whoever opts in.
+
 ## OL-2612-009 - December 6th, 2026 - feat(bot): the bot settings page is two steps, and it sees the mod land
 
 Of the fourteen streamers with Chat Checkin installed, six never modded the bot, so it could never

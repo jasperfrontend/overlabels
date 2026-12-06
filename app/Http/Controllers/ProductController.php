@@ -9,7 +9,6 @@ use App\Models\ExternalEvent;
 use App\Models\ExternalEventTemplateMapping;
 use App\Models\ExternalIntegration;
 use App\Models\OverlayAccessLog;
-use App\Models\OverlayAccessToken;
 use App\Models\OverlayTemplate;
 use App\Models\Recipe;
 use App\Models\RecipeInstance;
@@ -19,6 +18,7 @@ use App\Services\Alerts\AlertsOverlay;
 use App\Services\BotModeratedChannels;
 use App\Services\Ducks\DuckProduct;
 use App\Services\Kits\FeaturedKits;
+use App\Services\Recipes\ProductSetupNotices;
 use App\Services\Recipes\ProductUpgrade;
 use App\Services\Recipes\RecipeCatalog;
 use App\Services\Recipes\RecipeIngredients;
@@ -1243,9 +1243,9 @@ class ProductController extends Controller
      */
     private function realLinks(int $userId): Builder
     {
-        return OverlayAccessToken::where('user_id', $userId)
-            ->where(fn ($query) => $query->whereNull('metadata->purpose')->orWhere('metadata->purpose', '!=', ProductDesigner::TOKEN_PURPOSE))
-            ->select('id');
+        // Shared with the setup reminder, so a reminder never disagrees with
+        // what this page says about OBS.
+        return ProductSetupNotices::realLinks($userId);
     }
 
     /**
