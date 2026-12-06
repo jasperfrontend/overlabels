@@ -467,8 +467,14 @@ function recheck(): void {
 // seconds. Still not polling: nothing happens while the page is not looked at.
 let lastReturnCheck = 0;
 
+// Not while the OBS dialog is open. Dragging the link onto OBS loads the
+// overlay at once, so coming back to the browser would read the OBS move as
+// done and swap its card for the tick, taking the open dialog with it before
+// "Close this screen and continue". That button rechecks anyway.
+const obsDialogOpen = ref(false);
+
 function onReturn(): void {
-  if (document.visibilityState !== 'visible' || obsDone.value) return;
+  if (document.visibilityState !== 'visible' || obsDone.value || obsDialogOpen.value) return;
   const now = Date.now();
   if (now - lastReturnCheck < 5000) return;
   lastReturnCheck = now;
@@ -927,7 +933,7 @@ async function uninstall(): Promise<void> {
                   <div class="flex w-full flex-col gap-3 sm:max-w-sm">
                     <div v-for="stage in stages" :key="stage.id" class="flex flex-col gap-1.5">
                       <p v-if="stages.length > 1" class="text-sm font-medium text-foreground">{{ stage.name }}</p>
-                      <AddToObsButton :template="stage" :hint="product.obs_hint" @done="recheck" />
+                      <AddToObsButton :template="stage" :hint="product.obs_hint" @done="recheck" @open-change="obsDialogOpen = $event" />
                     </div>
                   </div>
                   <p v-if="product.obs_hint" class="text-sm leading-relaxed text-pretty text-foreground">{{ product.obs_hint }}</p>

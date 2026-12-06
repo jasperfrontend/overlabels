@@ -41,7 +41,12 @@ defineSlots<{
 
 const { triggerLinkWarning } = useLinkWarning();
 
+// Tells a caller whether the dialog is open, so a page can hold back anything
+// that would redraw the dialog's parent while someone is still in it.
+const emit = defineEmits<{ openChange: [open: boolean] }>();
+
 const showDialog = ref(false);
+watch(showDialog, (open) => emit('openChange', open));
 const generating = ref(false);
 const generatedUrl = ref<string | null>(null);
 const urlCopied = ref(false);

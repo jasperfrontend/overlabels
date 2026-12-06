@@ -29,7 +29,7 @@ const props = withDefaults(
 
 // Fired by "Close this screen and continue", the only way the dialog closes
 // once a link is made, so a caller can go and look whether OBS loaded it.
-const emit = defineEmits<{ done: [] }>();
+const emit = defineEmits<{ done: []; openChange: [open: boolean] }>();
 
 // Hosted overlays get their own origin (overlabels.net on prod) so Chrome's
 // per-origin zoom on the dashboard stops zooming an overlay tab with it.
@@ -93,6 +93,7 @@ defineExpose({ generateOBSUrl });
   <TokenUrlDialog
     ref="dialogRef"
     title="Add this overlay to OBS"
+    @open-change="emit('openChange', $event)"
     :token-name="`OBS - ${props.template?.name ?? 'Overlay'}`"
     :url-base="`/overlay/${props.template?.slug}/`"
     :origin="overlayOrigin"
