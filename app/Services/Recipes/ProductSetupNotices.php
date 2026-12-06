@@ -38,7 +38,10 @@ final class ProductSetupNotices
 
     public const string CHAT_LINE = 'You have successfully installed %1$s and the bot can react in chat! Enjoy %1$s! Should you ever have questions, please use our Discord: overlabels.com/discord';
 
-    public function __construct(private readonly BotModeratedChannels $moderated) {}
+    public function __construct(
+        private readonly BotModeratedChannels $moderated,
+        private readonly RecipeCatalog $catalog,
+    ) {}
 
     /** Check every live install that has not finished yet. */
     public function run(): void
@@ -56,6 +59,15 @@ final class ProductSetupNotices
         $instance = RecipeInstance::with(['recipe', 'user'])->find($install->recipe_instance_id);
         $user = $instance?->user;
         if ($instance === null || $instance->recipe === null || $user === null) {
+            return;
+        }
+
+        // A product taken out of the catalogue has no page to send anyone to:
+        // products.manage 404s on it. Same test as ProductController's
+        // listedManifest(), after the same rename redirect. Nothing is
+        // stamped, so a product that comes back picks up where it left off.
+        $slug = $this->catalog->canonicalSlugFor($instance->recipe->slug) ?? $instance->recipe->slug;
+        if (! ($this->catalog->find($slug)['listed'] ?? false)) {
             return;
         }
 

@@ -244,6 +244,18 @@ it('reminds an older unfinished install, then congratulates it once it is fixed'
         ->and(BotChatOutbox::where('user_id', $user->id)->count())->toBe(1);
 });
 
+it('says nothing about a product the catalogue no longer lists, whose page would 404', function () {
+    $user = setupNoticeUser();
+    $install = setupNoticeInstall($user, hoursAgo: 25);
+    $install->instance->recipe->update(['slug' => 'donation_alert']);
+    setupNoticeModded($user, false);
+
+    runSetupNotices();
+
+    expect($user->notifications()->count())->toBe(0)
+        ->and($install->refresh()->reminded_at)->toBeNull();
+});
+
 it('leaves uninstalled products alone', function () {
     $user = setupNoticeUser();
     $install = setupNoticeInstall($user, hoursAgo: 25);
