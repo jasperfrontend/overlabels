@@ -52,42 +52,50 @@ const breadcrumbs = [{ title: 'Admin', href: route('admin.dashboard') }];
 
       <!-- Stat cards -->
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <Card>
-          <CardHeader class="flex flex-row items-center justify-between pb-2">
-            <CardTitle class="text-sm font-medium">Total Users</CardTitle>
-            <Users class="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div class="text-2xl font-bold">{{ stats.users }}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader class="flex flex-row items-center justify-between pb-2">
-            <CardTitle class="text-sm font-medium">Templates</CardTitle>
-            <Layers class="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div class="text-2xl font-bold">{{ stats.templates }}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader class="flex flex-row items-center justify-between pb-2">
-            <CardTitle class="text-sm font-medium">Total Events</CardTitle>
-            <Zap class="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div class="text-2xl font-bold">{{ stats.events }}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader class="flex flex-row items-center justify-between pb-2">
-            <CardTitle class="text-sm font-medium">Pending Events</CardTitle>
-            <Clock class="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div class="text-2xl font-bold">{{ stats.pending_events }}</div>
-          </CardContent>
-        </Card>
+        <Link :href="route('admin.users.index')" class="block">
+          <Card>
+            <CardHeader class="flex flex-row items-center justify-between pb-2">
+              <CardTitle class="text-sm font-medium">Total Users</CardTitle>
+              <Users class="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div class="text-2xl font-bold">{{ stats.users }}</div>
+            </CardContent>
+          </Card>
+        </Link>
+        <Link :href="route('admin.templates.index')" class="block">
+          <Card>
+            <CardHeader class="flex flex-row items-center justify-between pb-2">
+              <CardTitle class="text-sm font-medium">Templates</CardTitle>
+              <Layers class="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div class="text-2xl font-bold">{{ stats.templates }}</div>
+            </CardContent>
+          </Card>
+        </Link>
+        <Link :href="route('admin.events.index')" class="block">
+          <Card>
+            <CardHeader class="flex flex-row items-center justify-between pb-2">
+              <CardTitle class="text-sm font-medium">Total Events</CardTitle>
+              <Zap class="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div class="text-2xl font-bold">{{ stats.events }}</div>
+            </CardContent>
+          </Card>
+        </Link>
+        <Link :href="route('admin.events.index')" class="block">
+          <Card>
+            <CardHeader class="flex flex-row items-center justify-between pb-2">
+              <CardTitle class="text-sm font-medium">Pending Events</CardTitle>
+              <Clock class="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div class="text-2xl font-bold">{{ stats.pending_events }}</div>
+            </CardContent>
+          </Card>
+        </Link>
         <Link :href="route('admin.bans.index')" class="block">
           <Card>
             <CardHeader class="flex flex-row items-center justify-between pb-2">
