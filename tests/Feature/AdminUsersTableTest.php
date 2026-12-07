@@ -6,7 +6,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 uses(DatabaseTransactions::class);
 
-// /admin/users through the shared admin table (docs/private/admin-lists-milestones.md, AT0):
+// /admin/users through the shared admin table (docs/private/archive/admin-lists-milestones.md, AT0):
 // search, choice filter, toggle and column sorting all run in the query, so they reach every
 // row, not only the page on screen.
 

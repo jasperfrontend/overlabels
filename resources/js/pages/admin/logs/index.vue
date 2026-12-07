@@ -52,7 +52,7 @@ function confirmPrune(period: string): string {
 
       <AdminTable :table="table" :rows="rows" empty-message="No logs found.">
         <template #toolbar>
-          <AdminPruneBar action="admin.logs.prune" label="entries" :periods="PERIODS" initial="90" :confirm="confirmPrune" />
+          <AdminPruneBar action="admin.logs.prune" label="entries" :periods="PERIODS" initial="90" :confirm-text="confirmPrune" />
         </template>
         <template #cell-template_slug="{ row }">
           <span class="font-mono text-xs">{{ row.template_slug }}</span>

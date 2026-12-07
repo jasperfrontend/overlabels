@@ -13,7 +13,7 @@ uses(DatabaseTransactions::class);
  *
  * Deliberately not here: funnel and growth (charts), announcements, the
  * Twitch bot, lockdown and kits (not part of the rebuild, see
- * docs/private/admin-lists-milestones.md).
+ * docs/private/archive/admin-lists-milestones.md).
  */
 const ADMIN_TABLE_PAGES = [
     'admin.users.index' => 'admin/users/index',

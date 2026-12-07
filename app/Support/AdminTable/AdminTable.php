@@ -24,7 +24,7 @@ use LogicException;
  * The page receives `rows` (the paginator) and `table` (the description
  * AdminTable.vue draws the filter bar, headers and phone cards from).
  *
- * Plan and decisions: docs/private/admin-lists-milestones.md.
+ * Plan and decisions: docs/private/archive/admin-lists-milestones.md.
  */
 final class AdminTable
 {

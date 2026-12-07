@@ -84,7 +84,7 @@ function showRoute(row: EventRow): string {
             :periods="PERIODS"
             initial="90"
             :data="{ source }"
-            :confirm="confirmPrune"
+            :confirm-text="confirmPrune"
           />
         </template>
         <template #cell-event_type="{ row }">

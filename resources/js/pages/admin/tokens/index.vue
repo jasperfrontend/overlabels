@@ -68,7 +68,7 @@ function submitTokenDeletion(reason: { rule: string; facts: string }) {
 
       <AdminTable :table="table" :rows="rows" empty-message="No tokens found.">
         <template #toolbar>
-          <AdminPruneBar action="admin.tokens.prune" label="unused tokens (0 uses)" :periods="PERIODS" initial="12" :confirm="confirmPrune" />
+          <AdminPruneBar action="admin.tokens.prune" label="unused tokens (0 uses)" :periods="PERIODS" initial="12" :confirm-text="confirmPrune" />
         </template>
         <template #cell-name="{ row }">
           <Link class="font-medium hover:underline" :href="route('admin.tokens.show', row.id)">{{ row.name }}</Link>

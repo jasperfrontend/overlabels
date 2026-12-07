@@ -4,7 +4,7 @@
  * all drawn from the column description App\Support\AdminTable sends. Search,
  * filters and sorting run on the server, so they reach every row, not only the
  * page on screen. Allowed as the third list component next to CollectionList
- * and GroupedCollection, for admin only (docs/private/admin-lists-milestones.md).
+ * and GroupedCollection, for admin only (docs/private/archive/admin-lists-milestones.md).
  *
  * Slots, for what a description cannot say:
  * - `cell-<key>` ({ row, value }): a custom cell, used in the table and on the card

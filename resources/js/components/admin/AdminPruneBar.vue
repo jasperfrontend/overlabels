@@ -14,7 +14,7 @@ const props = defineProps<{
   label: string;
   periods: { value: string; label: string }[];
   /** The confirmation sentence for a period, e.g. "Delete all twitch events older than 90 days?" */
-  confirm: (period: string) => string;
+  confirmText: (period: string) => string;
   /** Extra fields sent with the DELETE. */
   data?: Record<string, string>;
   initial?: string;
@@ -42,7 +42,7 @@ function prune(): void {
     </select>
     <button v-if="!confirming" type="button" class="btn btn-sm btn-danger" @click="confirming = true">Prune</button>
     <template v-else>
-      <span class="text-sm font-medium text-red-600 dark:text-red-400">{{ confirm(period) }}</span>
+      <span class="text-sm font-medium text-red-600 dark:text-red-400">{{ confirmText(period) }}</span>
       <button type="button" class="btn btn-sm btn-danger" @click="prune">Yes, prune</button>
       <button type="button" class="btn btn-sm btn-cancel" @click="confirming = false">Cancel</button>
     </template>
