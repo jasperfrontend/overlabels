@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// Admin: every viewer-designed duck (Duck Designer), newest first. Each is
-// drawn at exactly the size the designer showed it (DESIGNER_PREVIEW_SCALE),
-// so what is judged here is what the viewer saw; 1x/2x/4x/6x show it at pond
-// sizes. "Delete this" removes the design; "Ban" bans its author for good
+// Admin: every viewer-designed duck (Duck Designer), newest first. Drawn at 1x
+// by default so more fit in a row; "As designed" shows each at exactly the size
+// the designer showed it (DESIGNER_PREVIEW_SCALE), so what is judged is what
+// the viewer saw. "Delete this" removes the design; "Ban" bans its author for good
 // through the existing admin.bans.store.
 import { Head, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
@@ -47,7 +47,7 @@ const SIZES: { label: string; scale: number | null }[] = [
   { label: '4x', scale: 4 },
   { label: '6x', scale: 6 },
 ];
-const size = ref<number | null>(null);
+const size = ref<number | null>(1);
 
 // Deleting a design is a removal: the dialog asks for the rule and the facts,
 // which reach the owner as a removal notice. A duck already swimming keeps the
