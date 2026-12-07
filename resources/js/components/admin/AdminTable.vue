@@ -13,7 +13,7 @@
  *
  * The page's props must be named `rows` and `table`: a filter change reloads only those.
  */
-import { computed } from 'vue';
+import { computed, useSlots } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { Check, ChevronDown, ChevronUp, ChevronsUpDown } from '@lucide/vue';
 import FilterBar from '@/components/FilterBar.vue';
@@ -46,6 +46,7 @@ interface TableState {
   dir: SortDirection;
   filters: Record<string, string>;
   toggles: Record<string, boolean>;
+  ranges: Record<string, { from: string; to: string }>;
 }
 
 function normalize(spec?: AdminTableSpec): TableState {
@@ -56,6 +57,7 @@ function normalize(spec?: AdminTableSpec): TableState {
     dir: s?.dir ?? 'desc',
     filters: { ...(s?.filters ?? {}) },
     toggles: { ...(s?.toggles ?? {}) },
+    ranges: Object.fromEntries((spec?.ranges ?? []).map((r) => [r.key, { from: s?.ranges?.[r.key]?.from ?? '', to: s?.ranges?.[r.key]?.to ?? '' }])),
   };
 }
 
@@ -69,6 +71,10 @@ function query(): Record<string, string> {
   }
   for (const [key, value] of Object.entries(s.filters)) if (value) q[key] = value;
   for (const [key, on] of Object.entries(s.toggles)) if (on) q[key] = '1';
+  for (const [key, range] of Object.entries(s.ranges)) {
+    if (range.from) q[`${key}_from`] = range.from;
+    if (range.to) q[`${key}_to`] = range.to;
+  }
   return q;
 }
 
@@ -88,7 +94,11 @@ const {
 });
 
 const filtering = computed(
-  () => state.value.search !== '' || Object.values(state.value.filters).some((v) => v !== '') || Object.values(state.value.toggles).some((on) => on),
+  () =>
+    state.value.search !== '' ||
+    Object.values(state.value.filters).some((v) => v !== '') ||
+    Object.values(state.value.toggles).some((on) => on) ||
+    Object.values(state.value.ranges).some((r) => r.from !== '' || r.to !== ''),
 );
 
 /* ------------------------------ Sorting ------------------------------ */
@@ -124,6 +134,7 @@ function directionLabel(column: AdminColumn, dir: SortDirection): string {
     date: ['oldest first', 'newest first'],
     boolean: ['no first', 'yes first'],
     text: ['A to Z', 'Z to A'],
+    user: ['A to Z', 'Z to A'],
     choice: ['A to Z', 'Z to A'],
   };
   return `${column.label}, ${words[column.type][dir === 'asc' ? 0 : 1]}`;
@@ -148,8 +159,18 @@ const sortChoice = computed({
 
 /* ------------------------------ Cells ------------------------------ */
 
+function field(row: T, key: string): unknown {
+  return (row as unknown as Record<string, unknown>)[key];
+}
+
 function value(row: T, column: AdminColumn): unknown {
-  return (row as unknown as Record<string, unknown>)[column.key];
+  return column.type === 'user' ? field(row, `${column.key}_name`) : field(row, column.key);
+}
+
+/** A user column links to the account's admin page, while the account still exists. */
+function userId(row: T, column: AdminColumn): number | null {
+  const id = field(row, `${column.key}_id`);
+  return column.type === 'user' && typeof id === 'number' && value(row, column) ? id : null;
 }
 
 /** Text for a cell with no slot. A missing value renders as nothing, never a dash. */
@@ -163,12 +184,13 @@ function display(row: T, column: AdminColumn): string {
 
 const titleColumn = computed(() => props.table.columns[0]);
 const cardColumns = computed(() => props.table.columns.slice(1));
-const colspan = computed(() => props.table.columns.length + 1);
+const slots = useSlots();
+const colspan = computed(() => props.table.columns.length + (slots.actions ? 1 : 0));
 </script>
 
 <template>
   <div class="flex flex-col gap-4">
-    <FilterBar v-if="table.search.enabled || table.filters.length || table.toggles.length || sortOptions.length > 1">
+    <FilterBar v-if="table.search.enabled || table.filters.length || table.toggles.length || table.ranges.length || sortOptions.length > 1">
       <FilterSearchInput v-if="table.search.enabled" v-model="state.search" :placeholder="table.search.placeholder" @search="debounceSearch" />
       <FilterSelect
         v-for="filter in table.filters"
@@ -194,6 +216,27 @@ const colspan = computed(() => props.table.columns.length + 1);
           />
         </div>
       </div>
+      <div v-for="range in table.ranges" :key="range.key" class="flex flex-col gap-1">
+        <span :id="`admin-range-${range.key}`">{{ range.label }}</span>
+        <div class="flex items-center gap-2">
+          <input
+            v-model="state.ranges[range.key].from"
+            type="date"
+            class="input-border h-10 min-w-0"
+            :aria-label="`${range.label} from`"
+            :max="state.ranges[range.key].to || undefined"
+            @change="applyFilter"
+          />
+          <input
+            v-model="state.ranges[range.key].to"
+            type="date"
+            class="input-border h-10 min-w-0"
+            :aria-label="`${range.label} to`"
+            :min="state.ranges[range.key].from || undefined"
+            @change="applyFilter"
+          />
+        </div>
+      </div>
       <FilterSelect
         v-if="sortOptions.length > 1"
         v-model="sortChoice"
@@ -213,7 +256,14 @@ const colspan = computed(() => props.table.columns.length + 1);
       <div v-for="row in rows.data" :key="`card-${row.id}`" class="rounded border border-sidebar p-3 text-sm" :class="rowClass?.(row)">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0 font-medium">
-            <slot :name="`cell-${titleColumn.key}`" :row="row" :value="value(row, titleColumn)">{{ display(row, titleColumn) }}</slot>
+            <slot :name="`cell-${titleColumn.key}`" :row="row" :value="value(row, titleColumn)"
+              ><a
+                v-if="userId(row, titleColumn) !== null"
+                :href="route('admin.users.show', userId(row, titleColumn) as number)"
+                class="hover:underline"
+                >{{ display(row, titleColumn) }}</a
+              ><template v-else>{{ display(row, titleColumn) }}</template></slot
+            >
           </div>
           <div v-if="$slots.actions" class="shrink-0"><slot name="actions" :row="row" /></div>
         </div>
@@ -223,6 +273,12 @@ const colspan = computed(() => props.table.columns.length + 1);
             <dd class="min-w-0">
               <slot :name="`cell-${column.key}`" :row="row" :value="value(row, column)">
                 <Check v-if="column.type === 'boolean' && value(row, column)" class="size-4 text-green-400" />
+                <a
+                  v-else-if="userId(row, column) !== null"
+                  :href="route('admin.users.show', userId(row, column) as number)"
+                  class="hover:underline"
+                  >{{ display(row, column) }}</a
+                >
                 <template v-else-if="column.type !== 'boolean'">{{ display(row, column) }}</template>
               </slot>
             </dd>
@@ -251,7 +307,7 @@ const colspan = computed(() => props.table.columns.length + 1);
               </button>
               <template v-else>{{ column.label }}</template>
             </th>
-            <th class="px-3 py-2"><span class="sr-only">Actions</span></th>
+            <th v-if="$slots.actions" class="px-3 py-2"><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody>
@@ -259,10 +315,16 @@ const colspan = computed(() => props.table.columns.length + 1);
             <td v-for="column in table.columns" :key="column.key" class="px-3 py-2" :class="{ 'tabular-nums': column.type === 'number' }">
               <slot :name="`cell-${column.key}`" :row="row" :value="value(row, column)">
                 <Check v-if="column.type === 'boolean' && value(row, column)" class="size-5 text-green-400" />
+                <a
+                  v-else-if="userId(row, column) !== null"
+                  :href="route('admin.users.show', userId(row, column) as number)"
+                  class="hover:underline"
+                  >{{ display(row, column) }}</a
+                >
                 <template v-else-if="column.type !== 'boolean'">{{ display(row, column) }}</template>
               </slot>
             </td>
-            <td class="px-3 py-2 text-right"><slot name="actions" :row="row" /></td>
+            <td v-if="$slots.actions" class="px-3 py-2 text-right"><slot name="actions" :row="row" /></td>
           </tr>
           <EmptyState v-if="rows.data.length === 0" :colspan="colspan" :message="filtering ? 'Nothing matches these filters.' : emptyMessage" />
         </tbody>

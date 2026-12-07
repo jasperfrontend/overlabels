@@ -2,6 +2,7 @@
 
 namespace App\Support\AdminTable;
 
+use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
@@ -39,7 +40,11 @@ final class AdminTable
 
     private int $perPage = 25;
 
-    private string $primaryKey = 'id';
+    /** Null = `<base table>.id`, qualified so a join cannot make it ambiguous. */
+    private ?string $primaryKey = null;
+
+    /** @var list<string> extra SQL the free-text search also looks in (a JSON column, say) */
+    private array $alsoSearch = [];
 
     private ?Closure $project = null;
 
@@ -118,6 +123,14 @@ final class AdminTable
         return $this;
     }
 
+    /** Extra SQL the free-text search looks in without being a column of its own, such as a JSON payload. */
+    public function alsoSearch(string ...$sqlFields): self
+    {
+        array_push($this->alsoSearch, ...$sqlFields);
+
+        return $this;
+    }
+
     /** @return array{rows: LengthAwarePaginator, table: array<string, mixed>} */
     public function resolve(Request $request): array
     {
@@ -127,8 +140,23 @@ final class AdminTable
 
         $query = $this->query;
 
+        $this->joinUsers($query);
+
         $search = trim((string) $request->input('search', ''));
         $this->applySearch($query, $search);
+
+        $ranges = [];
+        foreach ($this->rangeColumns() as $column) {
+            $from = $this->date($request->input($column->key.'_from'));
+            $to = $this->date($request->input($column->key.'_to'));
+            $ranges[$column->key] = ['from' => $from?->toDateString() ?? '', 'to' => $to?->toDateString() ?? ''];
+            if ($from) {
+                $query->where($column->sqlField(), '>=', $from->startOfDay());
+            }
+            if ($to) {
+                $query->where($column->sqlField(), '<=', $to->endOfDay());
+            }
+        }
 
         $filters = [];
         foreach ($this->choiceColumns() as $column) {
@@ -174,12 +202,14 @@ final class AdminTable
                     array_keys($this->toggles),
                     array_values($this->toggles),
                 ),
+                'ranges' => array_map(fn (Column $c) => ['key' => $c->key, 'label' => $c->label], $this->rangeColumns()),
                 'state' => [
                     'search' => $search,
                     'sort' => $sortKey,
                     'dir' => $direction,
                     'filters' => (object) $filters,
                     'toggles' => (object) $toggles,
+                    'ranges' => (object) $ranges,
                 ],
             ],
         ];
@@ -192,18 +222,92 @@ final class AdminTable
      */
     private function applySearch(EloquentBuilder|QueryBuilder $query, string $search): void
     {
-        $columns = $this->searchableColumns();
-        if ($search === '' || $columns === []) {
+        $fields = $this->searchFields();
+        if ($search === '' || $fields === []) {
             return;
         }
 
         $like = '%'.addcslashes($search, '\\%_').'%';
 
-        $query->where(function ($q) use ($columns, $like) {
-            foreach ($columns as $column) {
-                $q->orWhereRaw("CAST({$column->sqlField()} AS text) ILIKE ?", [$like]);
+        $query->where(function ($q) use ($fields, $like) {
+            foreach ($fields as $field) {
+                $q->orWhereRaw("CAST({$field} AS text) ILIKE ?", [$like]);
             }
         });
+    }
+
+    /**
+     * Every SQL expression the free-text search looks in: searchable columns
+     * (a user column by name AND Twitch id) plus alsoSearch().
+     *
+     * @return list<string>
+     */
+    private function searchFields(): array
+    {
+        $fields = [];
+        foreach ($this->searchableColumns() as $column) {
+            $fields[] = $column->sqlField();
+            if ($column->type === Column::USER) {
+                $fields[] = $column->userAlias().'.twitch_id';
+            }
+        }
+
+        return [...$fields, ...$this->alsoSearch];
+    }
+
+    /**
+     * One LEFT JOIN on `users` per user column, aliased `<key>_user`, so a
+     * missing (erased) account keeps its row. The base table's own columns
+     * are selected explicitly first, so the join cannot overwrite `id`.
+     */
+    private function joinUsers(EloquentBuilder|QueryBuilder $query): void
+    {
+        $userColumns = array_values(array_filter($this->columns, fn (Column $c) => $c->type === Column::USER));
+        if ($userColumns === []) {
+            return;
+        }
+
+        $base = $query instanceof EloquentBuilder ? $query->getQuery() : $query;
+        if ($base->columns === null) {
+            $base->select($this->baseTable().'.*');
+        }
+
+        foreach ($userColumns as $column) {
+            $alias = $column->userAlias();
+            $base->leftJoin("users as {$alias}", function ($join) use ($alias, $column) {
+                $join->on("{$alias}.id", '=', $column->userForeignKey());
+                if ($column->userJoinCondition() !== null) {
+                    $join->whereRaw($column->userJoinCondition());
+                }
+            });
+            $base->addSelect(["{$alias}.id as {$alias}_id", "{$alias}.name as {$alias}_name"]);
+        }
+    }
+
+    private function baseTable(): string
+    {
+        $from = $this->query instanceof EloquentBuilder ? $this->query->getModel()->getTable() : $this->query->from;
+
+        // "sessions as s" -> "s"
+        return (string) str($from)->afterLast(' ');
+    }
+
+    /** A Y-m-d date from the request, or null for anything else. */
+    private function date(mixed $value): ?CarbonImmutable
+    {
+        if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return null;
+        }
+
+        $date = CarbonImmutable::createFromFormat('Y-m-d', $value);
+
+        return $date && $date->format('Y-m-d') === $value ? $date : null;
+    }
+
+    /** @return list<Column> */
+    private function rangeColumns(): array
+    {
+        return array_values(array_filter($this->columns, fn (Column $c) => $c->hasRange()));
     }
 
     /**
@@ -233,7 +337,7 @@ final class AdminTable
             $sortKey = null;
         }
 
-        $query->orderBy($this->primaryKey, 'desc');
+        $query->orderBy($this->primaryKey ?? $this->baseTable().'.id', 'desc');
 
         return [$sortKey, $direction];
     }

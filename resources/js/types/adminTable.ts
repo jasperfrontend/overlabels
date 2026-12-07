@@ -4,7 +4,8 @@
  * AdminTable.vue draws everything from these two.
  */
 
-export type AdminColumnType = 'text' | 'number' | 'date' | 'choice' | 'boolean';
+/** A `user` column's row carries `<key>_id` and `<key>_name` (null when the account is gone). */
+export type AdminColumnType = 'text' | 'number' | 'date' | 'choice' | 'boolean' | 'user';
 
 export type SortDirection = 'asc' | 'desc';
 
@@ -28,6 +29,12 @@ export interface AdminToggle {
   label: string;
 }
 
+/** A date column filtered from/to, sent as `<key>_from` / `<key>_to` (Y-m-d). */
+export interface AdminRange {
+  key: string;
+  label: string;
+}
+
 export interface AdminTableState {
   search: string;
   /** Null = the page's default order. */
@@ -35,6 +42,7 @@ export interface AdminTableState {
   dir: SortDirection;
   filters: Record<string, string>;
   toggles: Record<string, boolean>;
+  ranges: Record<string, { from: string; to: string }>;
 }
 
 export interface AdminTableSpec {
@@ -43,6 +51,7 @@ export interface AdminTableSpec {
   search: { enabled: boolean; placeholder: string };
   filters: AdminChoiceFilter[];
   toggles: AdminToggle[];
+  ranges: AdminRange[];
   state: AdminTableState;
 }
 

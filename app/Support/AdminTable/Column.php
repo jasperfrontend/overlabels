@@ -23,7 +23,16 @@ final class Column
 
     public const BOOLEAN = 'boolean';
 
+    public const USER = 'user';
+
     private string $field;
+
+    private bool $range = false;
+
+    /** For a user column: the SQL holding the user's id, and an extra join condition. */
+    private ?string $userForeignKey = null;
+
+    private ?string $userJoinCondition = null;
 
     private bool $searchable = false;
 
@@ -73,6 +82,57 @@ final class Column
         return $column;
     }
 
+    /**
+     * An account, joined from `users` on `$foreignKey`: searched by name and
+     * Twitch id (case-insensitive) and sorted by name. The row receives
+     * `<key>_user_id` and `<key>_user_name`; soft-deleted accounts still join,
+     * an erased one leaves both null.
+     */
+    public static function user(string $key, string $label, string $foreignKey): self
+    {
+        $column = new self($key, $label, self::USER);
+        $column->userForeignKey = $foreignKey;
+        $column->field = $column->userAlias().'.name';
+
+        return $column;
+    }
+
+    /** An extra SQL condition on a user column's join, e.g. only rows whose target is a user. */
+    public function joinWhen(string $sqlCondition): self
+    {
+        $this->userJoinCondition = $sqlCondition;
+
+        return $this;
+    }
+
+    /** A date column that can also be filtered from/to, from the filter bar. */
+    public function range(): self
+    {
+        $this->range = true;
+
+        return $this;
+    }
+
+    public function hasRange(): bool
+    {
+        return $this->range;
+    }
+
+    public function userAlias(): string
+    {
+        return $this->key.'_user';
+    }
+
+    public function userForeignKey(): ?string
+    {
+        return $this->userForeignKey;
+    }
+
+    public function userJoinCondition(): ?string
+    {
+        return $this->userJoinCondition;
+    }
+
     /** The SQL to search and sort on, when it is not the key itself (a qualified or aliased column). */
     public function field(string $sql): self
     {
@@ -119,7 +179,7 @@ final class Column
     /** The direction a first click on the header sorts in: biggest and newest first, text A to Z. */
     public function firstDirection(): string
     {
-        return in_array($this->type, [self::NUMBER, self::DATE], true) ? 'desc' : 'asc';
+        return in_array($this->type, [self::NUMBER, self::DATE, self::BOOLEAN], true) ? 'desc' : 'asc';
     }
 
     /** @return array<string, mixed> */
