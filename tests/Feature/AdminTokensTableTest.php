@@ -20,7 +20,6 @@ function tokensTableRows($response): array
     return $response->viewData('page')['props']['rows']['data'];
 }
 
-// The factory's prefix is 10 characters and the column holds 8, so every token here names its own.
 function tokensTableToken(array $attrs): OverlayAccessToken
 {
     return OverlayAccessToken::factory()->create(array_merge([

@@ -18,7 +18,6 @@ function accessLogTableUser(array $attrs = []): User
 
 function accessLogTableToken(User $owner, string $name): OverlayAccessToken
 {
-    // The factory's prefix is 10 characters and the column holds 8.
     return OverlayAccessToken::factory()->create([
         'user_id' => $owner->id,
         'name' => $name,
