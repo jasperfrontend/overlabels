@@ -29,6 +29,8 @@ final class Column
 
     private bool $range = false;
 
+    private ?string $hint = null;
+
     /** For a user column: the SQL holding the user's id, and an extra join condition. */
     private ?string $userForeignKey = null;
 
@@ -101,6 +103,14 @@ final class Column
     public function joinWhen(string $sqlCondition): self
     {
         $this->userJoinCondition = $sqlCondition;
+
+        return $this;
+    }
+
+    /** A short explanation, shown when hovering the column header. */
+    public function hint(string $hint): self
+    {
+        $this->hint = $hint;
 
         return $this;
     }
@@ -191,6 +201,7 @@ final class Column
             'type' => $this->type,
             'sortable' => $this->sortable,
             'first_dir' => $this->firstDirection(),
+            'hint' => $this->hint,
         ];
     }
 }

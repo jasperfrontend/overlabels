@@ -292,7 +292,13 @@ const colspan = computed(() => props.table.columns.length + (slots.actions ? 1 :
       <table class="w-full text-sm">
         <thead class="bg-card text-left text-muted-foreground">
           <tr>
-            <th v-for="column in table.columns" :key="column.key" class="px-3 py-2 font-medium" :aria-sort="ariaSort(column)">
+            <th
+              v-for="column in table.columns"
+              :key="column.key"
+              class="px-3 py-2 font-medium"
+              :aria-sort="ariaSort(column)"
+              :title="column.hint ?? undefined"
+            >
               <button
                 v-if="column.sortable"
                 type="button"

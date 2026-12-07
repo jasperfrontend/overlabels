@@ -7,6 +7,8 @@ use App\Models\OverlayTemplate;
 use App\Notifications\RemovalNotices;
 use App\Services\AdminAuditService;
 use App\Services\OverlayShareService;
+use App\Support\AdminTable\AdminTable;
+use App\Support\AdminTable\Column;
 use App\Support\ProductDesigner;
 use Exception;
 use Illuminate\Http\RedirectResponse;
@@ -21,39 +23,43 @@ class AdminTemplateController extends Controller
 
     public function index(Request $request): Response
     {
-        $query = OverlayTemplate::with('owner:id,name,twitch_id');
+        $types = OverlayTemplate::query()->distinct()->orderBy('type')->pluck('type')->all();
 
-        if ($search = $request->input('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('slug', 'like', "%{$search}%");
-            });
-        }
+        return Inertia::render('admin/templates/index', AdminTable::for(OverlayTemplate::query())
+            ->columns([
+                Column::text('name', 'Name')->field('overlay_templates.name')->searchable()->sortable(),
+                Column::user('owner', 'Owner', 'overlay_templates.owner_id')->searchable()->sortable(),
+                Column::choice('type', 'Type', array_combine($types, $types))->field('overlay_templates.type')->sortable(),
+                Column::choice('is_public', 'Visibility', ['1' => 'public', '0' => 'private'])->field('overlay_templates.is_public')->sortable(),
+                // "Copies", never "Forks", in anything a person reads.
+                Column::number('fork_count', 'Copies')->field('overlay_templates.fork_count')->sortable(),
+                Column::number('view_count', 'Views')->field('overlay_templates.view_count')->sortable(),
+                // Counted per page by after(), so it cannot be sorted or searched.
+                Column::number('stream_loads', 'Stream loads (90d)')->hint('Times an overlay link loaded it in the last 90 days'),
+                Column::date('created_at', 'Created')->field('overlay_templates.created_at')->sortable()->range(),
+            ])
+            ->alsoSearch('overlay_templates.slug')
+            ->defaultSort('created_at', 'desc')
+            ->perPage(25)
+            ->searchPlaceholder('Name, slug or owner')
+            ->project(fn (OverlayTemplate $template) => [
+                'id' => $template->id,
+                'name' => $template->name,
+                'slug' => $template->slug,
+                'type' => $template->type,
+                'is_public' => (bool) $template->is_public,
+                'fork_count' => $template->fork_count,
+                'view_count' => $template->view_count,
+                'created_at' => $template->created_at,
+                'owner_id' => $template->owner_user_id,
+                'owner_name' => $template->owner_user_name,
+            ])
+            ->after(function (array $rows) {
+                $loads = $this->streamLoads(array_column($rows, 'slug'));
 
-        if ($type = $request->input('type')) {
-            $query->where('type', $type);
-        }
-
-        if ($request->has('is_public')) {
-            $query->where('is_public', $request->boolean('is_public'));
-        }
-
-        if ($owner = $request->input('owner')) {
-            $query->whereHas('owner', function ($q) use ($owner) {
-                $q->where('name', 'like', "%{$owner}%")
-                    ->orWhere('twitch_id', 'like', "%{$owner}%");
-            });
-        }
-
-        $templates = $query->latest()->paginate(25)->withQueryString();
-
-        $loads = $this->streamLoads($templates->getCollection()->pluck('slug')->all());
-        $templates->through(fn (OverlayTemplate $template) => $template->setAttribute('stream_loads', $loads[$template->slug] ?? 0));
-
-        return Inertia::render('admin/templates/index', [
-            'templates' => $templates,
-            'filters' => $request->only(['search', 'type', 'is_public', 'owner']),
-        ]);
+                return array_map(fn (array $row) => [...$row, 'stream_loads' => $loads[$row['slug']] ?? 0], $rows);
+            })
+            ->resolve($request));
     }
 
     /**

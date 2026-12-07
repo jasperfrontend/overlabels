@@ -49,12 +49,12 @@ test('the admin templates list counts stream loads from overlay links, not the d
     $this->actingAs(loadsUser(['role' => 'admin']))
         ->get('/admin/templates?search='.$used->slug)
         ->assertInertia(fn (Assert $page) => $page
-            ->where('templates.data.0.slug', $used->slug)
-            ->where('templates.data.0.stream_loads', 3));
+            ->where('rows.data.0.slug', $used->slug)
+            ->where('rows.data.0.stream_loads', 3));
 
     $this->actingAs(loadsUser(['role' => 'admin']))
         ->get('/admin/templates?search='.$unused->slug)
         ->assertInertia(fn (Assert $page) => $page
-            ->where('templates.data.0.slug', $unused->slug)
-            ->where('templates.data.0.stream_loads', 0));
+            ->where('rows.data.0.slug', $unused->slug)
+            ->where('rows.data.0.stream_loads', 0));
 });

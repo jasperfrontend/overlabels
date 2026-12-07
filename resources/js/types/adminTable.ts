@@ -16,6 +16,8 @@ export interface AdminColumn {
   sortable: boolean;
   /** The direction a first click on the header sorts in. */
   first_dir: SortDirection;
+  /** Shown when hovering the header. */
+  hint: string | null;
 }
 
 export interface AdminChoiceFilter {

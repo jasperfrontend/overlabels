@@ -48,6 +48,8 @@ final class AdminTable
 
     private ?Closure $project = null;
 
+    private ?Closure $after = null;
+
     private string $searchPlaceholder = 'Search...';
 
     private function __construct(private readonly EloquentBuilder|QueryBuilder $query) {}
@@ -116,6 +118,20 @@ final class AdminTable
         return $this;
     }
 
+    /**
+     * Enrich the page's projected rows after paging, for values that only
+     * exist for the rows on screen (a count from another table, a ban mark).
+     * Such a column cannot be sorted or searched: declare it without either.
+     *
+     * @param  Closure(list<array<string, mixed>>): list<array<string, mixed>>  $after
+     */
+    public function after(Closure $after): self
+    {
+        $this->after = $after;
+
+        return $this;
+    }
+
     public function searchPlaceholder(string $placeholder): self
     {
         $this->searchPlaceholder = $placeholder;
@@ -178,6 +194,9 @@ final class AdminTable
         [$sortKey, $direction] = $this->applySort($query, $request);
 
         $rows = $query->paginate($this->perPage)->withQueryString()->through($this->project);
+        if ($this->after !== null) {
+            $rows->setCollection(collect(($this->after)($rows->getCollection()->values()->all())));
+        }
 
         return [
             'rows' => $rows,
