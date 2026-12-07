@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\OverlayAccessLog;
 use App\Services\AdminAuditService;
+use App\Support\AdminTable\AdminTable;
+use App\Support\AdminTable\Column;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -16,26 +18,40 @@ class AdminAccessLogController extends Controller
 
     public function index(Request $request): Response
     {
-        $query = OverlayAccessLog::with(['token:id,user_id,name,token_prefix', 'token.user:id,name,twitch_id']);
+        // The token is joined so the search can reach its name, and its owner through it.
+        $query = OverlayAccessLog::query()
+            ->leftJoin('overlay_access_tokens as token', 'token.id', '=', 'overlay_access_logs.token_id')
+            ->select([
+                'overlay_access_logs.id', 'overlay_access_logs.template_slug', 'overlay_access_logs.ip_address',
+                'overlay_access_logs.accessed_at', 'overlay_access_logs.token_id',
+                'token.name as token_name', 'token.token_prefix as token_prefix',
+            ]);
 
-        if ($slug = $request->input('template_slug')) {
-            $query->where('template_slug', $slug);
-        }
-
-        if ($from = $request->input('from')) {
-            $query->where('accessed_at', '>=', $from);
-        }
-
-        if ($to = $request->input('to')) {
-            $query->where('accessed_at', '<=', $to);
-        }
-
-        $logs = $query->orderByDesc('accessed_at')->paginate(50)->withQueryString();
-
-        return Inertia::render('admin/logs/index', [
-            'logs' => $logs,
-            'filters' => $request->only(['template_slug', 'from', 'to']),
-        ]);
+        return Inertia::render('admin/logs/index', AdminTable::for($query)
+            ->columns([
+                Column::text('template_slug', 'Template')->field('overlay_access_logs.template_slug')->searchable()->sortable(),
+                Column::text('token_name', 'Token')->field('token.name')->searchable(),
+                Column::user('owner', 'Owner', 'token.user_id')->searchable(),
+                Column::text('ip_address', 'IP'),
+                Column::date('accessed_at', 'Accessed')->field('overlay_access_logs.accessed_at')->range()->sortable(),
+            ])
+            ->alsoSearch('token.token_prefix')
+            ->searchPlaceholder('Template, token or owner')
+            ->defaultSort('accessed_at')
+            ->primaryKey('overlay_access_logs.id')
+            ->perPage(50)
+            ->project(fn (OverlayAccessLog $log) => [
+                'id' => $log->id,
+                'template_slug' => $log->template_slug,
+                'ip_address' => $log->ip_address,
+                'accessed_at' => $log->accessed_at?->toIso8601String(),
+                'token_id' => $log->token_id,
+                'token_name' => $log->getAttribute('token_name'),
+                'token_prefix' => $log->getAttribute('token_prefix'),
+                'owner_id' => $log->getAttribute('owner_user_id'),
+                'owner_name' => $log->getAttribute('owner_user_name'),
+            ])
+            ->resolve($request));
     }
 
     public function prune(Request $request): RedirectResponse
