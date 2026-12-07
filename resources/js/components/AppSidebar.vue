@@ -1,3 +1,10 @@
+<script lang="ts">
+// Every page wraps itself in AppLayout, so each Inertia visit mounts a fresh
+// sidebar scrolled to the top. Kept at module scope so it outlives the
+// instance: a long sidebar (the admin menu) stays where it was on a visit.
+let savedScrollTop = 0;
+</script>
+
 <script setup lang="ts">
 import NavMain from '@/components/NavMain.vue';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
@@ -39,7 +46,7 @@ import {
   TrendingUp,
   Users,
 } from '@lucide/vue';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, useTemplateRef } from 'vue';
 import AppLogo from './AppLogo.vue';
 import DiscordIcon from './DiscordIcon.vue';
 import type { AppPageProps } from '@/types';
@@ -142,6 +149,16 @@ function isCurrentPage(href: string): boolean {
 // of its bounce, so repeating G then D (or G then H) cannot queue up a stream
 // of reloads or open a pile of tabs.
 let chordBusy = false;
+
+const content = useTemplateRef<{ $el: HTMLElement }>('content');
+
+function rememberScroll(e: Event) {
+  savedScrollTop = (e.target as HTMLElement).scrollTop;
+}
+
+onMounted(() => {
+  if (content.value) content.value.$el.scrollTop = savedScrollTop;
+});
 
 onMounted(() => {
   const items = [...mainNavItems.value, ...alertsNavItems.value, ...learnNavItems.value];
@@ -252,7 +269,7 @@ const adminNavItems = computed<NavItem[]>(() => {
       </SidebarMenu>
     </SidebarHeader>
 
-    <SidebarContent>
+    <SidebarContent ref="content" @scroll.passive="rememberScroll">
       <NavMain v-if="user && mainNavItems.length > 0" label="My stuff" :items="mainNavItems" :key-tips="gArmed" :confirmed="confirmedShortcut" />
       <NavMain v-if="user && alertsNavItems.length > 0" label="My events" :items="alertsNavItems" :key-tips="gArmed" :confirmed="confirmedShortcut" />
       <NavMain v-if="user && learnNavItems.length > 0" label="Learn" :items="learnNavItems" :key-tips="gArmed" :confirmed="confirmedShortcut" />
