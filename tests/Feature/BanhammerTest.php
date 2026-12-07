@@ -331,10 +331,10 @@ test('sessions page shows ban status flags', function () {
         ->assertOk();
 
     $page = $response->original->getData()['page'];
-    $sessions = $page['props']['sessions']['data'];
+    $sessions = $page['props']['rows']['data'];
     $sessionItem = collect($sessions)->firstWhere('id', 'test-session-status');
 
     expect($sessionItem)->not->toBeNull()
-        ->and((array) $sessionItem)->toHaveKeys(['is_user_banned', 'is_ip_banned'])
-        ->and($sessionItem->is_user_banned)->toBeTrue();
+        ->and($sessionItem)->toHaveKeys(['is_user_banned', 'is_ip_banned'])
+        ->and($sessionItem['is_user_banned'])->toBeTrue();
 });
