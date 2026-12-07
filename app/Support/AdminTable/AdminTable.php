@@ -38,10 +38,13 @@ final class AdminTable
 
     private string $defaultDirection = 'desc';
 
-    private int $perPage = 25;
+    /** Null = one page holding every row (unpaginated()). */
+    private ?int $perPage = 25;
 
     /** Null = `<base table>.id`, qualified so a join cannot make it ambiguous. */
     private ?string $primaryKey = null;
+
+    private string $primaryKeyDirection = 'desc';
 
     /** @var list<string> extra SQL the free-text search also looks in (a JSON column, say) */
     private array $alsoSearch = [];
@@ -102,10 +105,26 @@ final class AdminTable
         return $this;
     }
 
-    /** The tiebreaker on every sort, so equal values keep one order across pages. Qualify it when joining. */
-    public function primaryKey(string $sql): self
+    /**
+     * Every row on one page, for a short list whose order matters as a whole
+     * (dashboard highlights). The page still receives a paginator, of one page.
+     */
+    public function unpaginated(): self
+    {
+        $this->perPage = null;
+
+        return $this;
+    }
+
+    /**
+     * The tiebreaker on every sort, so equal values keep one order across
+     * pages. Qualify it when joining. Newest first unless the page's own
+     * order says otherwise (highlights: oldest first, like the dashboard).
+     */
+    public function primaryKey(string $sql, string $direction = 'desc'): self
     {
         $this->primaryKey = $sql;
+        $this->primaryKeyDirection = $direction === 'asc' ? 'asc' : 'desc';
 
         return $this;
     }
@@ -219,7 +238,8 @@ final class AdminTable
 
         [$sortKey, $direction] = $this->applySort($query, $request);
 
-        $rows = $query->paginate($this->perPage)->withQueryString()->through($this->project);
+        $perPage = $this->perPage ?? max(1, (clone $query)->count());
+        $rows = $query->paginate($perPage)->withQueryString()->through($this->project);
         if ($this->after !== null) {
             $rows->setCollection(collect(($this->after)($rows->getCollection()->values()->all())));
         }
@@ -386,7 +406,7 @@ final class AdminTable
             $sortKey = null;
         }
 
-        $query->orderBy($this->primaryKey ?? $this->baseTable().'.id', 'desc');
+        $query->orderBy($this->primaryKey ?? $this->baseTable().'.id', $this->primaryKeyDirection);
 
         return [$sortKey, $direction];
     }

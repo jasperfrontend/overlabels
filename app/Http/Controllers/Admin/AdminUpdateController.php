@@ -9,6 +9,8 @@ use App\Models\User;
 use App\Notifications\NotificationKinds;
 use App\Notifications\NotificationPayload;
 use App\Services\AdminAuditService;
+use App\Support\AdminTable\AdminTable;
+use App\Support\AdminTable\Column;
 use App\Support\Frontmatter;
 use Closure;
 use Illuminate\Http\RedirectResponse;
@@ -26,22 +28,23 @@ class AdminUpdateController extends Controller
 
     public function index(Request $request): Response
     {
-        $query = Update::query();
-
-        if ($search = $request->input('search')) {
-            $term = '%'.strtolower($search).'%';
-            $query->where(function ($q) use ($term) {
-                $q->whereRaw('LOWER(title) LIKE ?', [$term])
-                    ->orWhereRaw('LOWER(slug) LIKE ?', [$term]);
-            });
-        }
-
-        $updates = $query->orderByDesc('published_at')->paginate(25)->withQueryString();
-
-        return Inertia::render('admin/updates/index', [
-            'updates' => $updates,
-            'filters' => $request->only(['search']),
-        ]);
+        return Inertia::render('admin/updates/index', AdminTable::for(Update::query())
+            ->columns([
+                Column::text('title', 'Title')->searchable()->sortable(),
+                Column::text('tags', 'Tags'),
+                Column::date('published_at', 'Published')->sortable(),
+            ])
+            ->alsoSearch('slug')
+            ->searchPlaceholder('Title or slug')
+            ->defaultSort('published_at')
+            ->project(fn (Update $u) => [
+                'id' => $u->id,
+                'title' => $u->title,
+                'slug' => $u->slug,
+                'tags' => $u->tags ?? [],
+                'published_at' => $u->published_at?->toIso8601String(),
+            ])
+            ->resolve($request));
     }
 
     public function create(): Response

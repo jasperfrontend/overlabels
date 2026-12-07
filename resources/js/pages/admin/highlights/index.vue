@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import EmptyState from '@/components/EmptyState.vue';
+import AdminTable from '@/components/admin/AdminTable.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { PencilIcon, PlusIcon, Trash2 } from '@lucide/vue';
 import { useConfirm } from '@/composables/useConfirm';
+import type { AdminPaginator, AdminTableSpec } from '@/types/adminTable';
 
-interface Highlight {
+interface HighlightRow {
   id: number;
   body: string;
   link_url: string;
@@ -15,7 +16,10 @@ interface Highlight {
   enabled: boolean;
 }
 
-defineProps<{ highlights: Highlight[] }>();
+defineProps<{
+  rows: AdminPaginator<HighlightRow>;
+  table: AdminTableSpec;
+}>();
 
 const { confirm } = useConfirm();
 
@@ -24,7 +28,7 @@ const breadcrumbs = [
   { title: 'Highlights', href: route('admin.highlights.index') },
 ];
 
-async function handleDelete(h: Highlight) {
+async function handleDelete(h: HighlightRow) {
   if (await confirm({ message: `Delete the highlight linking to ${h.link_url}? This cannot be undone.`, confirmLabel: 'Delete' })) {
     router.delete(route('admin.highlights.destroy', h.id));
   }
@@ -48,50 +52,30 @@ async function handleDelete(h: Highlight) {
         Short notes about features worth knowing, each with one link. Every dashboard shows the enabled ones, lowest order first.
       </p>
 
-      <div class="overflow-x-auto rounded border border-sidebar">
-        <table class="w-full text-sm">
-          <thead class="bg-card text-left text-muted-foreground">
-            <tr>
-              <th class="px-3 py-2">Order</th>
-              <th class="px-3 py-2">Highlight</th>
-              <th class="px-3 py-2">Link</th>
-              <th class="px-3 py-2">Shown</th>
-              <th class="px-3 py-2"></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="h in highlights" :key="h.id" class="border-t border-sidebar align-top">
-              <td class="px-3 py-2 font-mono text-xs text-muted-foreground tabular-nums">{{ h.sort_order }}</td>
-              <td class="max-w-xl px-3 py-2">
-                <Link class="cursor-pointer hover:underline" :href="route('admin.highlights.edit', h.id)">{{ h.body }}</Link>
-              </td>
-              <td class="px-3 py-2">
-                <div>{{ h.link_label }}</div>
-                <div class="font-mono text-xs text-muted-foreground">{{ h.link_url }}</div>
-              </td>
-              <td class="px-3 py-2 text-xs">{{ h.enabled ? 'Yes' : 'No' }}</td>
-              <td class="px-3 py-2 text-right whitespace-nowrap">
-                <Link
-                  :href="route('admin.highlights.edit', h.id)"
-                  class="mr-3 inline-flex cursor-pointer items-center text-xs text-primary hover:underline"
-                >
-                  <PencilIcon class="mr-1 h-3.5 w-3.5" />
-                  Edit
-                </Link>
-                <button
-                  type="button"
-                  class="inline-flex cursor-pointer items-center text-xs text-destructive hover:underline"
-                  @click="handleDelete(h)"
-                >
-                  <Trash2 class="mr-1 h-3.5 w-3.5" />
-                  Delete
-                </button>
-              </td>
-            </tr>
-            <EmptyState v-if="highlights.length === 0" :colspan="5" message="No highlights yet." />
-          </tbody>
-        </table>
-      </div>
+      <AdminTable :table="table" :rows="rows" empty-message="No highlights yet.">
+        <template #cell-sort_order="{ row }">
+          <span class="font-mono text-xs text-muted-foreground tabular-nums">{{ row.sort_order }}</span>
+        </template>
+        <template #cell-body="{ row }">
+          <Link class="block max-w-xl hover:underline" :href="route('admin.highlights.edit', row.id)">{{ row.body }}</Link>
+        </template>
+        <template #cell-link_label="{ row }">
+          <div>{{ row.link_label }}</div>
+          <div class="font-mono text-xs text-muted-foreground">{{ row.link_url }}</div>
+        </template>
+        <template #actions="{ row }">
+          <div class="flex justify-end gap-3 whitespace-nowrap">
+            <Link :href="route('admin.highlights.edit', row.id)" class="inline-flex items-center text-xs text-primary hover:underline">
+              <PencilIcon class="mr-1 h-3.5 w-3.5" />
+              Edit
+            </Link>
+            <button type="button" class="inline-flex cursor-pointer items-center text-xs text-red-500 hover:underline" @click="handleDelete(row)">
+              <Trash2 class="mr-1 h-3.5 w-3.5" />
+              Delete
+            </button>
+          </div>
+        </template>
+      </AdminTable>
     </div>
   </AppLayout>
 </template>

@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\DashboardHighlight;
 use App\Services\AdminAuditService;
+use App\Support\AdminTable\AdminTable;
+use App\Support\AdminTable\Column;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -19,11 +21,31 @@ class AdminHighlightController extends Controller
 {
     public function __construct(private readonly AdminAuditService $audit) {}
 
-    public function index(): Response
+    /**
+     * One page, in the order the dashboard shows them. Sorting a column
+     * changes this view only; `sort_order` stays the dashboard's order.
+     */
+    public function index(Request $request): Response
     {
-        return Inertia::render('admin/highlights/index', [
-            'highlights' => DashboardHighlight::orderBy('sort_order')->orderBy('id')->get(),
-        ]);
+        return Inertia::render('admin/highlights/index', AdminTable::for(DashboardHighlight::query())
+            ->columns([
+                Column::number('sort_order', 'Order')->sortable(),
+                Column::text('body', 'Highlight'),
+                Column::text('link_label', 'Link'),
+                Column::boolean('enabled', 'Shown')->sortable(),
+            ])
+            ->defaultSort('sort_order', 'asc')
+            ->primaryKey('dashboard_highlights.id', 'asc')
+            ->unpaginated()
+            ->project(fn (DashboardHighlight $h) => [
+                'id' => $h->id,
+                'body' => $h->body,
+                'link_url' => $h->link_url,
+                'link_label' => $h->link_label,
+                'sort_order' => $h->sort_order,
+                'enabled' => $h->enabled,
+            ])
+            ->resolve($request));
     }
 
     public function create(): Response

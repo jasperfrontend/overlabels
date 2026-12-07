@@ -146,6 +146,10 @@ function directionLabel(column: AdminColumn, dir: SortDirection): string {
 }
 
 // Phones have no header row to click, so the cards sort from a select.
+const hasFields = computed(
+  () => props.table.search.enabled || props.table.filters.length > 0 || props.table.toggles.length > 0 || props.table.ranges.length > 0,
+);
+
 const sortOptions = computed(() => [
   { value: '', label: 'Default order' },
   ...props.table.columns
@@ -195,7 +199,8 @@ const colspan = computed(() => props.table.columns.length + (slots.actions ? 1 :
 
 <template>
   <div class="flex flex-col gap-4">
-    <FilterBar v-if="table.search.enabled || table.filters.length || table.toggles.length || table.ranges.length || sortOptions.length > 1">
+    <!-- With nothing to filter, the bar still carries the phone's Sort by, so it hides from lg up only. -->
+    <FilterBar v-if="hasFields || sortOptions.length > 1" :class="{ 'lg:hidden': !hasFields }">
       <FilterSearchInput v-if="table.search.enabled" v-model="state.search" :placeholder="table.search.placeholder" @search="debounceSearch" />
       <FilterSelect
         v-for="filter in table.filters"
