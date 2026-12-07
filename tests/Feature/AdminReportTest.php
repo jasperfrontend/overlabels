@@ -53,8 +53,8 @@ test('an admin sees the reports page', function () {
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('admin/reports/index')
-            ->has('reports.data', 1)
-            ->where('reports.data.0.reason', 'Stolen artwork.')
+            ->has('rows.data', 1)
+            ->where('rows.data.0.reason', 'Stolen artwork.')
             ->where('stats.open', 1)
         );
 });
@@ -67,15 +67,15 @@ test('the page defaults to open reports', function () {
     $this->actingAs(reportAdmin())
         ->get('/admin/reports')
         ->assertInertia(fn ($page) => $page
-            ->has('reports.data', 1)
-            ->where('reports.data.0.reason', 'Still waiting.')
+            ->has('rows.data', 1)
+            ->where('rows.data.0.reason', 'Still waiting.')
         );
 
     $this->actingAs(reportAdmin())
         ->get('/admin/reports?status=read')
         ->assertInertia(fn ($page) => $page
-            ->has('reports.data', 1)
-            ->where('reports.data.0.reason', 'Already handled.')
+            ->has('rows.data', 1)
+            ->where('rows.data.0.reason', 'Already handled.')
         );
 });
 
@@ -92,7 +92,7 @@ test('an anonymous reporter is flagged as unverified', function () {
     $this->actingAs(reportAdmin())
         ->get('/admin/reports')
         ->assertInertia(function ($page) use ($reporter) {
-            $rows = collect($page->toArray()['props']['reports']['data'])->keyBy('id');
+            $rows = collect($page->toArray()['props']['rows']['data'])->keyBy('id');
             $byLabel = $rows->keyBy(fn ($row) => $row['reporter']['label']);
 
             expect($byLabel[$reporter->name]['reporter']['is_authenticated'])->toBeTrue()

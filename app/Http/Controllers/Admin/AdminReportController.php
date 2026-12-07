@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\OverlayReport;
 use App\Models\User;
 use App\Services\AdminAuditService;
+use App\Support\AdminTable\AdminTable;
+use App\Support\AdminTable\Column;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -17,62 +19,59 @@ class AdminReportController extends Controller
 
     public function index(Request $request): Response
     {
-        $query = OverlayReport::with([
-            'reporter:id,name,twitch_id',
-            'reviewer:id,name',
-            'template:id,slug,is_public',
-        ]);
+        $query = OverlayReport::with('template:id,slug,is_public');
 
-        $status = $request->input('status', 'open');
-        if (in_array($status, [OverlayReport::STATUS_OPEN, OverlayReport::STATUS_READ], true)) {
-            $query->where('status', $status);
-        }
-
-        if ($search = $request->input('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('reason', 'like', "%{$search}%")
-                    ->orWhere('template_name', 'like', "%{$search}%")
-                    ->orWhere('template_slug', 'like', "%{$search}%")
-                    ->orWhere('reporter_email', 'like', "%{$search}%");
-            });
-        }
-
-        $reports = $query->latest()->paginate(50)->withQueryString();
-
-        $reports->through(fn (OverlayReport $report) => [
-            'id' => $report->id,
-            'reason' => $report->reason,
-            'status' => $report->status,
-            'ip_address' => $report->ip_address,
-            'created_at' => $report->created_at,
-            'reviewed_at' => $report->reviewed_at,
-            'reviewed_by' => $report->reviewer?->name,
-            'reporter' => [
-                'label' => $report->reporterLabel(),
-                'user_id' => $report->reporter_user_id,
-                // Anonymous reporters are unverified: the email was typed into
-                // a public form, never confirmed. The admin table says so.
-                'is_authenticated' => $report->reporter_user_id !== null,
-            ],
-            'template' => [
-                'name' => $report->template_name,
-                'slug' => $report->template_slug,
-                // Null once the overlay is deleted. The snapshot above still
-                // says what the report was about.
-                'id' => $report->overlay_template_id,
-                'url' => $report->overlay_template_id
-                    ? route('overlay.public', $report->template_slug)
-                    : null,
-                'admin_url' => $report->overlay_template_id
-                    ? route('admin.templates.show', $report->overlay_template_id)
-                    : null,
-                'is_public' => $report->template?->is_public ?? false,
-            ],
-        ]);
+        $table = AdminTable::for($query)
+            ->columns([
+                Column::text('template_name', 'Overlay')->field('overlay_reports.template_name')->searchable(),
+                Column::choice('status', 'Status', [OverlayReport::STATUS_OPEN => 'Open', OverlayReport::STATUS_READ => 'Read'])
+                    ->field('overlay_reports.status')->defaultChoice(OverlayReport::STATUS_OPEN)->sortable(),
+                Column::user('reporter', 'Reporter', 'overlay_reports.reporter_user_id')->searchable(),
+                Column::text('reason', 'Reason')->field('overlay_reports.reason')->searchable(),
+                Column::date('created_at', 'Reported')->field('overlay_reports.created_at')->sortable(),
+                Column::date('reviewed_at', 'Reviewed')->field('overlay_reports.reviewed_at')->sortable(),
+                Column::user('reviewer', 'Reviewed by', 'overlay_reports.reviewed_by_id'),
+            ])
+            ->alsoSearch('overlay_reports.template_slug', 'overlay_reports.reporter_email')
+            ->searchPlaceholder('Reason, overlay, reporter or email')
+            ->defaultSort('created_at')
+            ->perPage(50)
+            ->project(fn (OverlayReport $report) => [
+                'id' => $report->id,
+                'reason' => $report->reason,
+                'status' => $report->status,
+                'ip_address' => $report->ip_address,
+                'created_at' => $report->created_at,
+                'reviewed_at' => $report->reviewed_at,
+                'reviewer_id' => $report->getAttribute('reviewer_user_id'),
+                'reviewer_name' => $report->getAttribute('reviewer_user_name'),
+                'reporter' => [
+                    // The joined account's name, else the email typed into the form (reporterLabel()).
+                    'label' => $report->getAttribute('reporter_user_name') ?? $report->reporter_email,
+                    'user_id' => $report->reporter_user_id,
+                    // Anonymous reporters are unverified: the email was typed into
+                    // a public form, never confirmed. The admin table says so.
+                    'is_authenticated' => $report->reporter_user_id !== null,
+                ],
+                'template' => [
+                    'name' => $report->template_name,
+                    'slug' => $report->template_slug,
+                    // Null once the overlay is deleted. The snapshot above still
+                    // says what the report was about.
+                    'id' => $report->overlay_template_id,
+                    'url' => $report->overlay_template_id
+                        ? route('overlay.public', $report->template_slug)
+                        : null,
+                    'admin_url' => $report->overlay_template_id
+                        ? route('admin.templates.show', $report->overlay_template_id)
+                        : null,
+                    'is_public' => $report->template?->is_public ?? false,
+                ],
+            ])
+            ->resolve($request);
 
         return Inertia::render('admin/reports/index', [
-            'reports' => $reports,
-            'filters' => $request->only(['status', 'search']),
+            ...$table,
             'stats' => [
                 'open' => OverlayReport::where('status', OverlayReport::STATUS_OPEN)->count(),
                 'read' => OverlayReport::where('status', OverlayReport::STATUS_READ)->count(),
