@@ -12,6 +12,7 @@ import FilterSelect from '@/components/FilterSelect.vue';
 import { Check, ChevronDown, ChevronRight, ListPlus, Radio, RefreshCw, Trash2 } from '@lucide/vue';
 import Heading from '@/components/Heading.vue';
 import { EVENT_TYPE_LABELS } from '@/composables/useEventColors';
+import { serviceLabel } from '@/utils/services';
 import { useEventFilters, type EventFiltersShape } from '@/composables/useEventFilters';
 import type { OverlayTemplate } from '@/types';
 
@@ -97,7 +98,7 @@ const { filters, applyFilter, debounceSearch, clearSearch } = useEventFilters({
 
 const sourceOptions = computed(() => [
   { value: '', label: 'All sources' },
-  ...props.facets.sources.map((src) => ({ value: src, label: sourceLabel(src) })),
+  ...props.facets.sources.map((src) => ({ value: src, label: serviceLabel(src) })),
 ]);
 
 const eventTypeOptions = computed(() => [
@@ -191,17 +192,6 @@ function refresh() {
       }, 600);
     },
   });
-}
-
-function sourceLabel(source: string): string {
-  const map: Record<string, string> = {
-    twitch: 'Twitch',
-    kofi: 'Ko-fi',
-    streamlabs: 'Streamlabs',
-    bmac: 'Buy Me a Coffee',
-    fourthwall: 'Fourthwall',
-  };
-  return map[source] ?? source;
 }
 
 function eventTypeLabel(type: string): string {

@@ -6,6 +6,7 @@ import Pagination from '@/components/Pagination.vue';
 import EventsEmptyState from '@/components/EventsEmptyState.vue';
 import { ChevronDown, ChevronUp, RefreshCw, SlidersHorizontal, Volume2, VolumeX } from '@lucide/vue';
 import { EVENT_TYPE_LABELS } from '@/composables/useEventColors';
+import { serviceLabel } from '@/utils/services';
 import { useEventFilters, type EventFiltersShape } from '@/composables/useEventFilters';
 import { loadHiddenTypes, saveHiddenTypes } from '@/utils/hiddenEventTypes';
 
@@ -146,17 +147,6 @@ function refresh() {
   });
 }
 
-function sourceLabel(source: string): string {
-  const map: Record<string, string> = {
-    twitch: 'Twitch',
-    kofi: 'Ko-fi',
-    streamlabs: 'Streamlabs',
-    bmac: 'Buy Me a Coffee',
-    fourthwall: 'Fourthwall',
-  };
-  return map[source] ?? source;
-}
-
 function eventTypeLabel(type: string): string {
   return EVENT_TYPE_LABELS[type] ?? type;
 }
@@ -229,7 +219,7 @@ function eventTypeLabel(type: string): string {
           <select v-model="filters.source" @change="applyFilter" class="input-border h-9 w-full cursor-pointer text-sm" id="embed-filter-source">
             <option value="">All sources</option>
             <option v-for="src in facets.sources" :key="src" :value="src">
-              {{ sourceLabel(src) }}
+              {{ serviceLabel(src) }}
             </option>
           </select>
         </div>
