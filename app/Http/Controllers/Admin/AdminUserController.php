@@ -13,6 +13,8 @@ use App\Models\User;
 use App\Services\AdminAuditService;
 use App\Services\External\ExternalControlService;
 use App\Services\UserDeletionService;
+use App\Support\AdminTable\AdminTable;
+use App\Support\AdminTable\Column;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -50,32 +52,38 @@ class AdminUserController extends Controller
                 ->limit(1),
             ]);
 
-        if ($search = $request->input('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%$search%")
-                    ->orWhere('twitch_id', 'like', "%$search%");
-            });
-        }
-
-        if ($role = $request->input('role')) {
-            $query->where('role', $role);
-        }
-
-        if (! $request->boolean('include_deleted')) {
-            $query->whereNull('deleted_at');
-        }
-
-        // Biggest channels first: the accounts a raid's follow flood would come from (#343).
-        if ($request->input('sort') === 'followers') {
-            $query->orderByRaw('twitch_followers_total DESC NULLS LAST');
-        }
-
-        $users = $query->latest()->paginate(25)->withQueryString();
-
-        return Inertia::render('admin/users/index', [
-            'users' => $users,
-            'filters' => $request->only(['search', 'role', 'include_deleted', 'sort']),
-        ]);
+        return Inertia::render('admin/users/index', AdminTable::for($query)
+            ->columns([
+                Column::text('name', 'Name')->field('users.name')->searchable()->sortable(),
+                Column::text('twitch_id', 'Twitch ID')->field('users.twitch_id')->searchable()->sortable(),
+                Column::choice('role', 'Role', ['user' => 'user', 'admin' => 'admin'])->field('users.role')->sortable(),
+                Column::number('overlay_templates_count', 'Templates')->sortable(),
+                Column::number('overlay_access_tokens_count', 'Tokens')->sortable(),
+                // Biggest channels first: the accounts a raid's follow flood would come from (#343).
+                Column::number('twitch_followers_total', 'Followers')->field('users.twitch_followers_total')->sortable(),
+                Column::date('created_at', 'Joined')->field('users.created_at')->sortable(),
+                Column::boolean('bot_enabled', 'Bot')->field('users.bot_enabled')->sortable(),
+            ])
+            ->toggle('include_deleted', 'Include deleted', fn ($q, bool $on) => $on ? $q : $q->whereNull('users.deleted_at'))
+            ->defaultSort('created_at', 'desc')
+            ->primaryKey('users.id')
+            ->perPage(25)
+            ->searchPlaceholder('Name or Twitch ID')
+            ->project(fn (User $user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'twitch_id' => $user->twitch_id,
+                'role' => $user->role,
+                'is_system_user' => (bool) $user->is_system_user,
+                'bot_enabled' => (bool) $user->bot_enabled,
+                'deleted_at' => $user->deleted_at,
+                'created_at' => $user->created_at,
+                'overlay_templates_count' => $user->overlay_templates_count,
+                'overlay_access_tokens_count' => $user->overlay_access_tokens_count,
+                'twitch_followers_total' => $user->twitch_followers_total,
+                'warned_before' => $user->warned_before,
+            ])
+            ->resolve($request));
     }
 
     public function show(int $id): Response

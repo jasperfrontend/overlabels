@@ -214,7 +214,7 @@ it('shows "warned before" when the same Twitch id signs up again, and never bloc
         ->assertInertia(fn ($page) => $page->has('warnedBefore', 0));
 
     $this->actingAs($admin)->get(route('admin.users.index', ['search' => $twitchId]))
-        ->assertInertia(fn ($page) => $page->where('users.data.0.id', $again->id)->where('users.data.0.warned_before', 1));
+        ->assertInertia(fn ($page) => $page->where('rows.data.0.id', $again->id)->where('rows.data.0.warned_before', 1));
 });
 
 it('does not call a warning to this same account "warned before"', function () {

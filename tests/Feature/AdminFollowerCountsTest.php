@@ -63,11 +63,11 @@ test('the admin users list shows totals and can put the biggest channels first',
     followerAccount('903');
 
     $this->actingAs($admin)
-        ->get(route('admin.users.index', ['sort' => 'followers']))
+        ->get(route('admin.users.index', ['sort' => 'twitch_followers_total', 'dir' => 'desc']))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('filters.sort', 'followers')
-            ->where('users.data.0.twitch_followers_total', 48000)
-            ->where('users.data.1.twitch_followers_total', 120)
+            ->where('table.state.sort', 'twitch_followers_total')
+            ->where('rows.data.0.twitch_followers_total', 48000)
+            ->where('rows.data.1.twitch_followers_total', 120)
         );
 });
