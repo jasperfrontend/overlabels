@@ -50,6 +50,9 @@ final class AdminTable
 
     private ?Closure $after = null;
 
+    /** @var array<string, string> query parameters every reload keeps (a tab, say) */
+    private array $keep = [];
+
     private string $searchPlaceholder = 'Search...';
 
     private function __construct(private readonly EloquentBuilder|QueryBuilder $query) {}
@@ -132,6 +135,19 @@ final class AdminTable
         return $this;
     }
 
+    /**
+     * Query parameters the page needs on every reload that are not filters,
+     * such as which tab is open. The filter bar sends them back unchanged.
+     *
+     * @param  array<string, string>  $params
+     */
+    public function keep(array $params): self
+    {
+        $this->keep = $params;
+
+        return $this;
+    }
+
     public function searchPlaceholder(string $placeholder): self
     {
         $this->searchPlaceholder = $placeholder;
@@ -202,6 +218,7 @@ final class AdminTable
             'rows' => $rows,
             'table' => [
                 'url' => $request->url(),
+                'keep' => (object) $this->keep,
                 'columns' => array_values(array_map(fn (Column $c) => $c->toArray(), $this->columns)),
                 'search' => [
                     'enabled' => $this->searchableColumns() !== [],

@@ -49,6 +49,8 @@ export interface AdminTableState {
 
 export interface AdminTableSpec {
   url: string;
+  /** Query parameters every reload sends back unchanged (a tab, say). */
+  keep: Record<string, string>;
   columns: AdminColumn[];
   search: { enabled: boolean; placeholder: string };
   filters: AdminChoiceFilter[];

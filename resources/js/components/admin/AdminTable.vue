@@ -62,7 +62,7 @@ function normalize(spec?: AdminTableSpec): TableState {
 }
 
 function query(): Record<string, string> {
-  const q: Record<string, string> = {};
+  const q: Record<string, string> = { ...props.table.keep };
   const s = state.value;
   if (s.search) q.search = s.search;
   if (s.sort) {
