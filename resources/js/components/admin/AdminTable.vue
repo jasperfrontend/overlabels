@@ -61,6 +61,10 @@ function normalize(spec?: AdminTableSpec): TableState {
   };
 }
 
+function filterDefault(key: string): string {
+  return props.table.filters.find((f) => f.key === key)?.default ?? '';
+}
+
 function query(): Record<string, string> {
   const q: Record<string, string> = { ...props.table.keep };
   const s = state.value;
@@ -69,7 +73,8 @@ function query(): Record<string, string> {
     q.sort = s.sort;
     q.dir = s.dir;
   }
-  for (const [key, value] of Object.entries(s.filters)) if (value) q[key] = value;
+  // A filter on its default stays out of the URL, like the default sort.
+  for (const [key, value] of Object.entries(s.filters)) if (value && value !== filterDefault(key)) q[key] = value;
   for (const [key, on] of Object.entries(s.toggles)) if (on) q[key] = '1';
   for (const [key, range] of Object.entries(s.ranges)) {
     if (range.from) q[`${key}_from`] = range.from;
@@ -96,7 +101,7 @@ const {
 const filtering = computed(
   () =>
     state.value.search !== '' ||
-    Object.values(state.value.filters).some((v) => v !== '') ||
+    Object.entries(state.value.filters).some(([key, v]) => v !== filterDefault(key)) ||
     Object.values(state.value.toggles).some((on) => on) ||
     Object.values(state.value.ranges).some((r) => r.from !== '' || r.to !== ''),
 );
@@ -198,7 +203,7 @@ const colspan = computed(() => props.table.columns.length + (slots.actions ? 1 :
         v-model="state.filters[filter.key]"
         :label="filter.label"
         :select-id="`admin-filter-${filter.key}`"
-        :options="[{ value: '', label: `All` }, ...filter.options]"
+        :options="[{ value: filter.all, label: `All` }, ...filter.options]"
         @change="applyFilter"
       />
       <div v-for="toggle in table.toggles" :key="toggle.key" class="flex flex-col gap-1">

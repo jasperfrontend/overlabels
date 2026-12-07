@@ -1,46 +1,35 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import EmptyState from '@/components/EmptyState.vue';
+import AdminTable from '@/components/admin/AdminTable.vue';
 import RemovalReasonDialog from '@/components/admin/RemovalReasonDialog.vue';
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { ref, watch } from 'vue';
+import { ref } from 'vue';
 import { useConfirm } from '@/composables/useConfirm';
 import { useDateTimeFormat } from '@/composables/useDateTimeFormat';
-
-const { formatDateTime } = useDateTimeFormat();
+import type { AdminPaginator, AdminTableSpec } from '@/types/adminTable';
 
 const { confirm } = useConfirm();
-interface BanEntry {
+const { formatDateTime } = useDateTimeFormat();
+
+interface BanRow {
   id: number;
-  bannable_type: string | null;
-  bannable_id: number | null;
+  type: 'user' | 'ip';
+  status: 'active' | 'expired';
   ip: string | null;
   comment: string | null;
   expired_at: string | null;
   created_at: string;
-  bannable: { id: number; name: string; twitch_id: string | null } | null;
-  created_by: { id: number; name: string } | null;
+  target_id: number | null;
+  target_name: string | null;
+  admin_id: number | null;
+  admin_name: string | null;
 }
 
-interface Paginator {
-  data: BanEntry[];
-  current_page: number;
-  last_page: number;
-  total: number;
-  per_page: number;
-  links: { url: string | null; label: string; active: boolean }[];
-}
-
-const props = defineProps<{
-  bans: Paginator;
-  filters: {
-    status?: string;
-    type?: string;
-    search?: string;
-  };
+defineProps<{
+  rows: AdminPaginator<BanRow>;
+  table: AdminTableSpec;
   stats: {
     active: number;
     user_bans: number;
@@ -52,29 +41,6 @@ const breadcrumbs = [
   { title: 'Admin', href: route('admin.dashboard') },
   { title: 'Bans', href: route('admin.bans.index') },
 ];
-
-// Filters
-const status = ref(props.filters.status ?? 'active');
-const type = ref(props.filters.type ?? '');
-const search = ref(props.filters.search ?? '');
-let debounce: ReturnType<typeof setTimeout>;
-
-function applyFilters() {
-  router.get(
-    route('admin.bans.index'),
-    {
-      status: status.value || undefined,
-      type: type.value || undefined,
-      search: search.value || undefined,
-    },
-    { preserveState: true, replace: true },
-  );
-}
-
-watch([status, type, search], () => {
-  clearTimeout(debounce);
-  debounce = setTimeout(applyFilters, 400);
-});
 
 // Create ban form
 const showForm = ref(false);
@@ -116,21 +82,6 @@ async function removeBan(id: number) {
   }
 }
 
-function banType(ban: BanEntry): string {
-  return ban.bannable_type ? 'User' : 'IP';
-}
-
-function banTarget(ban: BanEntry): string {
-  if (ban.bannable) return ban.bannable.name;
-  if (ban.ip) return ban.ip;
-  return '—';
-}
-
-function formatExpiry(ban: BanEntry): string {
-  if (!ban.expired_at) return 'Permanent';
-  return formatDateTime(ban.expired_at);
-}
-
 const durations = [
   { value: '1h', label: '1 hour' },
   { value: '6h', label: '6 hours' },
@@ -142,7 +93,7 @@ const durations = [
 </script>
 
 <template>
-  <Head><title>Admin — Bans</title></Head>
+  <Head><title>Admin - Bans</title></Head>
   <AppLayout :breadcrumbs="breadcrumbs">
     <div class="flex flex-col gap-4 p-4">
       <PageHeader title="Ban Management" title-class="text-2xl font-bold">
@@ -151,145 +102,83 @@ const durations = [
             <Badge variant="outline">{{ stats.active }} active</Badge>
             <Badge variant="secondary">{{ stats.user_bans }} users</Badge>
             <Badge variant="secondary">{{ stats.ip_bans }} IPs</Badge>
-            <button @click="showForm = !showForm" class="rounded bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:bg-primary/90">
-              {{ showForm ? 'Cancel' : 'Create Ban' }}
+            <button type="button" class="btn btn-sm" :class="showForm ? 'btn-cancel' : 'btn-primary'" @click="showForm = !showForm">
+              {{ showForm ? 'Cancel' : 'Create ban' }}
             </button>
           </div>
         </template>
       </PageHeader>
 
-      <!-- Create Ban Form -->
-      <div v-if="showForm" class="space-y-3 rounded border p-4">
-        <h3 class="text-sm font-medium">Create New Ban</h3>
-        <div class="flex flex-wrap gap-3">
-          <select v-model="form.type" class="rounded border bg-background px-3 py-1.5 text-sm">
-            <option value="ip">IP Address</option>
-            <option value="user">User</option>
-          </select>
+      <AdminTable :table="table" :rows="rows" empty-message="No bans found.">
+        <template v-if="showForm" #toolbar>
+          <div class="space-y-3 border border-sidebar p-4">
+            <h3 class="text-sm font-medium">Create new ban</h3>
+            <div class="flex flex-wrap gap-3">
+              <select v-model="form.type" class="input-border h-9 w-auto flex-none cursor-pointer">
+                <option value="ip">IP address</option>
+                <option value="user">User</option>
+              </select>
 
-          <Input v-if="form.type === 'ip'" v-model="form.ip" placeholder="IP address (e.g. 1.2.3.4)" class="w-48" />
-          <Input v-else v-model="form.user_id" type="number" placeholder="User ID" class="w-32" />
+              <input
+                v-if="form.type === 'ip'"
+                v-model="form.ip"
+                type="text"
+                placeholder="IP address (e.g. 1.2.3.4)"
+                class="input-border h-9 w-48 flex-none"
+              />
+              <input v-else v-model="form.user_id" type="number" placeholder="User ID" class="input-border h-9 w-32 flex-none" />
 
-          <Input v-model="form.comment" placeholder="Internal note (optional)" class="w-64" />
+              <input v-model="form.comment" type="text" placeholder="Internal note (optional)" class="input-border h-9 w-64 flex-none" />
 
-          <select v-model="form.duration" class="rounded border bg-background px-3 py-1.5 text-sm">
-            <option v-for="d in durations" :key="d.value" :value="d.value">{{ d.label }}</option>
-          </select>
+              <select v-model="form.duration" class="input-border h-9 w-auto flex-none cursor-pointer">
+                <option v-for="d in durations" :key="d.value" :value="d.value">{{ d.label }}</option>
+              </select>
 
-          <button
-            @click="form.type === 'user' ? (askingBanReason = true) : submitBan()"
-            :disabled="form.processing"
-            class="rounded bg-destructive px-3 py-1.5 text-sm text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
-          >
-            Ban
-          </button>
-        </div>
-        <div v-if="form.errors.user_id || form.errors.ip || form.errors.type" class="text-sm text-destructive">
-          {{ form.errors.user_id || form.errors.ip || form.errors.type }}
-        </div>
-        <RemovalReasonDialog
-          v-model:open="askingBanReason"
-          title="Ban this account"
-          confirm-label="Ban and send notice"
-          description="They get a ban notice with exactly this, on the one page a banned account can still see."
-          :processing="form.processing"
-          @submit="submitUserBan"
-        />
-      </div>
-
-      <!-- Filters -->
-      <div class="flex flex-wrap gap-2">
-        <select v-model="status" class="rounded border bg-background px-3 py-1.5 text-sm">
-          <option value="active">Active</option>
-          <option value="expired">Expired</option>
-          <option value="all">All</option>
-        </select>
-        <select v-model="type" class="rounded border bg-background px-3 py-1.5 text-sm">
-          <option value="">All types</option>
-          <option value="user">User bans</option>
-          <option value="ip">IP bans</option>
-        </select>
-        <Input v-model="search" placeholder="Search IP or comment…" class="w-64" />
-      </div>
-
-      <!-- Card view (< lg) -->
-      <div class="space-y-2 lg:hidden">
-        <EmptyState v-if="bans.data.length === 0" message="No bans found." />
-        <div v-for="ban in bans.data" :key="`card-${ban.id}`" class="rounded border p-3 text-sm">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <div class="flex items-center gap-2">
-                <Badge :variant="ban.bannable_type ? 'default' : 'secondary'">{{ banType(ban) }}</Badge>
-                <span class="font-medium">
-                  <a v-if="ban.bannable" :href="route('admin.users.show', ban.bannable.id)" class="hover:underline">{{ banTarget(ban) }}</a>
-                  <span v-else>{{ banTarget(ban) }}</span>
-                </span>
-              </div>
-              <div v-if="ban.comment" class="mt-1 text-xs text-muted-foreground">{{ ban.comment }}</div>
+              <button
+                type="button"
+                class="btn btn-sm btn-danger"
+                :disabled="form.processing"
+                @click="form.type === 'user' ? (askingBanReason = true) : submitBan()"
+              >
+                Ban
+              </button>
             </div>
-            <button @click="removeBan(ban.id)" class="shrink-0 text-xs text-destructive hover:underline">Unban</button>
+            <div v-if="form.errors.user_id || form.errors.ip || form.errors.type" class="text-sm text-red-500">
+              {{ form.errors.user_id || form.errors.ip || form.errors.type }}
+            </div>
+            <RemovalReasonDialog
+              v-model:open="askingBanReason"
+              title="Ban this account"
+              confirm-label="Ban and send notice"
+              description="They get a ban notice with exactly this, on the one page a banned account can still see."
+              :processing="form.processing"
+              @submit="submitUserBan"
+            />
           </div>
-          <div class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-            <Badge v-if="!ban.expired_at" variant="destructive" class="text-[10px]">Permanent</Badge>
-            <span v-else>Expires {{ formatExpiry(ban) }}</span>
-            <span v-if="ban.created_by">by {{ ban.created_by.name }}</span>
-            <span>{{ formatDateTime(ban.created_at) }}</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Table (≥ lg) -->
-      <div class="hidden overflow-x-auto rounded border border-sidebar lg:block">
-        <table class="w-full text-sm">
-          <thead class="bg-card text-left text-muted-foreground">
-            <tr>
-              <th class="px-3 py-2">Type</th>
-              <th class="px-3 py-2">Target</th>
-              <th class="px-3 py-2">Comment</th>
-              <th class="px-3 py-2">Expires</th>
-              <th class="px-3 py-2">Created by</th>
-              <th class="px-3 py-2">Created</th>
-              <th class="px-3 py-2"></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="ban in bans.data" :key="ban.id" class="border-t border-sidebar">
-              <td class="px-3 py-2">
-                <Badge :variant="ban.bannable_type ? 'default' : 'secondary'">{{ banType(ban) }}</Badge>
-              </td>
-              <td class="px-3 py-2">
-                <a v-if="ban.bannable" :href="route('admin.users.show', ban.bannable.id)" class="hover:underline">{{ banTarget(ban) }}</a>
-                <span v-else class="font-mono">{{ banTarget(ban) }}</span>
-              </td>
-              <td class="max-w-xs truncate px-3 py-2 text-muted-foreground">{{ ban.comment ?? '—' }}</td>
-              <td class="px-3 py-2">
-                <Badge v-if="!ban.expired_at" variant="destructive">Permanent</Badge>
-                <span v-else class="text-xs text-muted-foreground">{{ formatExpiry(ban) }}</span>
-              </td>
-              <td class="px-3 py-2 text-muted-foreground">{{ ban.created_by?.name ?? '—' }}</td>
-              <td class="px-3 py-2 text-xs text-muted-foreground">{{ formatDateTime(ban.created_at) }}</td>
-              <td class="px-3 py-2">
-                <button @click="removeBan(ban.id)" class="text-xs text-destructive hover:underline">Unban</button>
-              </td>
-            </tr>
-            <EmptyState v-if="bans.data.length === 0" :colspan="7" message="No bans found." />
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Pagination -->
-      <div v-if="bans.links?.length > 3" class="flex gap-1">
-        <template v-for="link in bans.links" :key="link.label">
-          <a
-            v-if="link.url"
-            :href="link.url"
-            class="rounded border px-3 py-1 text-sm"
-            :class="link.active ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'"
-            v-html="link.label"
-          />
-          <span v-else class="rounded border px-3 py-1 text-sm opacity-40" v-html="link.label" />
         </template>
-      </div>
+        <template #cell-target="{ row }">
+          <Link v-if="row.target_id && row.target_name" :href="route('admin.users.show', row.target_id)" class="hover:underline">{{
+            row.target_name
+          }}</Link>
+          <span v-else class="font-mono">{{ row.ip }}</span>
+        </template>
+        <template #cell-type="{ row }">
+          <Badge :variant="row.type === 'user' ? 'default' : 'secondary'">{{ row.type === 'user' ? 'Account' : 'IP' }}</Badge>
+        </template>
+        <template #cell-comment="{ row }">
+          <span class="block max-w-xs truncate text-muted-foreground" :title="row.comment ?? undefined">{{ row.comment }}</span>
+        </template>
+        <template #cell-status="{ row }">
+          <Badge :variant="row.status === 'active' ? 'destructive' : 'secondary'">{{ row.status }}</Badge>
+        </template>
+        <template #cell-expired_at="{ row }">
+          <Badge v-if="!row.expired_at" variant="destructive">Permanent</Badge>
+          <span v-else class="text-xs text-muted-foreground">{{ formatDateTime(row.expired_at) }}</span>
+        </template>
+        <template #actions="{ row }">
+          <button type="button" class="cursor-pointer text-xs text-red-500 hover:underline" @click="removeBan(row.id)">Unban</button>
+        </template>
+      </AdminTable>
     </div>
   </AppLayout>
 </template>

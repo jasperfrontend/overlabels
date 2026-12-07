@@ -193,7 +193,16 @@ final class AdminTable
         $filters = [];
         foreach ($this->choiceColumns() as $column) {
             $value = $request->input($column->key);
+            $default = $column->getDefaultChoice();
+            if ($default !== null && $value === Column::ALL) {
+                $filters[$column->key] = Column::ALL;
+
+                continue;
+            }
             $valid = is_string($value) && array_key_exists($value, $column->options() ?? []);
+            if (! $valid && $default !== null) {
+                [$value, $valid] = [$default, true];
+            }
             $filters[$column->key] = $valid ? $value : '';
             if ($valid) {
                 // Raw, so a choice can be computed (a CASE over two columns) and not only a column name.
@@ -228,6 +237,9 @@ final class AdminTable
                 'filters' => array_map(fn (Column $c) => [
                     'key' => $c->key,
                     'label' => $c->label,
+                    // The value the filter starts on, and what its "All" sends (empty unless there is a default).
+                    'default' => $c->getDefaultChoice() ?? '',
+                    'all' => $c->getDefaultChoice() === null ? '' : Column::ALL,
                     'options' => array_map(
                         fn ($value, $label) => ['value' => (string) $value, 'label' => $label],
                         array_keys($c->options() ?? []),

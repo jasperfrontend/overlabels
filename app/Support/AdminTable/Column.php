@@ -43,6 +43,12 @@ final class Column
     /** @var array<string, string>|null value => label, for a choice filter */
     private ?array $options = null;
 
+    /** The choice in effect when the request names none, e.g. bans open on "active". */
+    private ?string $defaultChoice = null;
+
+    /** What the filter's "All" sends when there is a default: empty would mean the default. */
+    public const ALL = 'all';
+
     private function __construct(
         public readonly string $key,
         public readonly string $label,
@@ -184,6 +190,19 @@ final class Column
     public function options(): ?array
     {
         return $this->options;
+    }
+
+    /** A choice the list opens on. "All" is then sent as Column::ALL. */
+    public function defaultChoice(string $value): self
+    {
+        $this->defaultChoice = $value;
+
+        return $this;
+    }
+
+    public function getDefaultChoice(): ?string
+    {
+        return $this->defaultChoice;
     }
 
     /** The direction a first click on the header sorts in: biggest and newest first, text A to Z. */

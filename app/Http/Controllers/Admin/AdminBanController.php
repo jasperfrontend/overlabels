@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Notifications\BanNotices;
 use App\Services\AdminAuditService;
+use App\Support\AdminTable\AdminTable;
+use App\Support\AdminTable\Column;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,47 +20,54 @@ class AdminBanController extends Controller
 {
     public function __construct(private readonly AdminAuditService $audit) {}
 
+    /** Same rule as Banhammer's notExpired(): no end, or an end still ahead. */
+    private const STATUS_SQL = "CASE WHEN bans.expired_at IS NULL OR bans.expired_at > NOW() THEN 'active' ELSE 'expired' END";
+
+    private const TYPE_SQL = "CASE WHEN bans.bannable_type IS NULL THEN 'ip' ELSE 'user' END";
+
     public function index(Request $request): Response
     {
-        $query = Ban::with(['bannable', 'createdBy']);
+        $isUser = "= '".User::class."'";
 
-        // Filter by status
-        $status = $request->input('status', 'active');
-        if ($status === 'active') {
-            $query->notExpired();
-        } elseif ($status === 'expired') {
-            $query->expired();
-        }
+        $table = AdminTable::for(Ban::query())
+            ->columns([
+                Column::user('target', 'Target', 'bans.bannable_id')->joinWhen('bans.bannable_type '.$isUser)->searchable(),
+                Column::choice('type', 'Type', ['user' => 'Account', 'ip' => 'IP'])->field(self::TYPE_SQL)->sortable(),
+                Column::text('comment', 'Comment')->field('bans.comment'),
+                Column::choice('status', 'Status', ['active' => 'Active', 'expired' => 'Expired'])
+                    ->field(self::STATUS_SQL)->defaultChoice('active'),
+                Column::date('expired_at', 'Expires')->field('bans.expired_at')->sortable(),
+                Column::user('admin', 'Created by', 'bans.created_by_id')->joinWhen('bans.created_by_type '.$isUser),
+                Column::date('created_at', 'Created')->field('bans.created_at')->sortable(),
+            ])
+            ->alsoSearch('bans.ip', 'bans.comment')
+            ->searchPlaceholder('Account, IP or comment')
+            ->defaultSort('created_at')
+            ->perPage(50)
+            ->project(fn (Ban $ban) => [
+                'id' => $ban->id,
+                'type' => $ban->bannable_type === null ? 'ip' : 'user',
+                'status' => $ban->expired_at === null || $ban->expired_at->isFuture() ? 'active' : 'expired',
+                'ip' => $ban->ip,
+                'comment' => $ban->comment,
+                'expired_at' => $ban->expired_at?->toIso8601String(),
+                'created_at' => $ban->created_at?->toIso8601String(),
+                'target_id' => $ban->getAttribute('target_user_id'),
+                'target_name' => $ban->getAttribute('target_user_name'),
+                'admin_id' => $ban->getAttribute('admin_user_id'),
+                'admin_name' => $ban->getAttribute('admin_user_name'),
+            ])
+            ->resolve($request);
 
-        // Filter by type
-        if ($request->input('type') === 'user') {
-            $query->whereNotNull('bannable_type');
-        } elseif ($request->input('type') === 'ip') {
-            $query->whereNull('bannable_type');
-        }
-
-        // Search
-        if ($search = $request->input('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('ip', 'like', "%{$search}%")
-                    ->orWhere('comment', 'like', "%{$search}%");
-            });
-        }
-
-        $bans = $query->latest()->paginate(50)->withQueryString();
-
-        // Stats
         $activeQuery = Ban::notExpired();
-        $stats = [
-            'active' => (clone $activeQuery)->count(),
-            'user_bans' => (clone $activeQuery)->whereNotNull('bannable_type')->count(),
-            'ip_bans' => (clone $activeQuery)->whereNull('bannable_type')->count(),
-        ];
 
         return Inertia::render('admin/bans/index', [
-            'bans' => $bans,
-            'filters' => $request->only(['status', 'type', 'search']),
-            'stats' => $stats,
+            ...$table,
+            'stats' => [
+                'active' => (clone $activeQuery)->count(),
+                'user_bans' => (clone $activeQuery)->whereNotNull('bannable_type')->count(),
+                'ip_bans' => (clone $activeQuery)->whereNull('bannable_type')->count(),
+            ],
         ]);
     }
 

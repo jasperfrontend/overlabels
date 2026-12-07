@@ -23,6 +23,10 @@ export interface AdminColumn {
 export interface AdminChoiceFilter {
   key: string;
   label: string;
+  /** The value the list opens on ('' = no filter). */
+  default: string;
+  /** What "All" sends: '' normally, 'all' when there is a default to override. */
+  all: string;
   options: { value: string; label: string }[];
 }
 
