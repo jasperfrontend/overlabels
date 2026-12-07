@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\OverlayAccessToken;
 use App\Notifications\RemovalNotices;
 use App\Services\AdminAuditService;
+use App\Support\AdminTable\AdminTable;
+use App\Support\AdminTable\Column;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,18 +18,47 @@ class AdminAccessTokenController extends Controller
 {
     public function __construct(private readonly AdminAuditService $audit) {}
 
+    /** A link's state, from the same two columns OverlayAccessToken::isValid() reads. */
+    private const STATUS_SQL = "CASE WHEN NOT overlay_access_tokens.is_active THEN 'inactive'"
+        ." WHEN overlay_access_tokens.expires_at IS NOT NULL AND overlay_access_tokens.expires_at < NOW() THEN 'expired'"
+        ." ELSE 'active' END";
+
     public function index(Request $request): Response
     {
-        $tokens = OverlayAccessToken::with('user:id,name,twitch_id')
-            ->select(['id', 'user_id', 'name', 'token_prefix', 'is_active', 'expires_at', 'access_count', 'last_used_at', 'created_at'])
-            ->latest()
-            ->paginate(50)
-            ->withQueryString();
+        $query = OverlayAccessToken::query()->select([
+            'overlay_access_tokens.id', 'overlay_access_tokens.name', 'overlay_access_tokens.token_prefix',
+            'overlay_access_tokens.access_count', 'overlay_access_tokens.last_used_at',
+            'overlay_access_tokens.expires_at', 'overlay_access_tokens.created_at',
+        ])->selectRaw(self::STATUS_SQL.' AS status');
 
-        return Inertia::render('admin/tokens/index', [
-            'tokens' => $tokens,
-            'filters' => $request->only(['search']),
-        ]);
+        return Inertia::render('admin/tokens/index', AdminTable::for($query)
+            ->columns([
+                Column::text('name', 'Name')->field('overlay_access_tokens.name')->searchable(),
+                Column::user('owner', 'Owner', 'overlay_access_tokens.user_id')->searchable()->sortable(),
+                Column::choice('status', 'Status', ['active' => 'Active', 'inactive' => 'Switched off', 'expired' => 'Expired'])
+                    ->field(self::STATUS_SQL),
+                Column::number('access_count', 'Uses')->field('overlay_access_tokens.access_count')->sortable(),
+                Column::date('last_used_at', 'Last used')->field('overlay_access_tokens.last_used_at')->sortable(),
+                Column::date('expires_at', 'Expires')->field('overlay_access_tokens.expires_at')->sortable(),
+                Column::date('created_at', 'Created')->field('overlay_access_tokens.created_at')->sortable(),
+            ])
+            ->alsoSearch('overlay_access_tokens.token_prefix')
+            ->searchPlaceholder('Name, prefix, owner or Twitch ID')
+            ->defaultSort('created_at')
+            ->perPage(50)
+            ->project(fn (OverlayAccessToken $t) => [
+                'id' => $t->id,
+                'name' => $t->name,
+                'token_prefix' => $t->token_prefix,
+                'status' => $t->getAttribute('status'),
+                'access_count' => $t->access_count,
+                'last_used_at' => $t->last_used_at?->toIso8601String(),
+                'expires_at' => $t->expires_at?->toIso8601String(),
+                'created_at' => $t->created_at?->toIso8601String(),
+                'owner_id' => $t->getAttribute('owner_user_id'),
+                'owner_name' => $t->getAttribute('owner_user_name'),
+            ])
+            ->resolve($request));
     }
 
     public function show(OverlayAccessToken $token): Response

@@ -196,7 +196,8 @@ final class AdminTable
             $valid = is_string($value) && array_key_exists($value, $column->options() ?? []);
             $filters[$column->key] = $valid ? $value : '';
             if ($valid) {
-                $query->where($column->sqlField(), $value);
+                // Raw, so a choice can be computed (a CASE over two columns) and not only a column name.
+                $query->whereRaw("{$column->sqlField()} = ?", [$value]);
             }
         }
 
