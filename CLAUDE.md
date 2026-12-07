@@ -697,6 +697,40 @@ constraint, not a preference.
 - `OverlayTemplate::factory()` defaults `fork_of_id` to null (use `->forked()` to create a parent). Never give a self-referential FK a nested factory as its default - it recurses with no base case, commits one User per level via `owner_id`, and never lands a single template. See `FactoryRecursionTest`
 - `tests/Pest.php` updated to `->in('Feature', 'Unit')` for Laravel TestCase in unit tests
 
+### The admin table (Dec 2026)
+
+- **Every admin page that lists rows goes through `App\Support\AdminTable` + `components/admin/AdminTable.vue`**,
+  and nothing else. The controller declares columns; search, filters, toggles, date ranges, sorting,
+  paging and the phone cards are all derived from them. Page props are always `rows` (a paginator)
+  and `table` (the description). `AdminTableCoverageTest` pins the eleven pages (users, templates,
+  events, tokens, sessions, bans, reports, logs, audit, updates, highlights) both ways - server
+  shape and the Vue page mounting `AdminTable` with no `<table>` of its own. A new admin list page
+  goes on that list. Funnel, growth, announcements, Twitch bot, lockdown, kits and ducks are
+  deliberately not on it.
+- It is the THIRD list component, and admin-only. `CollectionList.vue` stays the one for
+  streamer-facing pages; do not use the admin table there.
+- **`project()` is required** - `resolve()` throws without it. Admin list pages never paginate a
+  whole model (privacy sweep above). Moving the pages onto it stopped three of them shipping data
+  they never showed: session `payload`, access-log user agents, update bodies.
+- `after()` enriches only the projected rows on screen (ban marks, stream loads). A column filled
+  there cannot be searched or sorted, so declare it without either.
+- Column types: `text`, `number`, `date` (`->range()` adds whole-day from/to), `boolean`, `choice`
+  (a select), `user` (`LEFT JOIN users AS <key>_user`, searched by name AND Twitch id, sorted by
+  name; the query selects `<key>_user_id` / `<key>_user_name`, the row must send `<key>_id` /
+  `<key>_name` for the default link cell). `->field()` is the SQL to search and sort on; **qualify
+  it whenever a user column is joined**, or `name` / `created_at` turn ambiguous.
+- A choice filter is `whereRaw("<field> = ?")`, so its field can be computed (tokens' and bans'
+  status are a `CASE`). `->defaultChoice('active')` makes the list open on a value; its "All" is
+  then sent as `all`, because an empty value means the default.
+- Search is case-insensitive `ILIKE` with `%`, `_` and `\` escaped. Sorting accepts only columns
+  declared `sortable()`, puts empty values last, and breaks ties on the primary key (`primaryKey()`
+  - qualify it when joining; highlights break ties ascending to match the dashboard).
+- **Sorting is limited to what the indexes carry on big tables.** `twitch_events` does not sort by
+  user. Adding an index is a migration and needs its own yes.
+- UI inside admin pages: plain `<button>` with `btn` classes from `overlabels-buttons.css`, plain
+  `<input class="input-border">`, `SettingSwitch` for on/off. Not the `Button` / `Input` / Reka
+  checkbox components. `AdminPruneBar` is the one "prune older than" bar.
+
 ## Alert Targeting (Implemented Mar 2026)
 
 - `alert_template_static_overlays` pivot table: self-referential on overlay_templates, cascadeOnDelete, unique constraint
