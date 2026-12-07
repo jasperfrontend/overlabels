@@ -702,11 +702,13 @@ constraint, not a preference.
 - **Every admin page that lists rows goes through `App\Support\AdminTable` + `components/admin/AdminTable.vue`**,
   and nothing else. The controller declares columns; search, filters, toggles, date ranges, sorting,
   paging and the phone cards are all derived from them. Page props are always `rows` (a paginator)
-  and `table` (the description). `AdminTableCoverageTest` pins the eleven pages (users, templates,
-  events, tokens, sessions, bans, reports, logs, audit, updates, highlights) both ways - server
-  shape and the Vue page mounting `AdminTable` with no `<table>` of its own. A new admin list page
-  goes on that list. Funnel, growth, announcements, Twitch bot, lockdown, kits and ducks are
-  deliberately not on it.
+  and `table` (the description). `AdminTableCoverageTest` pins the twelve pages (users, templates,
+  events, tokens, sessions, bans, reports, logs, audit, updates, highlights, ducks) both ways -
+  server shape and the Vue page mounting `AdminTable` with no `<table>` of its own. A new admin
+  list page goes on that list. Funnel, growth, announcements, Twitch bot, lockdown and kits are
+  deliberately not on it (kits: new accounts no longer get one copied, so it is not worth a list).
+- A cell slot must always render an element. A slot that renders only a false `v-if` falls back
+  to the default cell, which prints the raw value (the ducks page showed "false"): wrap it.
 - It is the THIRD list component, and admin-only. `CollectionList.vue` stays the one for
   streamer-facing pages; do not use the admin table there.
 - **`project()` is required** - `resolve()` throws without it. Admin list pages never paginate a

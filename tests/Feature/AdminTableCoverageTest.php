@@ -12,7 +12,7 @@ uses(DatabaseTransactions::class);
  * search. A new admin list page belongs in this list.
  *
  * Deliberately not here: funnel and growth (charts), announcements, the
- * Twitch bot, lockdown, kits and ducks (not part of the rebuild, see
+ * Twitch bot, lockdown and kits (not part of the rebuild, see
  * docs/private/admin-lists-milestones.md).
  */
 const ADMIN_TABLE_PAGES = [
@@ -27,6 +27,7 @@ const ADMIN_TABLE_PAGES = [
     'admin.audit.index' => 'admin/audit/index',
     'admin.updates.index' => 'admin/updates/index',
     'admin.highlights.index' => 'admin/highlights/index',
+    'admin.ducks.index' => 'admin/ducks/index',
 ];
 
 test('every admin list page answers in the admin table shape', function (string $routeName, string $component) {

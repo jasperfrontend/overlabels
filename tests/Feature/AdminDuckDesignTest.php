@@ -33,15 +33,15 @@ test('it lists every design newest first, with its author and whether it swims',
 
     $this->actingAs(duckAdminUser())->get('/admin/ducks')->assertInertia(fn (Assert $page) => $page
         ->component('admin/ducks/index')
-        ->where('designs.total', 2)
-        ->where('designs.data.0.id', $newer->public_id)
-        ->where('designs.data.0.swimming', false)
-        ->where('designs.data.1.id', $older->public_id)
-        ->where('designs.data.1.swimming', true)
-        ->where('designs.data.1.owner.name', 'quietfox')
-        ->where('designs.data.1.owner.viewer', true)
-        ->where('designs.data.1.owner.banned', false)
-        ->missing('designs.data.0.owner.twitch_id'));
+        ->where('rows.total', 2)
+        ->where('rows.data.0.id', $newer->public_id)
+        ->where('rows.data.0.swimming', false)
+        ->where('rows.data.1.id', $older->public_id)
+        ->where('rows.data.1.swimming', true)
+        ->where('rows.data.1.owner.name', 'quietfox')
+        ->where('rows.data.1.owner.viewer', true)
+        ->where('rows.data.1.owner.banned', false)
+        ->missing('rows.data.0.owner.twitch_id'));
 });
 
 test('delete this: the design goes, its owner gets random again, and the audit log keeps it', function () {
