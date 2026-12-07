@@ -17,7 +17,7 @@ class OverlayAccessTokenFactory extends Factory
         return [
             'name' => $this->faker->name(),
             'token_hash' => Str::random(10),
-            'token_prefix' => Str::random(10),
+            'token_prefix' => Str::random(8),
             'is_active' => $this->faker->boolean(),
             'expires_at' => Carbon::now(),
             'access_count' => $this->faker->randomNumber(),
