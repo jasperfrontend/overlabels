@@ -111,8 +111,9 @@ it('shows the sheen on the card, to the pond and in the bot\'s lines; an unminte
     $card = json_decode(Str::between($page, '<script type="application/json" id="duck-card-data">', '</script>'), true);
     expect($card['sheen'])->toBe(['key' => 'glitter', 'name' => 'Glitter', 'pattern' => 4, 'color' => '#22cc88']);
 
-    expect(BotDuckController::showDuckReply((string) $number, 'X'))->toBe('Duck #'.number_format($number).' (Glitter) minted by QuietFox: '.route('ducks.minted.show', $number))
-        ->and(BotDuckController::myDuckReply((string) $owner->twitch_id, 'QuietFox'))->toBe('@QuietFox your duck is #'.number_format($number).' (Glitter): '.route('ducks.minted.show', $number));
+    // The chat lines name no sheen since the extension's own words (XP8); the card shows it.
+    expect(BotDuckController::showDuckReply((string) $number, 'X'))->toBe('Duck #'.number_format($number).' is owned by QuietFox. '.route('ducks.minted.show', $number))
+        ->and(BotDuckController::myDuckReply((string) $owner->twitch_id, 'QuietFox'))->toBe('@QuietFox your duck is #'.number_format($number).'. '.route('ducks.minted.show', $number));
 });
 
 it('offers the closet on the designer page', function () {

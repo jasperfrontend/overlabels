@@ -35,8 +35,18 @@ final class MintedDucks
         return (bool) config('services.twitch_extension.mint_required');
     }
 
+    /** The short host that serves a card at `/<n>` (RestrictDuckCardsHost). */
+    public const CARDS_HOST = 'ducks.cards';
+
+    /**
+     * The link to a duck's card, for chat: `https://ducks.cards/<n>` once the
+     * short links are switched on (`app.ducks_cards_links`), else the card's
+     * page on this site. The one place the bot's lines get it from.
+     */
     public static function cardUrl(int $number): string
     {
-        return route('ducks.minted.show', $number);
+        return config('app.ducks_cards_links')
+            ? 'https://'.self::CARDS_HOST.'/'.$number
+            : route('ducks.minted.show', $number);
     }
 }

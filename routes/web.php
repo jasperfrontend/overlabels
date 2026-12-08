@@ -50,6 +50,7 @@ use App\Http\Controllers\WhatsNewController;
 use App\Http\Controllers\WiringController;
 use App\Jobs\SetupUserEventSubSubscriptions;
 use App\Models\User;
+use App\Services\Ducks\MintedDucks;
 use App\Services\Recipes\RecipeCatalog;
 use App\Services\TwitchApiService;
 use App\Services\TwitchScopeService;
@@ -400,6 +401,14 @@ Route::get('/ducks/minted/{number}', [MintedDuckController::class, 'show'])
     ->where('number', '[1-9][0-9]{0,12}')
     ->middleware('throttle:60,1')
     ->name('ducks.minted.show');
+// The same card on the short host, ducks.cards/<n>, the link the bot posts.
+// Everything else on that host is a 404 (RestrictDuckCardsHost).
+Route::domain(MintedDucks::CARDS_HOST)->group(function () {
+    Route::get('/{number}', [MintedDuckController::class, 'show'])
+        ->where('number', '[1-9][0-9]{0,12}')
+        ->middleware('throttle:60,1')
+        ->name('ducks.cards.show');
+});
 
 Route::get('/products', [ProductController::class, 'index'])->name('products.index');
 Route::get('/products/{slug}', [ProductController::class, 'pitch'])

@@ -114,7 +114,7 @@ final class ExtensionMints
         // After the commit, and only for this receipt's own mint: a replayed
         // receipt answers the same but announces nothing a second time.
         if ($fresh !== null) {
-            MintAnnouncement::send($fresh['channel_id'], $fresh['user'], $fresh['number'], (int) ($bits ?? config('services.twitch_extension.mint_bits')));
+            MintAnnouncement::send($fresh['channel_id'], $fresh['user'], $fresh['number']);
         }
 
         return $answer;

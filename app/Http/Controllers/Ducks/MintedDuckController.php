@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Ducks\DuckSheens;
 use App\Services\Ducks\MintedDucks;
 use App\Services\OgImageService;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
@@ -16,7 +17,7 @@ use Illuminate\View\View;
  */
 class MintedDuckController extends Controller
 {
-    public function show(string $number, OgImageService $og): View
+    public function show(Request $request, string $number, OgImageService $og): View
     {
         $design = MintedDucks::find((int) $number);
         abort_if($design === null, 404);
@@ -32,7 +33,10 @@ class MintedDuckController extends Controller
                 'mintedAt' => $design->minted_at?->toIso8601String(),
                 'sheen' => $sheen,
             ],
-            'designerUrl' => route('ducks.designer'),
+            // On the short host a relative link would land on its 404s: point at this site.
+            'designerUrl' => strcasecmp($request->getHost(), MintedDucks::CARDS_HOST) === 0
+                ? rtrim((string) config('app.url'), '/').route('ducks.designer', [], false)
+                : route('ducks.designer'),
             // The share picture: rendered once per duck (and per name change), then a stored file.
             'ogImage' => url($og->urlForMintedDuck($design->design, $design->number, $designedBy !== '' ? $designedBy : 'a viewer', $sheen)),
         ]);

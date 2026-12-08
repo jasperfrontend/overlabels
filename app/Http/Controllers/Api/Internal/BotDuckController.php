@@ -8,7 +8,6 @@ use App\Models\ExternalIntegration;
 use App\Models\User;
 use App\Services\Ducks\DuckPondGate;
 use App\Services\Ducks\DuckService;
-use App\Services\Ducks\DuckSheens;
 use App\Services\Ducks\DuckSupport;
 use App\Services\Ducks\MintedDucks;
 use App\Services\ViewerErasureService;
@@ -94,19 +93,19 @@ class BotDuckController extends Controller
     }
 
     /**
-     * `!myduck`: the card of the chatter's swimming duck, or an invite to
-     * design one when there is no card to show (no account, no duck, or a
-     * duck that swims without being minted).
+     * `!myduck`: the card of the chatter's swimming duck, or the plain fact
+     * that there is none (no account, no duck, or a duck that swims without
+     * being owned). Names no website: the panel is where a duck is made.
      */
     public static function myDuckReply(string $chatterId, string $displayName): string
     {
         $design = DuckDesign::whereKey(User::where('twitch_id', $chatterId)->value('active_duck_design_id'))->first();
 
         if ($design?->number !== null && MintedDucks::find($design->number) !== null) {
-            return "@{$displayName} your duck is #".number_format($design->number).' ('.DuckSheens::worn($design)['name'].'): '.MintedDucks::cardUrl($design->number);
+            return "@{$displayName} your duck is #".number_format($design->number).'. '.MintedDucks::cardUrl($design->number);
         }
 
-        return "@{$displayName} you have no minted duck yet. Design yours at ".route('ducks.designer').' and mint it in the Overlabels extension.';
+        return "@{$displayName} you don't own a duck yet.";
     }
 
     /**
@@ -127,7 +126,7 @@ class BotDuckController extends Controller
             return "@{$displayName} there is no duck #".number_format($number).'.';
         }
 
-        return 'Duck #'.number_format($number).' ('.DuckSheens::worn($design)['name'].') minted by '.($design->user->name ?? 'someone').': '.MintedDucks::cardUrl($number);
+        return 'Duck #'.number_format($number).' is owned by '.($design->user->name ?? 'someone').'. '.MintedDucks::cardUrl($number);
     }
 
     /** `left` / `l` and `right` / `r`; anything else lets SaveFellowDucks() pick. */

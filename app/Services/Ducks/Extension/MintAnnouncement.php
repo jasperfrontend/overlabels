@@ -25,7 +25,7 @@ use App\Services\Ducks\MintedDucks;
  */
 final class MintAnnouncement
 {
-    public static function send(?string $channelId, User $viewer, int $number, int $bits): void
+    public static function send(?string $channelId, User $viewer, int $number): void
     {
         $broadcaster = $channelId === null || $channelId === '' ? null : User::where('twitch_id', $channelId)->first();
         if ($broadcaster === null) {
@@ -35,7 +35,7 @@ final class MintAnnouncement
         if ($broadcaster->bot_enabled && app(BotModeratedChannels::class)->moderates((string) $broadcaster->twitch_id) === true) {
             BotChatOutbox::create([
                 'user_id' => $broadcaster->id,
-                'message' => self::line($viewer, $number, $bits),
+                'message' => self::line($viewer, $number),
             ]);
         }
 
@@ -44,10 +44,10 @@ final class MintAnnouncement
         }
     }
 
-    public static function line(User $viewer, int $number, int $bits): string
+    public static function line(User $viewer, int $number): string
     {
         $name = $viewer->name ?: 'Someone';
 
-        return "{$name} just minted duck #".number_format($number)." here for {$bits} Bits! ".MintedDucks::cardUrl($number);
+        return "{$name} just claimed Duck #".number_format($number).'. '.MintedDucks::cardUrl($number);
     }
 }

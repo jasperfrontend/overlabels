@@ -7,6 +7,7 @@ use App\Models\DuckDesign;
 use App\Models\ExternalIntegration;
 use App\Models\User;
 use App\Services\Ducks\DuckNumbers;
+use App\Services\Ducks\MintedDucks;
 use App\Services\OgImageService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -120,9 +121,10 @@ it('answers !myduck with the chatter\'s card, or an invite when there is none', 
     $unminted->forceFill(['active_duck_design_id' => DuckDesign::factory()->create(['user_id' => $unminted->id])->id])->save();
 
     cardCommand($channel, 'myduck', $owner)->assertOk()
-        ->assertJsonPath('reply', '@Chatter'.$owner->twitch_id.' your duck is #'.number_format($number).' (Smooth): '.route('ducks.minted.show', $number));
+        ->assertJsonPath('reply', '@Chatter'.$owner->twitch_id.' your duck is #'.number_format($number).'. '.route('ducks.minted.show', $number));
 
-    $invite = '@Chatter%s you have no minted duck yet. Design yours at '.route('ducks.designer').' and mint it in the Overlabels extension.';
+    // No website named: the panel is where a duck is made (extension XP8).
+    $invite = "@Chatter%s you don't own a duck yet.";
     cardCommand($channel, 'myduck', $unminted)->assertJsonPath('reply', sprintf($invite, '777000111'));
     cardCommand($channel, 'myduck', '555000111')->assertJsonPath('reply', sprintf($invite, '555000111'));
 
@@ -136,9 +138,9 @@ it('answers !showduck with that card, the same line for any number without one, 
     $gone->delete();
 
     cardCommand($channel, 'showduck', '1', (string) $number)
-        ->assertJsonPath('reply', 'Duck #'.number_format($number).' (Smooth) minted by TicanUK: '.route('ducks.minted.show', $number));
+        ->assertJsonPath('reply', 'Duck #'.number_format($number).' is owned by TicanUK. '.route('ducks.minted.show', $number));
     cardCommand($channel, 'showduck', '1', '#'.number_format($number))
-        ->assertJsonPath('reply', 'Duck #'.number_format($number).' (Smooth) minted by TicanUK: '.route('ducks.minted.show', $number));
+        ->assertJsonPath('reply', 'Duck #'.number_format($number).' is owned by TicanUK. '.route('ducks.minted.show', $number));
 
     foreach ([1488, $retired, cardFreeNumber()] as $none) {
         cardCommand($channel, 'showduck', '1', (string) $none)->assertJsonPath('reply', '@Chatter1 there is no duck #'.number_format($none).'.');
@@ -160,6 +162,29 @@ it('gives the card verbs to every new install and backfills existing ones, never
     (require database_path('migrations/2026_12_05_040000_backfill_duck_card_builtins.php'))->up();
 
     expect(BotBuiltin::where('user_id', $old->id)->pluck('command')->sort()->values()->all())->toBe(['duck', 'myduck']);
+});
+
+it('serves the card on ducks.cards/<n> and nothing else on that host', function () {
+    [, , $number] = cardMinted(name: 'TicanUK');
+
+    $html = $this->get('https://ducks.cards/'.$number)->assertOk()->getContent();
+    expect($html)->toContain('TicanUK')
+        // The one link on the card goes back to the site, not to the short host's 404s.
+        ->toContain('href="'.rtrim((string) config('app.url'), '/').route('ducks.designer', [], false).'"');
+
+    foreach (['/@quietfox', '/@'.$number, '/0'.$number, '/ducks/minted/'.$number, '/ducks', '/', '/login', '/api/extension/v1/state'] as $path) {
+        $this->get('https://ducks.cards'.$path)->assertNotFound();
+    }
+    // A number without a card is the same 404 as on the site.
+    $this->get('https://ducks.cards/'.cardFreeNumber())->assertNotFound();
+});
+
+it('links chat to ducks.cards only once the short links are switched on', function () {
+    expect(MintedDucks::cardUrl(455))->toBe(route('ducks.minted.show', 455));
+
+    config(['app.ducks_cards_links' => true]);
+
+    expect(MintedDucks::cardUrl(455))->toBe('https://ducks.cards/455');
 });
 
 it('keeps the reply helpers pure', function () {

@@ -71,6 +71,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Short duck card links
+    |--------------------------------------------------------------------------
+    |
+    | ducks.cards/<n> always answers with a duck's card (RestrictDuckCardsHost),
+    | but the links the bot posts in chat use it only when this is on. Off by
+    | default, so no chat line points at the short host before its DNS and
+    | certificate are in place. See MintedDucks::cardUrl().
+    |
+    */
+
+    'ducks_cards_links' => (bool) env('DUCKS_CARDS_LINKS', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

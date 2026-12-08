@@ -10,6 +10,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RateLimitOverlayAccess;
 use App\Http\Middleware\RedirectIfUnauthenticated;
 use App\Http\Middleware\RequireNoticeAcknowledgement;
+use App\Http\Middleware\RestrictDuckCardsHost;
 use App\Http\Middleware\RestrictDuckDesigners;
 use App\Http\Middleware\RestrictOverlayHost;
 use App\Http\Middleware\ValidateOverlayToken;
@@ -62,6 +63,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // is set. See RestrictOverlayHost.
         $middleware->web(prepend: [
             RestrictOverlayHost::class,
+            RestrictDuckCardsHost::class,
         ]);
 
         $middleware->web(append: [
@@ -77,6 +79,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Add Sanctum's stateful middleware to API routes
         $middleware->api(prepend: [
             RestrictOverlayHost::class,
+            RestrictDuckCardsHost::class,
             EnsureFrontendRequestsAreStateful::class,
             CheckBanned::class,
             RestrictDuckDesigners::class,
