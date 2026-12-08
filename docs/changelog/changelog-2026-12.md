@@ -1,5 +1,27 @@
 # Changelog - December 2026
 
+## OL-2612-013 - December 8th, 2026 - feat(extension): the whole duck inside the Twitch panel, and ducks.cards/<n>
+
+Twitch denied the Duck'n Quack extension under rule 4.5: its panel linked out to overlabels.com,
+where the duck was designed and its card lived. Now nothing has to leave Twitch. A viewer designs,
+saves, owns and admires their duck inside the 318-pixel panel, and the card link the bot posts in
+chat gets a short home of its own.
+
+- **Design in the panel.** The same 27 species, colours, crest, bill and tail as /ducks, on a bench
+  pinned above the controls. Save keeps up to ten, as on the site.
+- **A viewer account from the Twitch id.** The first save from the panel makes the same viewer
+  account /ducks would, so a viewer who logs in on the site later finds their ducks already there.
+  Looking around makes nothing. The privacy policy says so.
+- **Own it, with a full preview.** Pick a number with a live "Free" check, a sheen and a border, then
+  "Preview your duck" shows the real card with "Own it for 100 Bits" right under it, no scrolling.
+  A finished purchase lands on the new card.
+- **The real card.** The WebGL card from the site now runs in the panel too, fonts bundled in the
+  zip. In the panel it says "Owned"; the site's card is unchanged.
+- **Own, not mint, in chat.** "Johnny56 just claimed Duck #440,493,494.", "Duck #455 is owned by
+  Johnny56." and "you don't own a duck yet.", none of them naming a website.
+- **ducks.cards/455** shows that card and nothing else lives on the host; `@<slug>` is kept for the
+  cabinet. The bot switches its links to the short form with one setting, once the host is up.
+
 ## OL-2612-010 - December 6th, 2026 - feat(products): a reminder for an unfinished install, and a reward when it is done
 
 A product install could stop halfway and nobody would ever say so: the setup banner only reaches

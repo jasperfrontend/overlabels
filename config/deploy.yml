@@ -49,6 +49,11 @@ servers:
         # a cert for it could never be validated anyway. Unlike www.overlabels.com,
         # which the Caddyfile redirects and therefore needs a cert.
         - overlabels.net
+        # Duck cards at ducks.cards/<number>, the link the bot posts. Same
+        # container; RestrictDuckCardsHost 404s everything else on it. The
+        # zone is set up like overlabels.net (Full, Always Use HTTPS, no HTTP
+        # redirect rule), so the Let's Encrypt challenge gets through.
+        - ducks.cards
       app_port: 80
       # Required for the app to see real client IPs now that overlabels.com is
       # proxied by Cloudflare. kamal-proxy defaults this to FALSE whenever
