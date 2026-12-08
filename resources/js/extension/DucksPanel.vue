@@ -11,8 +11,10 @@ import { SPECIES, speciesDesign } from '@/ducks/duckSprites';
 import DesignTab from './DesignTab.vue';
 import CardView from './CardView.vue';
 import OwnedTab from './OwnedTab.vue';
-import { own, panel, shareIdentity } from './panelStore';
+import OwnScreen from './OwnScreen.vue';
+import { panel, shareIdentity } from './panelStore';
 import { screenFor } from './panelView';
+import PreviewScreen from './PreviewScreen.vue';
 import SavedTab from './SavedTab.vue';
 
 const screen = computed(() => screenFor(panel.state));
@@ -20,9 +22,11 @@ const state = computed(() => (panel.state && panel.state !== 'error' ? panel.sta
 const showHello = computed(() => screen.value.kind === 'identity' && !panel.lookingAround);
 
 const mintProduct = computed(() => state.value?.products.find((p) => p.kind === 'mint') ?? null);
-const owning = computed(() =>
-  panel.view.kind === 'own' ? (state.value?.saved.find((s) => s.id === (panel.view as { id: string }).id) ?? null) : null,
-);
+/** The saved duck the Own screen or its preview is about; gone once it is owned. */
+const owning = computed(() => {
+  const view = panel.view;
+  return view.kind === 'own' || view.kind === 'preview' ? (state.value?.saved.find((s) => s.id === view.id && s.number === null) ?? null) : null;
+});
 const card = computed(() =>
   panel.view.kind === 'card' ? (state.value?.ducks.find((d) => d.number === (panel.view as { number: number }).number) ?? null) : null,
 );
@@ -52,19 +56,9 @@ const heroDucks = ['mandarin', 'mallard', 'wood'].map((key) => speciesDesign(SPE
     <button type="button" class="quiet" @click="panel.lookingAround = true">Just look around first</button>
   </div>
 
-  <div v-else-if="owning && state" class="screen">
-    <button type="button" class="quiet" @click="panel.view = { kind: 'tabs' }">Back to Saved</button>
-    <DuckCanvas class="duck" :design="owning.design" :scale="5" label="The duck you are owning" />
-    <button
-      v-if="panel.bitsEnabled && mintProduct"
-      class="primary wide"
-      :disabled="panel.buying || panel.busy"
-      @click="own(owning.id, mintProduct.sku)"
-    >
-      Own it for {{ mintProduct.bits }} Bits
-    </button>
-    <p v-else>Bits are not available here, so owning a duck is not either. Try another channel, or the Twitch website.</p>
-  </div>
+  <OwnScreen v-else-if="panel.view.kind === 'own' && owning && state && panel.own" :state="state" :saved="owning" :product="mintProduct" />
+
+  <PreviewScreen v-else-if="panel.view.kind === 'preview' && owning && state && panel.own" :state="state" :saved="owning" :product="mintProduct" />
 
   <CardView v-else-if="card && state" :duck="card" :ducks="state.ducks" />
 

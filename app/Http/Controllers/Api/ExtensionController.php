@@ -130,7 +130,7 @@ class ExtensionController extends Controller
         ];
 
         if (ExtensionViewers::twitchId($claims) === null) {
-            return [...$base, 'identity' => false, 'pending' => null, 'ducks' => [], 'saved' => [], 'picks' => null, 'closet' => [], 'left_today' => 0];
+            return [...$base, 'identity' => false, 'viewer' => null, 'pending' => null, 'ducks' => [], 'saved' => [], 'picks' => null, 'closet' => [], 'left_today' => 0];
         }
 
         $pending = $user === null ? null : PendingMints::openFor($user);
@@ -139,6 +139,8 @@ class ExtensionController extends Controller
         return [
             ...$base,
             'identity' => true,
+            // The name a card is printed with, for the preview before buying (XP7).
+            'viewer' => $user === null ? null : ['name' => $user->name],
             'pending' => $pending === null ? null : [
                 'design_id' => $pending['design_id'],
                 'number' => $pending['number'],
@@ -164,7 +166,11 @@ class ExtensionController extends Controller
                 ])->values(),
             'saved' => $user === null ? [] : DuckDesigns::saved($user),
             'picks' => $user === null ? ['number' => null, 'random' => false, 'picks_left' => PendingMints::PICKS] : PendingMints::picks($user),
-            'closet' => $user === null ? DuckSheens::closetList(new User) : DuckSheens::closetList($user),
+            // With each sheen's foil pattern, so the panel can preview a duck wearing it (XP7).
+            'closet' => array_map(
+                fn (array $sheen) => [...$sheen, 'pattern' => DuckSheens::CATALOGUE[$sheen['key']]['pattern']],
+                DuckSheens::closetList($user ?? new User),
+            ),
             'left_today' => $user === null ? PendingMints::DAILY_LIMIT : PendingMints::leftToday($user),
         ];
     }

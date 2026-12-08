@@ -744,3 +744,154 @@ button.swimming:disabled {
   opacity: 1;
   cursor: default;
 }
+
+/* Own this duck. */
+.own .bar.start {
+  justify-content: flex-start;
+  gap: 4px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+}
+
+.own-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px;
+}
+
+.own-intro {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.own-card {
+  width: 110px;
+  height: 154px;
+  flex: none;
+}
+
+.own-card .mini-number {
+  font-size: 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field .label {
+  margin: 0;
+}
+
+.number-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.number-row input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--accent);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.number-row input.taken {
+  border-color: #ef4444;
+}
+
+.number-status {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.number-status.free {
+  color: var(--accent);
+}
+
+.sheens {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.sheens button {
+  height: 36px;
+  font-size: 13px;
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.sheens button[aria-pressed='true'] {
+  background: var(--picked);
+  color: var(--fg);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.borders {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.borders button {
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--swatch);
+}
+
+.borders button[aria-pressed='true'] {
+  border: 2px solid var(--fg);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+button.tall {
+  height: 44px;
+  font-weight: 600;
+}
+
+.center {
+  text-align: center;
+}
+
+/* Preview your duck: the card, and the drawer under it. */
+.preview {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.preview .card-canvas {
+  padding: 0;
+}
+
+.drawer {
+  flex: none;
+  display: grid;
+  grid-template-columns: 3fr 7fr;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.drawer button {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

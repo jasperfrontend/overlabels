@@ -9,7 +9,7 @@ import { encodeDesign, readDraft, writeDraft } from '@/ducks/duckDesignLink';
 import { type DuckDesign, SPECIES, speciesDesign } from '@/ducks/duckSprites';
 import { reactive, watch } from 'vue';
 import type { PanelSaved, PanelState } from './panelView';
-import { duckNumber } from './panelView';
+import { parseDuckNumber } from './panelView';
 
 interface TwitchAuth {
   token: string;
@@ -45,7 +45,16 @@ const REFRESH_MS = 20_000;
 export type Tab = 'design' | 'saved' | 'owned';
 
 /** What fills the panel: the tabs, or one screen opened from them. */
-export type View = { kind: 'tabs' } | { kind: 'own'; id: string } | { kind: 'card'; number: number };
+export type View = { kind: 'tabs' } | { kind: 'own'; id: string } | { kind: 'preview'; id: string } | { kind: 'card'; number: number };
+
+/** What the viewer has chosen on the Own screen, kept while they look at the preview and come back. */
+export interface OwnChoice {
+  id: string;
+  /** The number box, as typed. Empty means "draw one at random". */
+  typed: string;
+  sheen: string;
+  color: string;
+}
 
 export const panel = reactive<{
   state: PanelState | null | 'error';
@@ -55,6 +64,7 @@ export const panel = reactive<{
   bitsEnabled: boolean;
   tab: Tab;
   view: View;
+  own: OwnChoice | null;
   /** "Just look around first": the viewer passed on sharing their identity, for now. */
   lookingAround: boolean;
   /** The duck on the bench in the Design tab. Kept in this browser, as on /ducks. */
@@ -70,6 +80,7 @@ export const panel = reactive<{
   bitsEnabled: false,
   tab: 'design',
   view: { kind: 'tabs' },
+  own: null,
   lookingAround: false,
   draft: readDraft() ?? speciesDesign(SPECIES.findIndex((s) => s.key === 'mallard')),
   busy: false,
@@ -83,6 +94,8 @@ watch(
 );
 
 let token: string | null = null;
+/** Twitch's helper, as start() was handed it. */
+let twitch: TwitchExt | null = null;
 
 /** Whether the backend knows who this viewer is on Twitch. */
 export function hasIdentity(): boolean {
@@ -135,12 +148,62 @@ export function deleteSaved(id: string): Promise<boolean> {
   return send('DELETE', `/designs/${encodeURIComponent(id)}`);
 }
 
+/** Is this number free? True, false, or null when the backend could not say. */
+export async function checkNumber(n: number): Promise<boolean | null> {
+  if (!token) return null;
+  try {
+    const response = await fetch(`${API}/numbers/${n}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
+    return response.ok ? (((await response.json()) as { available: boolean | null }).available ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Open the Own screen for a saved duck, starting from the hold waiting for it, else the viewer's picked number. */
+export function openOwn(id: string): void {
+  const state = panel.state && panel.state !== 'error' ? panel.state : null;
+  if (!state) return;
+  const held = state.pending?.design_id === id ? state.pending : null;
+  const picked = held?.number ?? state.picks?.number ?? null;
+  if (panel.own?.id !== id) {
+    panel.own = {
+      id,
+      typed: picked === null ? '' : String(picked),
+      sheen: held?.sheen ?? state.closet[0]?.key ?? 'smooth',
+      color: held?.outline_color ?? state.default_color,
+    };
+  }
+  panel.view = { kind: 'own', id };
+}
+
 /**
- * Own a saved duck: hold its number with what it wears (the same hold /ducks
- * makes), then ask Twitch for the Bits. The receipt mints the hold (fulfil).
+ * "Own it": the same steps as "Mint it" on /ducks. A typed number that is not
+ * the picked one is picked first (the backend counts the picks); if that pick
+ * was the last and drew a number at random, stop, so nobody pays for a
+ * number they did not see. Then hold the number with what the duck wears, and
+ * ask Twitch for the Bits. The receipt mints the hold (fulfil).
  */
-export async function own(id: string, sku: string, wear: { sheen?: string; outline_color?: string } = {}): Promise<void> {
-  if (await send('POST', '/hold', { id, ...wear })) buy(sku);
+export async function ownNow(sku: string): Promise<void> {
+  const choice = panel.own;
+  const state = panel.state && panel.state !== 'error' ? panel.state : null;
+  if (!choice || !state) return;
+
+  const typed = parseDuckNumber(choice.typed);
+  if (typed !== null && typed !== state.picks?.number && !state.picks?.random) {
+    if (!(await send('POST', '/pick', { number: typed }))) return;
+    const picks = (panel.state as PanelState).picks;
+    if (picks?.number !== typed) {
+      choice.typed = picks?.number ? String(picks.number) : '';
+      panel.notice = 'Your picks are used up, so your number was drawn for you. Have a look at it, then own it.';
+      return;
+    }
+  }
+
+  if (await send('POST', '/hold', { id: choice.id, sheen: choice.sheen, outline_color: choice.color })) {
+    const held = (panel.state as PanelState).pending;
+    if (held) choice.typed = String(held.number);
+    buy(sku);
+  }
 }
 
 /** Save the duck on the bench. Without an identity, ask for it first and save once it arrives. */
@@ -167,7 +230,9 @@ export async function load(): Promise<void> {
   }
 }
 
+/** A purchase went through: turn its receipt into the duck, and land on the new card. */
 async function fulfil(receipt: string): Promise<void> {
+  let owned: number | null = null;
   try {
     const response = await fetch(`${API}/mint`, {
       method: 'POST',
@@ -175,28 +240,32 @@ async function fulfil(receipt: string): Promise<void> {
       body: JSON.stringify({ receipt }),
     });
     const answer = (await response.json()) as { outcome?: string; number?: number | null };
-    panel.notice =
-      answer.outcome === 'minted' && answer.number
-        ? `Minted! Your duck is ${duckNumber(answer.number)} now.`
-        : 'Your Bits went through, but there was no duck to mint. Overlabels has a record of it and will put it right.';
+    if (answer.outcome === 'minted' && answer.number) owned = answer.number;
+    else panel.notice = "Your Bits went through, but there was no duck waiting for them. Duck'n Quack has a record of it and will put it right.";
   } catch {
-    panel.notice = 'Your Bits went through. Overlabels did not answer yet: your duck appears here once it does.';
+    panel.notice = "Your Bits went through. Duck'n Quack did not answer yet: your duck appears in Owned once it does.";
   }
   panel.buying = false;
   await load();
+  if (owned !== null) {
+    panel.own = null;
+    panel.tab = 'owned';
+    panel.view = { kind: 'card', number: owned };
+  }
 }
 
 export function shareIdentity(): void {
-  window.Twitch?.ext.actions.requestIdShare();
+  twitch?.actions.requestIdShare();
 }
 
 export function buy(sku: string): void {
   panel.buying = true;
   panel.notice = null;
-  window.Twitch?.ext.bits.useBits(sku);
+  twitch?.bits.useBits(sku);
 }
 
 export function start(ext: TwitchExt): void {
+  twitch = ext;
   panel.bitsEnabled = ext.features.isBitsEnabled;
   ext.onAuthorized((auth) => {
     token = auth.token;

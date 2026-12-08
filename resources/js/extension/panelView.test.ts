@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { minutesLeft, type PanelState, savedTitle, savedWhen, screenFor } from './panelView';
+import { minutesLeft, type PanelState, parseDuckNumber, savedTitle, savedWhen, screenFor } from './panelView';
 
 const design = { H: '#000000', K: '#000000', N: '#ffffff', R: '#000000', F: '#000000', W: '#000000', S: '#000000', T: '#000000', B: '#ffffff' };
 
 function state(overrides: Partial<PanelState> = {}): PanelState {
   return {
     identity: true,
+    viewer: { name: 'Johnny56' },
     products: [{ kind: 'mint', sku: 'duck-mint', bits: 100 }],
     max_saved: 10,
     default_color: '#46e0f0',
@@ -13,7 +14,7 @@ function state(overrides: Partial<PanelState> = {}): PanelState {
     ducks: [],
     saved: [],
     picks: { number: null, random: false, picks_left: 3 },
-    closet: [{ key: 'smooth', name: 'Smooth' }],
+    closet: [{ key: 'smooth', name: 'Smooth', pattern: 0 }],
     left_today: 5,
     ...overrides,
   };
@@ -66,5 +67,17 @@ describe('the Saved list', () => {
     expect(savedWhen(new Date(2026, 11, 7, 23, 59).toISOString(), now)).toBe('Saved yesterday');
     expect(savedWhen(new Date(2026, 11, 2, 12).toISOString(), now)).toBe('Saved Dec 2');
     expect(savedWhen(null, now)).toBe('Saved');
+  });
+});
+
+describe('parseDuckNumber', () => {
+  it('reads a number as people type it, from one to a trillion', () => {
+    expect(parseDuckNumber('455')).toBe(455);
+    expect(parseDuckNumber(' 1,000 000 ')).toBe(1_000_000);
+    expect(parseDuckNumber('1000000000000')).toBe(1_000_000_000_000);
+    expect(parseDuckNumber('1000000000001')).toBeNull();
+    expect(parseDuckNumber('0')).toBeNull();
+    expect(parseDuckNumber('')).toBeNull();
+    expect(parseDuckNumber('12a')).toBeNull();
   });
 });

@@ -173,5 +173,7 @@ it('tells the panel what it needs to draw the own screen', function () {
         ->assertJsonPath('picks', ['number' => null, 'random' => false, 'picks_left' => PendingMints::PICKS])
         ->assertJsonPath('left_today', PendingMints::DAILY_LIMIT)
         ->assertJsonPath('closet.0.key', 'smooth')
+        ->assertJsonPath('closet.0.pattern', 0)
+        ->assertJsonPath('viewer.name', $viewer->name)
         ->assertJsonStructure(['default_color', 'max_saved', 'products']);
 });

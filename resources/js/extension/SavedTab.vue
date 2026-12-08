@@ -4,7 +4,7 @@
 // asks once more in place, as on /ducks.
 import { ref } from 'vue';
 import DuckCanvas from '@/components/ducks/DuckCanvas.vue';
-import { deleteSaved, editSaved, panel } from './panelStore';
+import { deleteSaved, editSaved, openOwn, panel } from './panelStore';
 import { duckNumber, type PanelState, savedTitle, savedWhen } from './panelView';
 
 const props = defineProps<{ state: PanelState }>();
@@ -40,7 +40,7 @@ async function remove(id: string): Promise<void> {
       </div>
       <div v-else class="actions">
         <button type="button" class="outline" @click="editSaved(saved)">Edit</button>
-        <button v-if="saved.number === null" type="button" class="primary" @click="panel.view = { kind: 'own', id: saved.id }">Own it</button>
+        <button v-if="saved.number === null" type="button" class="primary" @click="openOwn(saved.id)">Own it</button>
         <button v-else type="button" class="picked outline" @click="panel.view = { kind: 'card', number: saved.number }">See its card</button>
         <button type="button" class="icon" aria-label="Delete" :disabled="panel.busy" @click="confirming = saved.id">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">

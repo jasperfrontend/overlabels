@@ -43,6 +43,7 @@ export interface PanelSaved {
 /** GET /api/extension/v1/state, as ExtensionController::payload() sends it. Every write answers with it too. */
 export interface PanelState {
   identity: boolean;
+  viewer: { name: string } | null;
   products: PanelProduct[];
   max_saved: number;
   default_color: string;
@@ -57,7 +58,7 @@ export interface PanelState {
   ducks: PanelDuck[];
   saved: PanelSaved[];
   picks: { number: number | null; random: boolean; picks_left: number } | null;
-  closet: { key: string; name: string }[];
+  closet: { key: string; name: string; pattern: number }[];
   left_today: number;
 }
 
@@ -115,4 +116,15 @@ export function savedWhen(savedAt: string | null, now: Date = new Date()): strin
   if (daysAgo <= 0) return 'Saved today';
   if (daysAgo === 1) return 'Saved yesterday';
   return 'Saved ' + at.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+/** The biggest number a duck can have: a trillion (DuckNumbers::MAX). */
+export const MAX_DUCK_NUMBER = 1_000_000_000_000;
+
+/** A number as typed in the Own screen ("1,000 000" too), or null when it is not one a duck can have. */
+export function parseDuckNumber(text: string): number | null {
+  const digits = text.replace(/[\s,.]/g, '');
+  if (!/^\d{1,13}$/.test(digits)) return null;
+  const n = Number(digits);
+  return n >= 1 && n <= MAX_DUCK_NUMBER ? n : null;
 }
