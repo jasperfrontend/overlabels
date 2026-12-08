@@ -1,3 +1,4 @@
+import vue from '@vitejs/plugin-vue';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
@@ -5,12 +6,15 @@ import { defineConfig } from 'vite';
 // `npm run build:extension` writes extension/dist, which is zipped and
 // uploaded to the Twitch developer console. Separate from vite.config.mts
 // because Twitch hosts these files itself (relative paths, no Laravel
-// manifest, no Vue, no Tailwind) and reviews every file in the zip.
+// manifest, no Tailwind) and reviews every file in the zip. Vue since XP0
+// (docs/private/duck-extension-panel-milestones.md): the panel grows a duck
+// designer, and it shares the site's duck components rather than copying them.
 //
 // VITE_EXTENSION_API points the panel at a backend other than production,
 // for local testing with Twitch's Developer Rig or a tunnel.
 export default defineConfig({
   root: fileURLToPath(new URL('./extension', import.meta.url)),
+  plugins: [vue()],
   base: './',
   resolve: { alias: { '@': fileURLToPath(new URL('./resources/js', import.meta.url)) } },
   publicDir: false,
