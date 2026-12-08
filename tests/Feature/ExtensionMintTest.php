@@ -259,7 +259,7 @@ it('announces a mint once in that channel: one bot line and one mint splash', fu
 
     $lines = BotChatOutbox::where('user_id', $channel->id)->pluck('message');
     expect($lines)->toHaveCount(1)
-        ->and($lines[0])->toBe($viewer->name.' just claimed Duck #'.number_format($number).'. '.url('/ducks/minted/'.$number));
+        ->and($lines[0])->toBe($viewer->name.' just claimed Duck #'.number_format($number).'. '.url('/ducks/owned/'.$number));
 
     Event::assertDispatchedTimes(DuckPondUpdated::class, 1);
     Event::assertDispatched(DuckPondUpdated::class, fn (DuckPondUpdated $e) => $e->broadcasterId === (string) $channel->twitch_id

@@ -50,9 +50,9 @@ final class ExtensionMints
             ($receipt['topic'] ?? null) !== self::TOPIC => 'That is not a Bits receipt.',
             $transactionId === '' => 'The receipt has no transaction.',
             $twitchUserId === '' || (string) ($data['userId'] ?? '') !== $twitchUserId => 'The receipt belongs to someone else.',
-            $sku !== config('services.twitch_extension.mint_sku') => 'That is not the mint product.',
-            $bits !== null && $bits !== (int) config('services.twitch_extension.mint_bits') => 'That is not the mint price.',
-            $inDevelopment && ! config('services.twitch_extension.allow_in_development') => 'A test purchase cannot mint a duck here.',
+            $sku !== config('services.twitch_extension.mint_sku') => 'That is not the duck product.',
+            $bits !== null && $bits !== (int) config('services.twitch_extension.mint_bits') => 'That is not the duck price.',
+            $inDevelopment && ! config('services.twitch_extension.allow_in_development') => 'A test purchase cannot buy a duck here.',
             default => null,
         };
 

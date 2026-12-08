@@ -6,8 +6,6 @@ export interface CardFace {
   designedBy: string;
   /** Already formatted, e.g. "5 DEC 2026"; empty when unknown. */
   minted: string;
-  /** The word for having it: "MINTED" on the site, "OWNED" in the Twitch panel. */
-  verb: string;
   sheenName: string;
   startedFrom: string;
   /** The outline colour around the duck's feet, and the foil's tint. */
@@ -62,7 +60,7 @@ export function drawCard(ctx: CanvasRenderingContext2D, mode: 'art' | 'mask', ca
   ctx.fillText('OVERLABELS DUCK', 48, 74);
   if (card.minted) {
     ctx.textAlign = 'right';
-    ctx.fillText(`${card.verb} ${card.minted}`, W - 48, 74);
+    ctx.fillText(`OWNED ${card.minted}`, W - 48, 74);
   }
 
   // The window: sky, water, the duck.
@@ -139,7 +137,7 @@ export function drawCard(ctx: CanvasRenderingContext2D, mode: 'art' | 'mask', ca
     ctx.fillStyle = P('#f3effa', 0);
     ctx.fillText(fitText(ctx, value, 300), x, y + 38);
   };
-  field(48, 866, `${card.verb} BY`, card.designedBy || ' ');
+  field(48, 866, 'OWNED BY', card.designedBy || ' ');
   field(400, 866, 'SHEEN', card.sheenName);
   field(48, 954, card.startedFrom === 'Own design' ? 'DESIGN' : 'STARTED FROM', card.startedFrom);
   field(400, 954, 'SWIMS IN', 'Every pond');

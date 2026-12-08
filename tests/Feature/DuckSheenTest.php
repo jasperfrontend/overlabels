@@ -107,13 +107,13 @@ it('shows the sheen on the card, to the pond and in the bot\'s lines; an unminte
         ->assertJsonPath('sheen', ['key' => 'glitter', 'name' => 'Glitter', 'pattern' => 4, 'color' => '#22cc88'])
         ->assertHeader('Cache-Control', 'immutable, max-age=31536000, public');
 
-    $page = $this->get(route('ducks.minted.show', $number))->assertOk()->getContent();
+    $page = $this->get(route('ducks.owned.show', $number))->assertOk()->getContent();
     $card = json_decode(Str::between($page, '<script type="application/json" id="duck-card-data">', '</script>'), true);
     expect($card['sheen'])->toBe(['key' => 'glitter', 'name' => 'Glitter', 'pattern' => 4, 'color' => '#22cc88']);
 
     // The chat lines name no sheen since the extension's own words (XP8); the card shows it.
-    expect(BotDuckController::showDuckReply((string) $number, 'X'))->toBe('Duck #'.number_format($number).' is owned by QuietFox. '.route('ducks.minted.show', $number))
-        ->and(BotDuckController::myDuckReply((string) $owner->twitch_id, 'QuietFox'))->toBe('@QuietFox your duck is #'.number_format($number).'. '.route('ducks.minted.show', $number));
+    expect(BotDuckController::showDuckReply((string) $number, 'X'))->toBe('Duck #'.number_format($number).' is owned by QuietFox. '.route('ducks.owned.show', $number))
+        ->and(BotDuckController::myDuckReply((string) $owner->twitch_id, 'QuietFox'))->toBe('@QuietFox your duck is #'.number_format($number).'. '.route('ducks.owned.show', $number));
 });
 
 it('offers the closet on the designer page', function () {

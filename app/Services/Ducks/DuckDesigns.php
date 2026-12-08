@@ -64,7 +64,7 @@ final class DuckDesigns
     {
         $design = $publicId === null ? null : $user->duckDesigns()->where('public_id', $publicId)->firstOrFail();
         if ($design !== null && $design->number === null && MintedDucks::required()) {
-            throw ValidationException::withMessages(['id' => 'Only a minted duck swims. Mint this one first.']);
+            throw ValidationException::withMessages(['id' => 'Only an owned duck swims. Own this one first.']);
         }
         $user->forceFill(['active_duck_design_id' => $design?->id])->save();
     }

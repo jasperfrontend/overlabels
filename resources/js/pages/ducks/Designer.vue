@@ -278,7 +278,7 @@ const presetName = computed(() => SPECIES.find((s) => s.key === design.value.pre
       <p class="mb-8 max-w-2xl text-muted-foreground">
         Whenever you type <code class="font-mono">!duck</code> in a channel that plays Duck'n Quack, the duck you pick here swims in. Start from one
         of the 27 ducks, make it yours, save it, and
-        <template v-if="mintRequired">mint it in the Duck'n Quack panel on Twitch.</template>
+        <template v-if="mintRequired">own it in the Duck'n Quack panel on Twitch.</template>
         <template v-else>press "Use this duck".</template>
       </p>
 
@@ -388,7 +388,7 @@ const presetName = computed(() => SPECIES.find((s) => s.key === design.value.pre
                 <button type="button" class="btn btn-primary cursor-pointer" :disabled="busy || atCap" @click="save">Save this duck</button>
                 <span class="text-sm text-muted-foreground">
                   <template v-if="atCap">{{ maxSaved }} ducks saved, which is the most there is room for. Delete one to save another.</template>
-                  <template v-else-if="mintRequired">Saving keeps it in your saved ducks. It swims once you mint it.</template>
+                  <template v-else-if="mintRequired">Saving keeps it in your saved ducks. It swims once you own it.</template>
                   <template v-else>Saving keeps it in your saved ducks. It swims once you press "Use this duck".</template>
                 </span>
               </div>
@@ -426,8 +426,8 @@ const presetName = computed(() => SPECIES.find((s) => s.key === design.value.pre
           {{ designs.length }} of {{ maxSaved }}. The one marked "Swimming" is the duck you get when you type <code class="font-mono">!duck</code>.
         </p>
         <p v-if="mint?.pending" class="mb-4 border border-sky-500 p-3 text-sm">
-          Duck #{{ mint.pending.number.toLocaleString() }} is ready to mint until {{ pendingUntil }}. Open the Duck'n Quack panel in any channel on
-          Twitch to mint it for 100 Bits.
+          Duck #{{ mint.pending.number.toLocaleString() }} is ready to own until {{ pendingUntil }}. Open the Duck'n Quack panel in any channel on
+          Twitch to own it for 100 Bits.
         </p>
         <p v-if="!designs.length" class="text-sm text-muted-foreground">Nothing saved yet. Design a duck above and press "Save this duck".</p>
         <ul class="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-3">
@@ -442,16 +442,16 @@ const presetName = computed(() => SPECIES.find((s) => s.key === design.value.pre
             </div>
             <a
               v-if="saved.number !== null"
-              :href="`/ducks/minted/${saved.number}`"
+              :href="`/ducks/owned/${saved.number}`"
               target="_blank"
               rel="noopener"
               class="text-sm font-semibold text-sky-600 underline-offset-4 hover:underline dark:text-sky-400"
             >
               Duck #{{ saved.number.toLocaleString() }}: see its card
             </a>
-            <p v-else-if="mint?.pending?.design_id === saved.id" class="text-sm">Ready to mint as #{{ mint.pending.number.toLocaleString() }}</p>
+            <p v-else-if="mint?.pending?.design_id === saved.id" class="text-sm">Ready to own as #{{ mint.pending.number.toLocaleString() }}</p>
             <p v-if="saved.active && canSwim(saved)" class="text-sm font-semibold text-sky-600 dark:text-sky-400">Swimming</p>
-            <p v-else-if="saved.active" class="text-sm text-muted-foreground">Picked, but only a minted duck swims</p>
+            <p v-else-if="saved.active" class="text-sm text-muted-foreground">Picked, but only an owned duck swims</p>
             <div class="flex flex-wrap gap-1.5">
               <button
                 v-if="!saved.active && canSwim(saved)"
@@ -473,7 +473,7 @@ const presetName = computed(() => SPECIES.find((s) => s.key === design.value.pre
                 :disabled="busy"
                 @click="openMint(saved.id)"
               >
-                Mint it
+                Own it
               </button>
               <button type="button" class="btn btn-sm btn-cancel cursor-pointer" @click="share(saved.id)">
                 {{ copiedShare === saved.id ? 'Link copied' : 'Share' }}
@@ -505,7 +505,7 @@ const presetName = computed(() => SPECIES.find((s) => s.key === design.value.pre
       <section v-if="canDeleteAccount" class="mt-12 border-t pt-6" aria-labelledby="delete-account-heading">
         <h2 id="delete-account-heading" class="mb-1 text-base font-semibold">Delete my account</h2>
         <p class="mb-3 text-sm text-muted-foreground">
-          Deletes your Overlabels account and every duck you saved. Minted ducks go too: their cards go offline, they stop swimming, and their numbers
+          Deletes your Overlabels account and every duck you saved. Owned ducks go too: their cards go offline, they stop swimming, and their numbers
           are never used again. Bits spent on them are not refunded.
         </p>
         <button v-if="!deletingAccount" type="button" class="btn btn-sm btn-danger cursor-pointer" @click="deletingAccount = true">

@@ -11,16 +11,16 @@
     {{-- A viewer's card carries their Twitch name: shared by link, never listed by search engines. --}}
     <meta name="robots" content="noindex">
     <link rel="icon" href="/favicon.png" sizes="any">
-    <title>{{ $title }}, minted by {{ $by }} - Overlabels</title>
-    <meta name="description" content="{{ $title }}, a Duck'n Quack duck minted by {{ $by }}.">
-    <meta property="og:title" content="{{ $title }}, minted by {{ $by }}">
-    <meta property="og:description" content="A minted Duck'n Quack duck. Design your own at overlabels.com.">
+    <title>{{ $title }}, owned by {{ $by }} - Overlabels</title>
+    <meta name="description" content="{{ $title }}, a Duck'n Quack duck owned by {{ $by }}.">
+    <meta property="og:title" content="{{ $title }}, owned by {{ $by }}">
+    <meta property="og:description" content="A Duck'n Quack duck. Design your own at overlabels.com.">
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:image" content="{{ $ogImage }}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:type" content="image/png">
-    <meta property="og:image:alt" content="{{ $title }}, a pixel-art duck with its sheen, minted by {{ $by }}">
+    <meta property="og:image:alt" content="{{ $title }}, a pixel-art duck with its sheen, owned by {{ $by }}">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=unbounded:700|silkscreen:400|inter-tight:400,600&display=swap" rel="stylesheet">
@@ -60,10 +60,10 @@
 </head>
 <body>
     <main>
-        <canvas id="duck-card" role="img" aria-label="{{ $title }}, minted by {{ $by }}"></canvas>
+        <canvas id="duck-card" role="img" aria-label="{{ $title }}, owned by {{ $by }}"></canvas>
         <p class="hint">Drag the card to turn it.</p>
         <h1>{{ $title }}</h1>
-        <p>Minted by {{ $by }}@if ($minted) on {{ $minted }}@endif</p>
+        <p>Owned by {{ $by }}@if ($minted) since {{ $minted }}@endif</p>
         <a class="design" href="{{ $designerUrl }}">Design your own duck</a>
     </main>
     <script type="application/json" id="duck-card-data">@json($card)</script>

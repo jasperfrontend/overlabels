@@ -102,7 +102,7 @@ const lastUpdated = 'December 8, 2026';
 
             <h3 class="mt-6 mb-3 text-xl font-semibold text-gray-800 dark:text-gray-200">Duck Designer and Duck'n Quack ducks (viewers)</h3>
             <p class="mb-3 text-gray-600 dark:text-gray-400">
-              Viewers can design and mint their own duck without being a streamer on Overlabels. For them we keep:
+              Viewers can design and own their own duck without being a streamer on Overlabels. For them we keep:
             </p>
             <ul class="mb-4 list-disc space-y-2 pl-6 text-gray-600 dark:text-gray-400">
               <li>
@@ -111,12 +111,12 @@ const lastUpdated = 'December 8, 2026';
               </li>
               <li>The ducks you save (up to ten) and which one swims when you type <code>!duck</code>.</li>
               <li>
-                While you get a duck ready to mint: the numbers you pick, the number held for you (for one hour), and the sheen and border colour you
+                While you get a duck ready to own: the numbers you pick, the number held for you (for one hour), and the sheen and border colour you
                 chose.
               </li>
               <li>
-                When you mint a duck in the Duck'n Quack by Overlabels panel on Twitch: the purchase record Twitch sends us, which is the transaction
-                id, your Twitch account id, the channel you bought it in, the product and its price in Bits, and which duck it minted. Twitch handles
+                When you own a duck in the Duck'n Quack by Overlabels panel on Twitch: the purchase record Twitch sends us, which is the transaction
+                id, your Twitch account id, the channel you bought it in, the product and its price in Bits, and which duck it bought. Twitch handles
                 the payment; we never see how you paid for your Bits.
               </li>
             </ul>
@@ -293,13 +293,13 @@ const lastUpdated = 'December 8, 2026';
               <li><strong>Your Consent:</strong> With your explicit permission</li>
             </ul>
 
-            <h3 class="mt-6 mb-3 text-xl font-semibold text-gray-800 dark:text-gray-200">A minted duck is public</h3>
+            <h3 class="mt-6 mb-3 text-xl font-semibold text-gray-800 dark:text-gray-200">An owned duck is public</h3>
             <p class="mb-4 text-gray-600 dark:text-gray-400">
-              A minted duck has its own card page, <code>overlabels.com/ducks/minted/&lt;number&gt;</code>, also at
+              An owned duck has its own card page, <code>overlabels.com/ducks/owned/&lt;number&gt;</code>, also at
               <code>ducks.cards/&lt;number&gt;</code>. Anyone with the link can see the duck, its number, its sheen, the Twitch display name of
-              whoever minted it and the date it was minted, and the picture that shows when the link is shared. The page asks search engines not to
-              list it. In a channel that plays Duck'n Quack, anyone in chat can link a minted duck's card with <code>!showduck &lt;number&gt;</code>,
-              and when you mint a duck the Overlabels bot may say so in that channel's chat.
+              whoever owns it and the date they got it, and the picture that shows when the link is shared. The page asks search engines not to list
+              it. In a channel that plays Duck'n Quack, anyone in chat can link an owned duck's card with <code>!showduck &lt;number&gt;</code>, and
+              when you own a duck the Overlabels bot may say so in that channel's chat.
             </p>
             <p class="text-gray-600 dark:text-gray-400">
               Your duck's design is sent to every Duck'n Quack pond your duck swims in, which is on stream and public anyway.
@@ -386,15 +386,15 @@ const lastUpdated = 'December 8, 2026';
               filed by contacting us at the address in section 12; if you filed it anonymously, write from the address you used so we can find it.
             </p>
 
-            <h3 class="mt-6 mb-3 text-xl font-semibold text-gray-800 dark:text-gray-200">Duck Designer accounts and minted ducks</h3>
+            <h3 class="mt-6 mb-3 text-xl font-semibold text-gray-800 dark:text-gray-200">Duck Designer accounts and owned ducks</h3>
             <p class="mb-4 text-gray-600 dark:text-gray-400">
               A viewer account that has not logged in or saved a new duck for 90 days is deleted, together with its saved ducks. An account that owns
-              a minted duck is never deleted this way. Deleting a duck, or the whole account, removes its card page for good. Its number is never
-              given to anyone else: we keep the number and the date it was minted, and nothing about who minted it.
+              a duck is never deleted this way. Deleting a duck, or the whole account, removes its card page for good. Its number is never given to
+              anyone else: we keep the number and the date it was bought, and nothing about who owned it.
             </p>
             <p class="text-gray-600 dark:text-gray-400">
-              We keep the purchase record of every mint for as long as Overlabels runs the duck shop, including after a duck or account is deleted, as
-              the record of what was paid for.
+              We keep the purchase record of every duck bought for as long as Overlabels runs the duck shop, including after a duck or account is
+              deleted, as the record of what was paid for.
             </p>
           </section>
 

@@ -47,6 +47,6 @@ final class MintedDucks
     {
         return config('app.ducks_cards_links')
             ? 'https://'.self::CARDS_HOST.'/'.$number
-            : route('ducks.minted.show', $number);
+            : route('ducks.owned.show', $number);
     }
 }

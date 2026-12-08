@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * A minted duck's public card, `/ducks/minted/<n>` (Part D, E5). View only.
+ * A minted duck's public card, `/ducks/owned/<n>` (Part D, E5). View only.
  *
  * Unknown, blocked and retired numbers all answer the same bare 404
  * (MintedDucks::find), so the page never tells which a number is.

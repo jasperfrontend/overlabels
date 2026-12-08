@@ -154,7 +154,7 @@ final class PendingMints
         }
 
         if ($design->number !== null) {
-            throw ValidationException::withMessages(['design' => 'This duck is already minted. Change it and save it to mint a new duck.']);
+            throw ValidationException::withMessages(['design' => 'This duck is already owned. Change it and save it to own a new duck.']);
         }
 
         // Outside the transaction, so dropping the lost pick survives the refusal.
@@ -170,7 +170,7 @@ final class PendingMints
                 DB::table('users')->where('id', $viewer->id)->lockForUpdate()->first();
 
                 if (self::leftToday($viewer) === 0) {
-                    throw ValidationException::withMessages(['design' => 'That is as many ducks as you can get ready to mint in one day. Try again tomorrow.']);
+                    throw ValidationException::withMessages(['design' => 'That is as many ducks as you can get ready to own in one day. Try again tomorrow.']);
                 }
 
                 $picked = self::picks($viewer)['number'];

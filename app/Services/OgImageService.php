@@ -27,8 +27,11 @@ class OgImageService
      */
     private const DUCK_CARD_VERSION = 2;
 
-    /** The same for the minted variant of that card only: bump when its part of og/duck changes. */
-    private const MINTED_CARD_VERSION = 2;
+    /**
+     * The same for the minted variant of that card only: bump when its part of og/duck changes.
+     * 3 = "Owned by", never "Minted" (Dec 8th 2026).
+     */
+    private const MINTED_CARD_VERSION = 3;
 
     private const DEFAULT_IMAGE = '/ogimage.png';
 
@@ -114,7 +117,7 @@ class OgImageService
     }
 
     /**
-     * The share card of one MINTED duck (/ducks/minted/<n>): the same night
+     * The share card of one MINTED duck (/ducks/owned/<n>): the same night
      * pond, with the duck wearing its sheen's border ring (half a duck pixel
      * thick), the glow and sparkles in that colour, who minted it top left,
      * its number top right. "Minted by", never "designed by": a saved copy

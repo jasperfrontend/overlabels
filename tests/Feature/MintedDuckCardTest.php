@@ -17,7 +17,7 @@ use Illuminate\Testing\TestResponse;
 uses(DatabaseTransactions::class);
 
 /**
- * A minted duck's card (Part D, E5): the page at /ducks/minted/<n>, and the
+ * A minted duck's card (Part D, E5): the page at /ducks/owned/<n>, and the
  * bot's !myduck and !showduck. A number without a card answers the same way
  * whether it is unknown, blocked or retired.
  */
@@ -69,9 +69,12 @@ function cardChannel(): User
 it('shows a minted duck\'s card: its number, its design and who designed it', function () {
     [, $design, $number] = cardMinted(name: 'QuietFox');
 
-    $response = $this->get('/ducks/minted/'.$number)->assertOk()
+    $response = $this->get('/ducks/owned/'.$number)->assertOk()
         ->assertSee('Duck #'.number_format($number))
-        ->assertSee('Minted by QuietFox')
+        ->assertSee('Owned by QuietFox')
+        // "Own", never "mint", in anything a person reads (the URL and data keys keep their names).
+        ->assertDontSee('Minted')
+        ->assertDontSee('minted by')
         ->assertSee('<meta name="robots" content="noindex">', false);
 
     $json = json_decode(Str::between($response->getContent(), '<script type="application/json" id="duck-card-data">', '</script>'), true);
@@ -83,7 +86,7 @@ it('shows a minted duck\'s card: its number, its design and who designed it', fu
 it('gives a minted duck its own share picture, apart from the saved-duck one', function () {
     [, $design, $number] = cardMinted();
 
-    $html = $this->get('/ducks/minted/'.$number)->assertOk()->getContent();
+    $html = $this->get('/ducks/owned/'.$number)->assertOk()->getContent();
 
     // A rendered card is /og/<hash>.png; without resvg (CI) the render falls back to /ogimage.png.
     preg_match('#<meta property="og:image" content="([^"]+)"#', $html, $m);
@@ -100,7 +103,7 @@ it('answers unknown, blocked and retired numbers with the same bare 404', functi
     $design->delete(); // the duck is gone; its number stays used for good
 
     $bodies = collect([cardFreeNumber(), 1488, 88, $retired])
-        ->map(fn ($n) => $this->get('/ducks/minted/'.$n)->assertNotFound()->getContent());
+        ->map(fn ($n) => $this->get('/ducks/owned/'.$n)->assertNotFound()->getContent());
 
     expect($bodies->unique())->toHaveCount(1)
         ->and(DuckNumbers::availableFor($retired))->toBeFalse();
@@ -109,8 +112,17 @@ it('answers unknown, blocked and retired numbers with the same bare 404', functi
 it('has one URL per card: no leading zeros, nothing past the highest number', function () {
     [, , $number] = cardMinted();
 
+    $this->get('/ducks/owned/0'.$number)->assertNotFound();
+    $this->get('/ducks/owned/10000000000000')->assertNotFound();
+    $this->get('/ducks/owned/abc')->assertNotFound();
+});
+
+it('sends the old /ducks/minted/<n> address on to /ducks/owned/<n> for good', function () {
+    [, , $number] = cardMinted();
+
+    $this->get('/ducks/minted/'.$number)->assertStatus(301)->assertRedirect('/ducks/owned/'.$number);
+    // The same number rules as the card itself: nothing to redirect for a number that cannot be one.
     $this->get('/ducks/minted/0'.$number)->assertNotFound();
-    $this->get('/ducks/minted/10000000000000')->assertNotFound();
     $this->get('/ducks/minted/abc')->assertNotFound();
 });
 
@@ -121,7 +133,7 @@ it('answers !myduck with the chatter\'s card, or an invite when there is none', 
     $unminted->forceFill(['active_duck_design_id' => DuckDesign::factory()->create(['user_id' => $unminted->id])->id])->save();
 
     cardCommand($channel, 'myduck', $owner)->assertOk()
-        ->assertJsonPath('reply', '@Chatter'.$owner->twitch_id.' your duck is #'.number_format($number).'. '.route('ducks.minted.show', $number));
+        ->assertJsonPath('reply', '@Chatter'.$owner->twitch_id.' your duck is #'.number_format($number).'. '.route('ducks.owned.show', $number));
 
     // No website named: the panel is where a duck is made (extension XP8).
     $invite = "@Chatter%s you don't own a duck yet.";
@@ -138,9 +150,9 @@ it('answers !showduck with that card, the same line for any number without one, 
     $gone->delete();
 
     cardCommand($channel, 'showduck', '1', (string) $number)
-        ->assertJsonPath('reply', 'Duck #'.number_format($number).' is owned by TicanUK. '.route('ducks.minted.show', $number));
+        ->assertJsonPath('reply', 'Duck #'.number_format($number).' is owned by TicanUK. '.route('ducks.owned.show', $number));
     cardCommand($channel, 'showduck', '1', '#'.number_format($number))
-        ->assertJsonPath('reply', 'Duck #'.number_format($number).' is owned by TicanUK. '.route('ducks.minted.show', $number));
+        ->assertJsonPath('reply', 'Duck #'.number_format($number).' is owned by TicanUK. '.route('ducks.owned.show', $number));
 
     foreach ([1488, $retired, cardFreeNumber()] as $none) {
         cardCommand($channel, 'showduck', '1', (string) $none)->assertJsonPath('reply', '@Chatter1 there is no duck #'.number_format($none).'.');
@@ -172,7 +184,7 @@ it('serves the card on ducks.cards/<n> and nothing else on that host', function 
         // The one link on the card goes back to the site, not to the short host's 404s.
         ->toContain('href="'.rtrim((string) config('app.url'), '/').route('ducks.designer', [], false).'"');
 
-    foreach (['/@quietfox', '/@'.$number, '/0'.$number, '/ducks/minted/'.$number, '/ducks', '/', '/login', '/api/extension/v1/state'] as $path) {
+    foreach (['/@quietfox', '/@'.$number, '/0'.$number, '/ducks/minted/'.$number, '/ducks/owned/'.$number, '/ducks', '/', '/login', '/api/extension/v1/state'] as $path) {
         $this->get('https://ducks.cards'.$path)->assertNotFound();
     }
     // A number without a card is the same 404 as on the site.
@@ -180,7 +192,7 @@ it('serves the card on ducks.cards/<n> and nothing else on that host', function 
 });
 
 it('links chat to ducks.cards only once the short links are switched on', function () {
-    expect(MintedDucks::cardUrl(455))->toBe(route('ducks.minted.show', 455));
+    expect(MintedDucks::cardUrl(455))->toBe(route('ducks.owned.show', 455));
 
     config(['app.ducks_cards_links' => true]);
 

@@ -1,5 +1,5 @@
 /**
- * The card page at /ducks/minted/<n> (Part D, E5): reads the card the server
+ * The card page at /ducks/owned/<n> (Part D, E5): reads the card the server
  * put in #duck-card-data and mounts it on #duck-card. The card itself is
  * mountCard(), which the Overlabels extension panel mounts too (XP6).
  */

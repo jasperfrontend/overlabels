@@ -150,12 +150,12 @@ function mint(): void {
 <template>
   <section class="flex flex-col gap-4 border border-sky-500 p-4" aria-labelledby="mint-heading">
     <div class="flex flex-wrap items-start justify-between gap-2">
-      <h3 id="mint-heading" class="text-lg font-bold">Mint this duck</h3>
+      <h3 id="mint-heading" class="text-lg font-bold">Own this duck</h3>
       <button type="button" class="btn btn-sm btn-cancel cursor-pointer" @click="emit('close')">Not now</button>
     </div>
 
     <p class="text-sm">
-      A minted duck has its own number and its own card, and it is the duck that swims when you type <code class="font-mono">!duck</code>. You mint it
+      An owned duck has its own number and its own card, and it is the duck that swims when you type <code class="font-mono">!duck</code>. You own it
       for 100 Bits in the Duck'n Quack panel on Twitch, in any channel that has it.
     </p>
     <ul class="list-disc pl-5 text-sm">
@@ -163,7 +163,7 @@ function mint(): void {
         Your Twitch name, <strong>{{ viewerName }}</strong
         >, is printed on this duck for good.
       </li>
-      <li>Changing it later means a new duck, with a new number and a new mint.</li>
+      <li>Changing it later means a new duck, with a new number, bought again.</li>
     </ul>
 
     <div class="flex flex-col gap-2">
@@ -227,7 +227,7 @@ function mint(): void {
         <span class="font-mono text-xs text-muted-foreground">{{ outlineColor }}</span>
       </div>
       <p class="text-xs text-muted-foreground">
-        The sheen shimmers on the duck's card and, calmer, in the pond. Neither the sheen nor the border colour can change after the mint.
+        The sheen shimmers on the duck's card and, calmer, in the pond. Neither the sheen nor the border colour can change once it is yours.
       </p>
       <p v-if="errors.sheen || errors.outline_color" class="text-sm text-destructive">{{ errors.sheen ?? errors.outline_color }}</p>
     </fieldset>
@@ -240,15 +240,15 @@ function mint(): void {
           :disabled="busy || leftToday === 0 || mintBlockedBy !== null"
           @click="mint"
         >
-          {{ pickFirst ? `Mint it as ${format(typedNumber as number)}` : 'Mint it' }}
+          {{ pickFirst ? `Get ${format(typedNumber as number)} ready to own` : 'Get it ready to own' }}
         </button>
       </div>
       <p v-if="mintBlockedBy" class="text-sm text-orange-500">{{ mintBlockedBy }}</p>
       <p class="text-xs text-muted-foreground">
         <template v-if="picks.number === null && !pickFirst">No number picked yet: one is drawn for you. </template>
-        Your number is held for an hour. Open the Duck'n Quack panel in any channel on Twitch to mint it for 100 Bits.
+        Your number is held for an hour. Open the Duck'n Quack panel in any channel on Twitch to own it for 100 Bits.
       </p>
-      <p v-if="leftToday === 0" class="text-sm text-orange-500">That is as many ducks as you can get ready to mint in one day. Try again tomorrow.</p>
+      <p v-if="leftToday === 0" class="text-sm text-orange-500">That is as many ducks as you can get ready to own in one day. Try again tomorrow.</p>
       <p v-if="errors.design" class="text-sm text-destructive">{{ errors.design }}</p>
     </div>
   </section>

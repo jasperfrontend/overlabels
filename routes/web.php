@@ -396,11 +396,16 @@ Route::get('/ducks/numbers/{number}', [DuckMintController::class, 'check'])
     ->where('number', '[0-9]{1,13}')
     ->middleware('throttle:60,1')
     ->name('ducks.numbers.check');
-// A minted duck's card (Part D, E5). No leading zeros: one number, one URL.
-Route::get('/ducks/minted/{number}', [MintedDuckController::class, 'show'])
+// An owned duck's card (Part D, E5). No leading zeros: one number, one URL.
+Route::get('/ducks/owned/{number}', [MintedDuckController::class, 'show'])
     ->where('number', '[1-9][0-9]{0,12}')
     ->middleware('throttle:60,1')
-    ->name('ducks.minted.show');
+    ->name('ducks.owned.show');
+// Its old address, from before "own" replaced "mint" everywhere (Dec 8th 2026):
+// card links from then are still in chat logs and Discord.
+Route::permanentRedirect('/ducks/minted/{number}', '/ducks/owned/{number}')
+    ->where('number', '[1-9][0-9]{0,12}')
+    ->name('ducks.minted.redirect');
 // The same card on the short host, ducks.cards/<n>, the link the bot posts.
 // Everything else on that host is a 404 (RestrictDuckCardsHost).
 Route::domain(MintedDucks::CARDS_HOST)->group(function () {
