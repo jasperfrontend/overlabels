@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Ducks;
 use App\Http\Controllers\Controller;
 use App\Models\DuckDesign;
 use App\Models\User;
-use App\Services\Ducks\DuckDesignRules;
+use App\Services\Ducks\DuckDesigns;
 use App\Services\Ducks\DuckSheens;
 use App\Services\Ducks\MintedDucks;
 use App\Services\Ducks\PendingMints;
@@ -13,7 +13,6 @@ use App\Services\OgImageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -27,7 +26,8 @@ use Inertia\Response;
  */
 class DuckDesignController extends Controller
 {
-    public const MAX_SAVED = 10;
+    /** The cap lives with the rules, in DuckDesigns; kept here for the page and its tests. */
+    public const MAX_SAVED = DuckDesigns::MAX_SAVED;
 
     public function show(Request $request, OgImageService $og): Response
     {
@@ -62,12 +62,7 @@ class DuckDesignController extends Controller
             'viewer' => $user ? ['name' => $user->name, 'avatar' => $user->avatar] : null,
             // Only a viewer account deletes itself here; a streamer does it in settings.
             'canDeleteAccount' => $user?->isDuckDesigner() ?? false,
-            'designs' => $user ? $user->duckDesigns()->latest('id')->get()->map(fn (DuckDesign $d) => [
-                'id' => $d->public_id,
-                'design' => $d->design,
-                'active' => $d->id === $user->active_duck_design_id,
-                'number' => $d->number,
-            ])->values() : [],
+            'designs' => $user ? DuckDesigns::saved($user) : [],
             'maxSaved' => self::MAX_SAVED,
             // After the switch-over (E7) only a minted duck swims.
             'mintRequired' => MintedDucks::required(),
@@ -109,20 +104,7 @@ class DuckDesignController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $design = $request->input('design');
-
-        if (! is_array($design) || ($problems = DuckDesignRules::problems($design)) !== []) {
-            throw ValidationException::withMessages(['design' => $problems ?? ['That is not a duck design.']]);
-        }
-
-        if ($user->duckDesigns()->count() >= self::MAX_SAVED) {
-            throw ValidationException::withMessages([
-                'design' => ['You have '.self::MAX_SAVED.' saved ducks, which is the most there is room for. Delete one to save another.'],
-            ]);
-        }
-
-        $user->duckDesigns()->create(['design' => $design]);
-        $user->touch();
+        DuckDesigns::save($user, $request->input('design'));
 
         return back();
     }
@@ -132,7 +114,7 @@ class DuckDesignController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $user->duckDesigns()->where('public_id', $publicId)->firstOrFail()->delete();
+        DuckDesigns::delete($user, $publicId);
 
         return back();
     }
@@ -166,11 +148,7 @@ class DuckDesignController extends Controller
         $user = $request->user();
         $publicId = $request->input('id');
 
-        $design = $publicId === null ? null : $user->duckDesigns()->where('public_id', $publicId)->firstOrFail();
-        if ($design !== null && $design->number === null && MintedDucks::required()) {
-            throw ValidationException::withMessages(['id' => 'Only a minted duck swims. Mint this one first.']);
-        }
-        $user->forceFill(['active_duck_design_id' => $design?->id])->save();
+        DuckDesigns::activate($user, $publicId === null ? null : (string) $publicId);
 
         return back();
     }

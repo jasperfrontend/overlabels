@@ -217,6 +217,12 @@ Route::get('/gps-sessions/{sessionId}/geojson', [GpsSessionMapController::class,
 Route::prefix('/extension/v1')->middleware('throttle:60,1')->withoutMiddleware([EnsureFrontendRequestsAreStateful::class])->group(function () {
     Route::get('/state', [ExtensionController::class, 'state'])->name('api.extension.state');
     Route::post('/mint', [ExtensionController::class, 'mint'])->name('api.extension.mint');
+    // The duck life inside the panel (XP2): save, delete, and the one that swims.
+    Route::post('/designs', [ExtensionController::class, 'storeDesign'])->name('api.extension.designs.store');
+    Route::delete('/designs/{publicId}', [ExtensionController::class, 'destroyDesign'])
+        ->where('publicId', '[a-z0-9]{10}')
+        ->name('api.extension.designs.destroy');
+    Route::post('/active', [ExtensionController::class, 'activate'])->name('api.extension.active');
 });
 
 Route::prefix('/map')->group(function () {
