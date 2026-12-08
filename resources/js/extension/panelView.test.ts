@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { minutesLeft, type PanelState, screenFor } from './panelView';
+import { minutesLeft, type PanelState, savedTitle, savedWhen, screenFor } from './panelView';
 
 const design = { H: '#000000', K: '#000000', N: '#ffffff', R: '#000000', F: '#000000', W: '#000000', S: '#000000', T: '#000000', B: '#ffffff' };
 
@@ -47,5 +47,24 @@ describe('minutesLeft', () => {
     expect(minutesLeft('2026-12-05T00:59:01Z', now)).toBe(60);
     expect(minutesLeft('2026-12-04T23:00:00Z', now)).toBe(0);
     expect(minutesLeft('nonsense', now)).toBe(0);
+  });
+});
+
+describe('the Saved list', () => {
+  const saved = { id: 'a', design: { ...design, preset: 'wood' }, active: false, number: null, saved_at: null };
+
+  it('names a duck by its number once owned, else by the duck it started from', () => {
+    expect(savedTitle(saved)).toBe('From the Wood Duck');
+    expect(savedTitle({ ...saved, design }).startsWith('A duck')).toBe(true);
+    expect(savedTitle({ ...saved, number: 1234567 })).toBe('#' + (1234567).toLocaleString());
+  });
+
+  it('says when a duck was saved, in days', () => {
+    const now = new Date(2026, 11, 8, 21, 0);
+
+    expect(savedWhen(new Date(2026, 11, 8, 0, 5).toISOString(), now)).toBe('Saved today');
+    expect(savedWhen(new Date(2026, 11, 7, 23, 59).toISOString(), now)).toBe('Saved yesterday');
+    expect(savedWhen(new Date(2026, 11, 2, 12).toISOString(), now)).toBe('Saved Dec 2');
+    expect(savedWhen(null, now)).toBe('Saved');
   });
 });

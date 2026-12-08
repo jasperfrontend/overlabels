@@ -4,7 +4,7 @@
  * The panel draws everything itself from this: the backend sends data, never
  * markup, so new products and prices need no new extension version.
  */
-import type { DuckDesign } from '@/ducks/duckSprites';
+import { type DuckDesign, speciesByKey } from '@/ducks/duckSprites';
 
 export interface PanelProduct {
   kind: string;
@@ -37,6 +37,7 @@ export interface PanelSaved {
   design: DuckDesign;
   active: boolean;
   number: number | null;
+  saved_at: string | null;
 }
 
 /** GET /api/extension/v1/state, as ExtensionController::payload() sends it. Every write answers with it too. */
@@ -96,4 +97,22 @@ export function duckNumber(n: number): string {
 export function minutesLeft(expiresAt: string, now: number = Date.now()): number {
   const left = Date.parse(expiresAt) - now;
   return Number.isFinite(left) ? Math.max(0, Math.ceil(left / 60000)) : 0;
+}
+
+/** A saved duck's name in the Saved list: its number once owned, else the duck it started from. */
+export function savedTitle(saved: PanelSaved): string {
+  if (saved.number !== null) return duckNumber(saved.number);
+  const species = speciesByKey(saved.design.preset);
+  return species ? `From the ${species.name}` : 'A duck of your own';
+}
+
+/** "Saved today", "Saved yesterday", else the day: "Saved Dec 2". */
+export function savedWhen(savedAt: string | null, now: Date = new Date()): string {
+  const at = savedAt ? new Date(savedAt) : null;
+  if (!at || Number.isNaN(at.getTime())) return 'Saved';
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const daysAgo = Math.round((day(now) - day(at)) / 86_400_000);
+  if (daysAgo <= 0) return 'Saved today';
+  if (daysAgo === 1) return 'Saved yesterday';
+  return 'Saved ' + at.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }

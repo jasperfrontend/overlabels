@@ -8,7 +8,7 @@ import { cleanDesign } from '@/ducks/duckDesignEditing';
 import { encodeDesign, readDraft, writeDraft } from '@/ducks/duckDesignLink';
 import { type DuckDesign, SPECIES, speciesDesign } from '@/ducks/duckSprites';
 import { reactive, watch } from 'vue';
-import type { PanelState } from './panelView';
+import type { PanelSaved, PanelState } from './panelView';
 import { duckNumber } from './panelView';
 
 interface TwitchAuth {
@@ -44,6 +44,9 @@ const REFRESH_MS = 20_000;
 
 export type Tab = 'design' | 'saved' | 'owned';
 
+/** What fills the panel: the tabs, or one screen opened from them. */
+export type View = { kind: 'tabs' } | { kind: 'own'; id: string } | { kind: 'card'; number: number };
+
 export const panel = reactive<{
   state: PanelState | null | 'error';
   /** A line shown above the screen: the result of a purchase or a refused write, in words. */
@@ -51,6 +54,7 @@ export const panel = reactive<{
   buying: boolean;
   bitsEnabled: boolean;
   tab: Tab;
+  view: View;
   /** "Just look around first": the viewer passed on sharing their identity, for now. */
   lookingAround: boolean;
   /** The duck on the bench in the Design tab. Kept in this browser, as on /ducks. */
@@ -65,6 +69,7 @@ export const panel = reactive<{
   buying: false,
   bitsEnabled: false,
   tab: 'design',
+  view: { kind: 'tabs' },
   lookingAround: false,
   draft: readDraft() ?? speciesDesign(SPECIES.findIndex((s) => s.key === 'mallard')),
   busy: false,
@@ -117,6 +122,25 @@ export async function send(method: 'POST' | 'DELETE', path: string, body?: unkno
   } finally {
     panel.busy = false;
   }
+}
+
+/** Put a saved duck on the bench. Saving it again makes a new duck; an owned one never changes. */
+export function editSaved(saved: PanelSaved): void {
+  panel.draft = { ...saved.design };
+  panel.view = { kind: 'tabs' };
+  panel.tab = 'design';
+}
+
+export function deleteSaved(id: string): Promise<boolean> {
+  return send('DELETE', `/designs/${encodeURIComponent(id)}`);
+}
+
+/**
+ * Own a saved duck: hold its number with what it wears (the same hold /ducks
+ * makes), then ask Twitch for the Bits. The receipt mints the hold (fulfil).
+ */
+export async function own(id: string, sku: string, wear: { sheen?: string; outline_color?: string } = {}): Promise<void> {
+  if (await send('POST', '/hold', { id, ...wear })) buy(sku);
 }
 
 /** Save the duck on the bench. Without an identity, ask for it first and save once it arrives. */

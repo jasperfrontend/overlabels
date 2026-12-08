@@ -21,7 +21,7 @@ final class DuckDesigns
     /**
      * The viewer's saved ducks, newest first.
      *
-     * @return list<array{id: string, design: array<string, mixed>, active: bool, number: ?int}>
+     * @return list<array{id: string, design: array<string, mixed>, active: bool, number: ?int, saved_at: ?string}>
      */
     public static function saved(User $user): array
     {
@@ -30,6 +30,7 @@ final class DuckDesigns
             'design' => $d->design,
             'active' => $d->id === $user->active_duck_design_id,
             'number' => $d->number,
+            'saved_at' => $d->created_at?->toIso8601String(),
         ])->values()->all();
     }
 

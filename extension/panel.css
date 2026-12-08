@@ -509,3 +509,78 @@ ul.plain li {
   align-items: center;
   gap: 8px;
 }
+
+/* Saved. */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 16px;
+}
+
+.small {
+  font-size: 12px;
+}
+
+.saved {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.saved-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.saved-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+}
+
+.actions button {
+  flex: 1;
+  height: 36px;
+  padding: 0 6px;
+  font-size: 13px;
+}
+
+.actions button.primary {
+  padding: 0 6px;
+}
+
+button.outline {
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--fg);
+}
+
+button.outline.picked {
+  border-color: var(--accent);
+}
+
+button.outline.danger {
+  border-color: #ef4444;
+}
+
+.actions button.icon {
+  flex: none;
+  width: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--muted);
+}

@@ -85,7 +85,8 @@ it('makes the account on the first save, with the Twitch name, and reuses it on 
         ->and($user->role)->toBe(User::ROLE_DUCK_DESIGNER)
         ->and($first->json('saved.0.design'))->toEqual(panelDesign())
         ->and($first->json('saved.0.active'))->toBeFalse()
-        ->and($first->json('saved.0.number'))->toBeNull();
+        ->and($first->json('saved.0.number'))->toBeNull()
+        ->and($first->json('saved.0.saved_at'))->not->toBeNull();
 
     $this->withToken(panelDesignsToken($id))->postJson(route('api.extension.designs.store'), ['design' => panelDesign(['B' => '#ff8800'])])
         ->assertCreated()
