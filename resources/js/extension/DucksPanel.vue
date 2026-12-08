@@ -9,9 +9,10 @@ import { computed } from 'vue';
 import DuckCanvas from '@/components/ducks/DuckCanvas.vue';
 import { SPECIES, speciesDesign } from '@/ducks/duckSprites';
 import DesignTab from './DesignTab.vue';
-import OwnedDucks from './OwnedDucks.vue';
+import CardView from './CardView.vue';
+import OwnedTab from './OwnedTab.vue';
 import { own, panel, shareIdentity } from './panelStore';
-import { duckNumber, screenFor } from './panelView';
+import { screenFor } from './panelView';
 import SavedTab from './SavedTab.vue';
 
 const screen = computed(() => screenFor(panel.state));
@@ -65,11 +66,7 @@ const heroDucks = ['mandarin', 'mallard', 'wood'].map((key) => speciesDesign(SPE
     <p v-else>Bits are not available here, so owning a duck is not either. Try another channel, or the Twitch website.</p>
   </div>
 
-  <div v-else-if="card" class="screen">
-    <button type="button" class="quiet" @click="panel.view = { kind: 'tabs' }">Back</button>
-    <DuckCanvas class="duck" :design="card.design" :scale="5" :label="`Duck ${duckNumber(card.number)}`" />
-    <p class="number">{{ duckNumber(card.number) }}</p>
-  </div>
+  <CardView v-else-if="card && state" :duck="card" :ducks="state.ducks" />
 
   <template v-else>
     <nav class="tabs">
@@ -87,9 +84,7 @@ const heroDucks = ['mandarin', 'mallard', 'wood'].map((key) => speciesDesign(SPE
 
     <SavedTab v-else-if="panel.tab === 'saved'" :state="state" />
 
-    <div v-else class="screen">
-      <OwnedDucks :ducks="state.ducks" />
-    </div>
+    <OwnedTab v-else :ducks="state.ducks" />
   </template>
 
   <p v-if="panel.notice" class="notice" role="status">

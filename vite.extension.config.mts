@@ -17,7 +17,8 @@ export default defineConfig({
   plugins: [vue()],
   base: './',
   resolve: { alias: { '@': fileURLToPath(new URL('./resources/js', import.meta.url)) } },
-  publicDir: false,
+  // extension/public holds only the fonts' licences (OFL asks that they travel with the fonts).
+  publicDir: 'public',
   server: { fs: { allow: ['..'] } },
   build: {
     outDir: 'dist',
