@@ -251,6 +251,9 @@ env:
     # the origin "Add to OBS" mints. .com keeps serving every existing OBS
     # URL unchanged. Must also be in the web role's proxy hosts above.
     OVERLAY_URL: https://overlabels.net
+    # The bot's duck card links use ducks.cards/<n> (MintedDucks::cardUrl).
+    # The host itself is in the web role's proxy hosts above.
+    DUCKS_CARDS_LINKS: "true"
     APP_NAME: Overlabels
     APP_FORCE_HTTPS: "true"
     LOG_CHANNEL: stderr
