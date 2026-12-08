@@ -46,7 +46,6 @@ const pending = computed(() => (panel.state && panel.state !== 'error' ? panel.s
     <template v-else>
       <h1>Duck'n Quack</h1>
       <p>Nothing waiting to be minted. Design your own duck, then press "Mint it" there.</p>
-      <a class="primary" :href="screen.designerUrl" target="_blank" rel="noopener">Design yours at overlabels.com</a>
       <OwnedDucks :ducks="screen.ducks" />
     </template>
   </div>

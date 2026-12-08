@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\DuckDesign;
 use App\Models\User;
 use App\Services\Ducks\DuckDesigns;
+use App\Services\Ducks\DuckNumbers;
+use App\Services\Ducks\DuckSheens;
 use App\Services\Ducks\Extension\ExtensionJwt;
 use App\Services\Ducks\Extension\ExtensionMints;
 use App\Services\Ducks\Extension\ExtensionViewers;
@@ -65,6 +67,44 @@ class ExtensionController extends Controller
         return response()->json($this->payload($claims, $user->refresh()));
     }
 
+    /** Is this number still free? Available or not, nothing more, as on /ducks. */
+    public function checkNumber(Request $request, string $number): JsonResponse
+    {
+        $claims = $this->claims($request);
+
+        return response()->json(['available' => DuckNumbers::availableFor((int) $number, $this->viewers->find($claims))]);
+    }
+
+    /** Pick a number, on the same three picks as /ducks (PendingMints). */
+    public function pick(Request $request): JsonResponse
+    {
+        [$claims, $user] = $this->writer($request);
+        $data = $request->validate([
+            'number' => ['required', 'integer', 'min:'.DuckNumbers::MIN, 'max:'.DuckNumbers::MAX],
+        ]);
+        PendingMints::pick($user, (int) $data['number']);
+
+        return response()->json($this->payload($claims, $user->refresh()));
+    }
+
+    /**
+     * Hold the picked number (or a drawn one) for one saved duck, with what it
+     * will wear, as "Mint it" does on /ducks. The panel then asks Twitch for
+     * the Bits, and the receipt mints this hold (mint()).
+     */
+    public function hold(Request $request): JsonResponse
+    {
+        [$claims, $user] = $this->writer($request);
+        $design = $user->duckDesigns()->where('public_id', (string) $request->input('id'))->firstOrFail();
+        $data = $request->validate([
+            'sheen' => ['nullable', 'string', 'max:32'],
+            'outline_color' => ['nullable', 'string', 'regex:'.DuckSheens::COLOR_PATTERN.'i'],
+        ]);
+        PendingMints::open($user, $design, $data['sheen'] ?? null, $data['outline_color'] ?? null);
+
+        return response()->json($this->payload($claims, $user->refresh()));
+    }
+
     /** Fulfil a mint from the Bits receipt the panel was handed by Twitch. */
     public function mint(Request $request): JsonResponse
     {
@@ -80,17 +120,17 @@ class ExtensionController extends Controller
     private function payload(array $claims, ?User $user): array
     {
         $base = [
-            'designer_url' => route('ducks.designer'),
             'products' => [[
                 'kind' => 'mint',
                 'sku' => (string) config('services.twitch_extension.mint_sku'),
                 'bits' => (int) config('services.twitch_extension.mint_bits'),
             ]],
             'max_saved' => DuckDesigns::MAX_SAVED,
+            'default_color' => DuckSheens::DEFAULT_COLOR,
         ];
 
         if (ExtensionViewers::twitchId($claims) === null) {
-            return [...$base, 'identity' => false, 'pending' => null, 'ducks' => [], 'saved' => []];
+            return [...$base, 'identity' => false, 'pending' => null, 'ducks' => [], 'saved' => [], 'picks' => null, 'closet' => [], 'left_today' => 0];
         }
 
         $pending = $user === null ? null : PendingMints::openFor($user);
@@ -100,21 +140,32 @@ class ExtensionController extends Controller
             ...$base,
             'identity' => true,
             'pending' => $pending === null ? null : [
+                'design_id' => $pending['design_id'],
                 'number' => $pending['number'],
                 'design' => $pendingDesign,
+                'sheen' => $pending['sheen'],
+                'outline_color' => $pending['outline_color'],
                 'expires_at' => $pending['expires_at']->toIso8601String(),
             ],
+            // Owned ducks carry their card, in the shape the card page draws
+            // (MintedDuckController): the panel shows the card itself (XP6).
             'ducks' => $user === null ? [] : $user->duckDesigns()
                 ->whereNotNull('number')
                 ->orderBy('minted_at')
-                ->get(['number', 'design', 'id'])
+                ->get()
                 ->map(fn (DuckDesign $duck) => [
+                    'id' => $duck->public_id,
                     'number' => $duck->number,
                     'design' => $duck->design,
+                    'designedBy' => $user->name ?? '',
+                    'mintedAt' => $duck->minted_at?->toIso8601String(),
+                    'sheen' => DuckSheens::worn($duck),
                     'swimming' => $duck->id === $user->active_duck_design_id,
-                    'card_url' => route('ducks.minted.show', $duck->number),
                 ])->values(),
             'saved' => $user === null ? [] : DuckDesigns::saved($user),
+            'picks' => $user === null ? ['number' => null, 'random' => false, 'picks_left' => PendingMints::PICKS] : PendingMints::picks($user),
+            'closet' => $user === null ? DuckSheens::closetList(new User) : DuckSheens::closetList($user),
+            'left_today' => $user === null ? PendingMints::DAILY_LIMIT : PendingMints::leftToday($user),
         ];
     }
 

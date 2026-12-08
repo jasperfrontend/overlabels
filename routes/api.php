@@ -223,6 +223,12 @@ Route::prefix('/extension/v1')->middleware('throttle:60,1')->withoutMiddleware([
         ->where('publicId', '[a-z0-9]{10}')
         ->name('api.extension.designs.destroy');
     Route::post('/active', [ExtensionController::class, 'activate'])->name('api.extension.active');
+    // Owning a duck inside the panel (XP3): the number, then the hold the Bits receipt mints.
+    Route::get('/numbers/{number}', [ExtensionController::class, 'checkNumber'])
+        ->where('number', '[0-9]{1,13}')
+        ->name('api.extension.numbers.check');
+    Route::post('/pick', [ExtensionController::class, 'pick'])->name('api.extension.pick');
+    Route::post('/hold', [ExtensionController::class, 'hold'])->name('api.extension.hold');
 });
 
 Route::prefix('/map')->group(function () {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// The viewer's minted ducks under the panel's screens. Each row opens the
-// duck's card, in a new tab as Twitch requires.
+// The viewer's minted ducks under the panel's screens. No row leaves the
+// panel: Twitch refuses links out (rule 4.5), and the card opens inside the
+// panel from XP6 on.
 import DuckCanvas from '@/components/ducks/DuckCanvas.vue';
 import { duckNumber, type PanelDuck } from './panelView';
 
@@ -12,10 +13,8 @@ defineProps<{ ducks: PanelDuck[] }>();
     <h2>Your ducks</h2>
     <ul>
       <li v-for="duck in ducks" :key="duck.number">
-        <a :href="duck.card_url" target="_blank" rel="noopener">
-          <DuckCanvas class="duck" :design="duck.design" :scale="2" :label="`Duck ${duckNumber(duck.number)}`" />
-          <span>{{ duckNumber(duck.number) + (duck.swimming ? ' - swimming' : '') }}</span>
-        </a>
+        <DuckCanvas class="duck" :design="duck.design" :scale="2" :label="`Duck ${duckNumber(duck.number)}`" />
+        <span>{{ duckNumber(duck.number) + (duck.swimming ? ' - swimming' : '') }}</span>
       </li>
     </ul>
   </section>

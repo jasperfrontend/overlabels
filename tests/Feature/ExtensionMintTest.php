@@ -130,7 +130,8 @@ it('mints the duck from a signed receipt: its number, swimming, the hold closed'
         ->assertJsonPath('pending', null)
         ->assertJsonPath('ducks.0.number', $number)
         ->assertJsonPath('ducks.0.swimming', true)
-        ->assertJsonPath('ducks.0.card_url', route('ducks.minted.show', $number));
+        // The panel draws the card itself (XP3, XP6): no website address.
+        ->assertJsonPath('ducks.0.designedBy', $viewer->name);
 });
 
 it('never mints the same transaction twice', function () {

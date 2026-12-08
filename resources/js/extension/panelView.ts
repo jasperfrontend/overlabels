@@ -12,21 +12,52 @@ export interface PanelProduct {
   bits: number;
 }
 
-export interface PanelDuck {
-  number: number;
-  design: DuckDesign;
-  swimming: boolean;
-  /** Its public card on overlabels.com. */
-  card_url: string;
+/** What an owned duck wears (DuckSheens::worn). */
+export interface PanelSheen {
+  key: string;
+  name: string;
+  pattern: number;
+  color: string;
 }
 
-/** GET /api/extension/v1/state, as ExtensionController::state() sends it. */
+/** An owned duck, carrying its card in the shape the card page draws (XP3). */
+export interface PanelDuck {
+  id: string;
+  number: number;
+  design: DuckDesign;
+  designedBy: string;
+  mintedAt: string | null;
+  sheen: PanelSheen | null;
+  swimming: boolean;
+}
+
+/** A saved duck (DuckDesigns::saved), newest first. */
+export interface PanelSaved {
+  id: string;
+  design: DuckDesign;
+  active: boolean;
+  number: number | null;
+}
+
+/** GET /api/extension/v1/state, as ExtensionController::payload() sends it. Every write answers with it too. */
 export interface PanelState {
   identity: boolean;
-  designer_url: string;
   products: PanelProduct[];
-  pending: { number: number; design: DuckDesign; expires_at: string } | null;
+  max_saved: number;
+  default_color: string;
+  pending: {
+    design_id?: string;
+    number: number;
+    design: DuckDesign;
+    sheen?: string | null;
+    outline_color?: string | null;
+    expires_at: string;
+  } | null;
   ducks: PanelDuck[];
+  saved: PanelSaved[];
+  picks: { number: number | null; random: boolean; picks_left: number } | null;
+  closet: { key: string; name: string }[];
+  left_today: number;
 }
 
 export type Screen =
@@ -34,7 +65,7 @@ export type Screen =
   | { kind: 'error' }
   | { kind: 'identity' }
   | { kind: 'mint'; number: number; design: DuckDesign; product: PanelProduct; bitsEnabled: boolean; ducks: PanelDuck[] }
-  | { kind: 'nothing'; designerUrl: string; ducks: PanelDuck[] };
+  | { kind: 'nothing'; ducks: PanelDuck[] };
 
 /**
  * - No answer yet: loading. A failed answer: error.
@@ -53,7 +84,7 @@ export function screenFor(state: PanelState | null | 'error'): Screen {
     return { kind: 'mint', number: state.pending.number, design: state.pending.design, product, bitsEnabled: true, ducks: state.ducks };
   }
 
-  return { kind: 'nothing', designerUrl: state.designer_url, ducks: state.ducks };
+  return { kind: 'nothing', ducks: state.ducks };
 }
 
 /** "#1,000,000" in the viewer's own grouping. */

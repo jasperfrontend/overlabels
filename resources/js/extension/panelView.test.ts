@@ -6,10 +6,15 @@ const design = { H: '#000000', K: '#000000', N: '#ffffff', R: '#000000', F: '#00
 function state(overrides: Partial<PanelState> = {}): PanelState {
   return {
     identity: true,
-    designer_url: 'https://overlabels.com/ducks',
     products: [{ kind: 'mint', sku: 'duck-mint', bits: 100 }],
+    max_saved: 10,
+    default_color: '#46e0f0',
     pending: null,
     ducks: [],
+    saved: [],
+    picks: { number: null, random: false, picks_left: 3 },
+    closet: [{ key: 'smooth', name: 'Smooth' }],
+    left_today: 5,
     ...overrides,
   };
 }
