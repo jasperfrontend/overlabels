@@ -195,6 +195,11 @@ export interface CardOptions {
    * leaves room around it to turn: 62% of the width.
    */
   cardWidth?: (width: number, height: number) => number;
+  /**
+   * The word the card uses for having the duck. The site's card says
+   * "MINTED"; the Twitch panel's says "OWNED", Twitch's word for it.
+   */
+  verb?: string;
 }
 
 /** Draw `data` on `canvas` and keep it turning. Returns the function that stops it and lets go of WebGL. */
@@ -206,6 +211,7 @@ export function mountCard(canvas: HTMLCanvasElement, data: CardData, options: Ca
     number: data.number,
     designedBy: data.designedBy,
     minted: mintedLabel(data.mintedAt),
+    verb: options.verb ?? 'MINTED',
     sheenName: look.name,
     startedFrom: speciesByKey(data.design.preset)?.name ?? 'Own design',
     color: look.color,

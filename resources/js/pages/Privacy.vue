@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, ArrowRight } from '@lucide/vue';
 
-const lastUpdated = 'December 5, 2026';
+const lastUpdated = 'December 8, 2026';
 </script>
 
 <template>
@@ -120,9 +120,14 @@ const lastUpdated = 'December 5, 2026';
                 the payment; we never see how you paid for your Bits.
               </li>
             </ul>
+            <p class="mb-3 text-gray-600 dark:text-gray-400">
+              The panel only knows who you are if you choose to share your Twitch identity with it. Without that you can design ducks in it, but it
+              cannot keep them, and it stores nothing about you.
+            </p>
             <p class="text-gray-600 dark:text-gray-400">
-              The panel only knows who you are if you choose to share your Twitch identity with it. Without that it cannot find your duck, and it
-              stores nothing about you.
+              When you share it, Twitch gives us your Twitch account id, and we use it to keep and find your ducks. If you have never logged in to
+              Overlabels, the first duck you save in the panel creates a viewer account for that id, with your Twitch display name and profile
+              picture, and keeps exactly what is listed above. If you log in at Overlabels later, the ducks you made in the panel are already there.
             </p>
           </section>
 
@@ -290,10 +295,11 @@ const lastUpdated = 'December 5, 2026';
 
             <h3 class="mt-6 mb-3 text-xl font-semibold text-gray-800 dark:text-gray-200">A minted duck is public</h3>
             <p class="mb-4 text-gray-600 dark:text-gray-400">
-              A minted duck has its own card page, <code>overlabels.com/ducks/minted/&lt;number&gt;</code>. Anyone with the link can see the duck, its
-              number, its sheen, the Twitch display name of whoever minted it and the date it was minted, and the picture that shows when the link is
-              shared. The page asks search engines not to list it. In a channel that plays Duck'n Quack, anyone in chat can link a minted duck's card
-              with <code>!showduck &lt;number&gt;</code>, and when you mint a duck the Overlabels bot may say so in that channel's chat.
+              A minted duck has its own card page, <code>overlabels.com/ducks/minted/&lt;number&gt;</code>, also at
+              <code>ducks.cards/&lt;number&gt;</code>. Anyone with the link can see the duck, its number, its sheen, the Twitch display name of
+              whoever minted it and the date it was minted, and the picture that shows when the link is shared. The page asks search engines not to
+              list it. In a channel that plays Duck'n Quack, anyone in chat can link a minted duck's card with <code>!showduck &lt;number&gt;</code>,
+              and when you mint a duck the Overlabels bot may say so in that channel's chat.
             </p>
             <p class="text-gray-600 dark:text-gray-400">
               Your duck's design is sent to every Duck'n Quack pond your duck swims in, which is on stream and public anyway.
