@@ -1,10 +1,23 @@
-/* The Overlabels extension panel: 318 px wide, at most 496 px tall (Twitch). */
+/*
+ * The Overlabels extension panel: 318 px wide, as tall as the panel height
+ * set in the Twitch console (500 at most). The panel itself scrolls, with the
+ * tabs (and the Design bench) pinned to its top. Measurements follow the
+ * layout mock (docs/private/duck-extension-panel-milestones.md).
+ */
 :root {
-  color-scheme: dark light;
+  color-scheme: dark;
   --bg: #18181b;
   --fg: #efeff1;
   --muted: #adadb8;
   --accent: #0ea5e9;
+  --line: #3a3a44;
+  --line-soft: #2a2a31;
+  --swatch: #52525b;
+  --surface: #1d1d22;
+  --surface-2: #26262c;
+  --picked: #0c2a38;
+  --water: #10262f;
+  --water-edge: #155e75;
 }
 
 * {
@@ -14,6 +27,7 @@
 html,
 body {
   margin: 0;
+  height: 100%;
   background: var(--bg);
   color: var(--fg);
   font:
@@ -23,17 +37,29 @@ body {
 
 #panel {
   width: 318px;
-  max-height: 496px;
+  height: 100%;
+  max-height: 500px;
   overflow-y: auto;
-  padding: 16px;
+  scrollbar-width: thin;
 }
 
-.screen {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  text-align: center;
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+select,
+label,
+input[type='checkbox'] {
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 h1 {
@@ -55,40 +81,420 @@ p {
   font-size: 13px;
 }
 
+.strong {
+  font-weight: 600;
+}
+
 .number {
   font-size: 22px;
   font-weight: 700;
 }
 
-.notice {
-  border: 1px solid var(--accent);
-  padding: 8px;
-  width: 100%;
-}
-
 .duck {
+  display: block;
   image-rendering: pixelated;
 }
 
-button.primary,
-a.primary {
-  display: inline-block;
+/* A screen without tabs: loading, the hello, the stand-ins. */
+.screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 16px;
+  text-align: center;
+}
+
+.hello .pond {
+  display: flex;
+  gap: 4px;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 76px;
+  background: var(--water);
+  border-bottom: 4px solid var(--water-edge);
+}
+
+.hello .pond .duck {
+  margin-bottom: 4px;
+}
+
+button.primary {
   border: 0;
   background: var(--accent);
   color: #000;
-  font: inherit;
   font-weight: 700;
   padding: 8px 14px;
+}
+
+button.wide {
+  width: 100%;
+  padding: 12px 14px;
+}
+
+button.quiet {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  padding: 10px;
+  text-decoration: underline;
+}
+
+/* The tabs. */
+.tabs {
+  display: flex;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs button {
+  flex: 1;
+  height: 44px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+}
+
+.tabs button[aria-current='true'] {
+  color: var(--fg);
+  font-weight: 700;
+  border-bottom-color: var(--accent);
+}
+
+/* The Design bench: the duck and Save, pinned under the tabs. */
+.bench {
+  position: sticky;
+  top: 45px;
+  z-index: 1;
+  background: var(--bg);
+  padding: 10px 12px 8px;
+}
+
+.stage {
+  position: relative;
+  height: 112px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--water);
+  border-bottom: 4px solid var(--water-edge);
+}
+
+.stage .duck {
+  margin-bottom: 4px;
+}
+
+.stage .save {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  height: 32px;
+  padding: 0 12px;
+}
+
+.switch {
+  display: flex;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+}
+
+.switch button {
+  flex: 1;
+  height: 36px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.switch button + button {
+  border-left: 1px solid var(--line);
+}
+
+.switch button[aria-selected='true'] {
+  background: var(--surface-2);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 12px 16px;
+}
+
+.label {
+  margin: 16px 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.pane > .label:first-child {
+  margin-top: 8px;
+}
+
+/* Colours. */
+.colour-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+button.row {
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  background: none;
+  text-align: left;
+}
+
+.colour-value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.chip {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--swatch);
+}
+
+.colour-editor {
+  border: 1px solid var(--accent);
+  background: var(--surface);
+  padding: 8px 10px 10px;
+}
+
+.colour-editor .colour-row {
+  height: 28px;
+}
+
+.quick {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.quick button {
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--swatch);
+}
+
+.hex {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.hex label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.hex input:not([type='color']) {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  padding: 0 8px;
+}
+
+/* "More" and the patch swatch: the native colour picker, laid over the button so a click opens it. */
+.hex label.more,
+.patch-colour {
+  position: relative;
+  flex: none;
+}
+
+.hex label.more {
+  justify-content: center;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  color: var(--fg);
+}
+
+.more input,
+.patch-colour input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
   cursor: pointer;
-  text-decoration: none;
 }
 
-button.primary:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+/* Shape. */
+.shape {
+  gap: 14px;
 }
 
-.ducks ul {
+.shape .label {
+  margin: 0;
+}
+
+label.label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.patch {
+  display: flex;
+  gap: 6px;
+}
+
+.patch select {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  padding: 0 8px;
+  font-size: 14px;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.patch-colour {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--swatch);
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.options button,
+.species button {
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.options button {
+  height: 40px;
+  padding: 0 4px;
+  font-size: 13px;
+  line-height: 1.1;
+}
+
+.options button[aria-pressed='true'],
+.species button[aria-pressed='true'] {
+  background: var(--picked);
+  color: var(--fg);
+  border-color: var(--accent);
+}
+
+.options button[aria-pressed='true'] {
+  font-weight: 600;
+}
+
+.checks {
+  display: flex;
+  flex-direction: column;
+}
+
+.checks label.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+}
+
+.checks label.row + label.row {
+  border-top: 1px solid var(--line-soft);
+}
+
+.checks input {
+  width: 18px;
+  height: 18px;
+}
+
+/* Start from. */
+.start-line {
+  margin: 4px 0 8px;
+}
+
+.species {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.species button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 84px;
+  padding: 6px 2px;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+/* A refused write or a purchase result, over the bottom of the panel until closed. */
+.notice {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border-top: 2px solid var(--accent);
+}
+
+.notice span {
+  flex: 1;
+}
+
+.notice button {
+  flex: none;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  padding: 2px;
+}
+
+/* Stand-in lists, until the Saved and Owned tabs are built (XP5, XP6). */
+.ducks ul,
+ul.plain {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -97,7 +503,8 @@ button.primary:disabled {
   gap: 6px;
 }
 
-.ducks li {
+.ducks li,
+ul.plain li {
   display: flex;
   align-items: center;
   gap: 8px;

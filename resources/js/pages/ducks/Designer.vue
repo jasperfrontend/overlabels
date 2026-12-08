@@ -12,7 +12,17 @@ import MintPanel, { type MintPicks, type MintSheen } from '@/components/ducks/Mi
 import { ColorPicker } from '@/components/ui/color-picker';
 import { DESIGNER_PREVIEW_SCALE } from '@/ducks/duckDesignCanvas';
 import { decodeDesign, encodeDesign, readDraft, writeDraft } from '@/ducks/duckDesignLink';
-import { DESIGN_PATCHES, type DuckDesign, type Patch, SPECIES, speciesDesign } from '@/ducks/duckSprites';
+import {
+  type Bill,
+  billOf,
+  cleanDesign as cleanSavedDesign,
+  COLOUR_GROUPS,
+  type ColourRegion,
+  colourOf as colourOfDesign,
+  PATCH_LABELS,
+  withBill,
+} from '@/ducks/duckDesignEditing';
+import { DESIGN_PATCHES, type DuckDesign, SPECIES, speciesDesign } from '@/ducks/duckSprites';
 
 interface SavedDuck {
   id: string;
@@ -78,52 +88,9 @@ let restoredDraft = false;
 
 const design = ref<DuckDesign>(startingDesign());
 
-type ColourRegion = 'H' | 'K' | 'E' | 'P' | 'N' | 'R' | 'W' | 'F' | 'S' | 'T' | 'B';
-
-const COLOUR_GROUPS: { title: string; regions: { key: ColourRegion; label: string }[] }[] = [
-  {
-    title: 'Head',
-    regions: [
-      { key: 'H', label: 'Head' },
-      { key: 'K', label: 'Crown' },
-      { key: 'E', label: 'Eye' },
-      { key: 'B', label: 'Bill' },
-    ],
-  },
-  {
-    title: 'Body',
-    regions: [
-      { key: 'N', label: 'Neck ring' },
-      { key: 'R', label: 'Breast' },
-      { key: 'W', label: 'Back' },
-      { key: 'F', label: 'Flank' },
-      { key: 'S', label: 'Wing mark' },
-      { key: 'T', label: 'Tail' },
-    ],
-  },
-];
-
-const PATCH_LABELS: Record<Patch, string> = {
-  eyeband: 'Eye band',
-  crescent: 'Crescent',
-  bigwhite: 'Big white cheek',
-  spot: 'Cheek spot',
-  nape: 'Nape',
-  harlequin: 'Harlequin marks',
-  hood: 'Hood',
-  cheekdark: 'Dark cheek',
-  mandarin: 'Mandarin stripe',
-  face: 'Face mask',
-  neckstripe: 'Neck stripe',
-  whitecheek: 'White cheek',
-  wood: 'Wood duck stripes',
-};
-
 /** A region's colour as the picker shows it; the eye and patch have defaults when unset. */
 function colourOf(region: ColourRegion): string {
-  if (region === 'E') return design.value.E ?? '#111111';
-  if (region === 'P') return design.value.P ?? '#ffffff';
-  return design.value[region];
+  return colourOfDesign(design.value, region);
 }
 
 function setColour(region: ColourRegion, value: string): void {
@@ -132,12 +99,10 @@ function setColour(region: ColourRegion, value: string): void {
   design.value = { ...design.value, [region]: hex };
 }
 
-type Bill = 'normal' | 'bigbill' | 'longbill' | 'knob';
-
 const bill = computed<Bill>({
-  get: () => (design.value.bigbill ? 'bigbill' : design.value.longbill ? 'longbill' : design.value.knob ? 'knob' : 'normal'),
+  get: () => billOf(design.value),
   set: (value) => {
-    design.value = { ...design.value, bigbill: value === 'bigbill', longbill: value === 'longbill', knob: value === 'knob' };
+    design.value = withBill(design.value, value);
   },
 });
 
@@ -145,20 +110,9 @@ function setSwitch<K extends 'patch' | 'crest' | 'tail'>(key: K, value: string):
   design.value = { ...design.value, [key]: value === '' ? undefined : value };
 }
 
-/** The design as it is saved: unset switches and false flags left out, the patch colour only with a patch. */
+/** The design as it is saved (duckDesignEditing, shared with the extension panel). */
 function cleanDesign(): DuckDesign {
-  const d = design.value;
-  const out: DuckDesign = { H: d.H, K: d.K, N: d.N, R: d.R, F: d.F, W: d.W, S: d.S, T: d.T, B: d.B };
-  if (d.E) out.E = d.E;
-  if (d.patch) {
-    out.patch = d.patch;
-    out.P = d.P ?? '#ffffff';
-  }
-  if (d.crest) out.crest = d.crest;
-  if (d.tail) out.tail = d.tail;
-  for (const flag of ['big', 'knob', 'longbill', 'bigbill', 'sail'] as const) if (d[flag]) out[flag] = true;
-  if (d.preset) out.preset = d.preset;
-  return out;
+  return cleanSavedDesign(design.value);
 }
 
 /**

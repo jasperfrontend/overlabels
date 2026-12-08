@@ -4,7 +4,10 @@
  * panel's components read `panel` and call the actions below; nothing else
  * talks to Twitch or to the backend.
  */
-import { reactive } from 'vue';
+import { cleanDesign } from '@/ducks/duckDesignEditing';
+import { encodeDesign, readDraft, writeDraft } from '@/ducks/duckDesignLink';
+import { type DuckDesign, SPECIES, speciesDesign } from '@/ducks/duckSprites';
+import { reactive, watch } from 'vue';
 import type { PanelState } from './panelView';
 import { duckNumber } from './panelView';
 
@@ -39,15 +42,92 @@ const API = (import.meta.env.VITE_EXTENSION_API as string | undefined) ?? 'https
 /** How often an open panel looks for a newly readied duck. */
 const REFRESH_MS = 20_000;
 
+export type Tab = 'design' | 'saved' | 'owned';
+
 export const panel = reactive<{
   state: PanelState | null | 'error';
-  /** A line shown above the screen after a purchase: the result, in words. */
+  /** A line shown above the screen: the result of a purchase or a refused write, in words. */
   notice: string | null;
   buying: boolean;
   bitsEnabled: boolean;
-}>({ state: null, notice: null, buying: false, bitsEnabled: false });
+  tab: Tab;
+  /** "Just look around first": the viewer passed on sharing their identity, for now. */
+  lookingAround: boolean;
+  /** The duck on the bench in the Design tab. Kept in this browser, as on /ducks. */
+  draft: DuckDesign;
+  /** A write is on its way to the backend. */
+  busy: boolean;
+  /** Save was pressed before the viewer shared who they are: save once they have. */
+  saveAfterShare: boolean;
+}>({
+  state: null,
+  notice: null,
+  buying: false,
+  bitsEnabled: false,
+  tab: 'design',
+  lookingAround: false,
+  draft: readDraft() ?? speciesDesign(SPECIES.findIndex((s) => s.key === 'mallard')),
+  busy: false,
+  saveAfterShare: false,
+});
+
+watch(
+  () => panel.draft,
+  (design) => writeDraft(encodeDesign(cleanDesign(design))),
+  { deep: true },
+);
 
 let token: string | null = null;
+
+/** Whether the backend knows who this viewer is on Twitch. */
+export function hasIdentity(): boolean {
+  return !!panel.state && panel.state !== 'error' && panel.state.identity;
+}
+
+/**
+ * One write to the backend. Every write answers with the whole panel state
+ * (ExtensionController), so a success simply replaces it. A refusal puts the
+ * backend's own sentence in the notice; a viewer who has not shared their
+ * identity is asked for it.
+ */
+export async function send(method: 'POST' | 'DELETE', path: string, body?: unknown): Promise<boolean> {
+  if (!token) return false;
+  panel.busy = true;
+  panel.notice = null;
+  try {
+    const response = await fetch(`${API}${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const answer = (await response.json().catch(() => null)) as (PanelState & { errors?: Record<string, string[]>; error?: string }) | null;
+    if (response.ok && answer) {
+      panel.state = answer;
+      return true;
+    }
+    if (response.status === 403 && answer?.error === 'identity') {
+      shareIdentity();
+    } else {
+      panel.notice = Object.values(answer?.errors ?? {})[0]?.[0] ?? "Duck'n Quack did not answer. Try again in a moment.";
+    }
+    return false;
+  } catch {
+    panel.notice = "Duck'n Quack did not answer. Try again in a moment.";
+    return false;
+  } finally {
+    panel.busy = false;
+  }
+}
+
+/** Save the duck on the bench. Without an identity, ask for it first and save once it arrives. */
+export async function saveDraft(): Promise<boolean> {
+  if (!hasIdentity()) {
+    panel.saveAfterShare = true;
+    shareIdentity();
+    return false;
+  }
+  return send('POST', '/designs', { design: cleanDesign(panel.draft) });
+}
 
 export async function load(): Promise<void> {
   if (!token) return;
@@ -56,6 +136,10 @@ export async function load(): Promise<void> {
     panel.state = response.ok ? ((await response.json()) as PanelState) : 'error';
   } catch {
     panel.state = 'error';
+  }
+  if (panel.saveAfterShare && hasIdentity()) {
+    panel.saveAfterShare = false;
+    if (await saveDraft()) panel.notice = 'Saved. Your duck is in Saved now.';
   }
 }
 
