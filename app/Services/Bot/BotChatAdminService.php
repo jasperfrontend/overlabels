@@ -77,6 +77,7 @@ readonly class BotChatAdminService
             'title:resume' => $this->titleResume($owner),
             'title:off' => $this->titleOff($owner),
             'report:stop' => $this->reportStop($owner),
+            'discord:' => self::DISCORD_REPLY,
             'duck:start' => $this->ducks->adminStart($owner),
             'duck:stop' => $this->ducks->adminStop($owner),
             'duck:reset' => $this->ducks->adminReset($owner),
@@ -88,11 +89,20 @@ readonly class BotChatAdminService
             default => match ($subject) {
                 'title' => 'do you mean !ol title [set, show, resume, off]',
                 'report' => 'do you mean !ol report stop',
+                'discord' => self::DISCORD_REPLY,
                 'duck' => 'do you mean !ol duck [start, stop, reset, reload, spawn, options, disable, enable]',
+                '' => 'try !ol help',
                 default => 'unknown !ol command - try !ol help',
             },
         };
     }
+
+    /**
+     * `!ol discord` points chat at the Overlabels Discord. Same in every
+     * channel, behind the same mod-or-broadcaster gate as every other verb;
+     * anything typed after it is ignored.
+     */
+    private const string DISCORD_REPLY = 'If you have questions about Overlabels, the best place to ask is our Discord. Please visit https://overlabels.com/discord';
 
     // ------- title (the living Twitch title) -------
 

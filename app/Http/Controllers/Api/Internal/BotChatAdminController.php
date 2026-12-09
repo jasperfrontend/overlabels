@@ -44,8 +44,9 @@ class BotChatAdminController extends Controller
             // Subject identifies which primitive is being managed; action is
             // the verb. Both validated downstream by the service's dispatch
             // table, so we accept any string here and let the service emit
-            // a chat-friendly error for unknown combos.
-            'subject' => 'required|string|max:20',
+            // a chat-friendly error for unknown combos. Nullable because the
+            // bot forwards a bare `!ol` too, and the service answers it.
+            'subject' => 'nullable|string|max:20',
             'action' => 'nullable|string|max:20',
             'name' => 'nullable|string|max:200',
             'payload' => 'nullable|string|max:2200',
@@ -70,7 +71,7 @@ class BotChatAdminController extends Controller
         }
 
         $reply = $this->service->dispatch($owner, [
-            'subject' => $data['subject'],
+            'subject' => $data['subject'] ?? '',
             'action' => $data['action'] ?? '',
             'name' => $data['name'] ?? '',
             'payload' => $data['payload'] ?? '',

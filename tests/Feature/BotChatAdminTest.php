@@ -532,6 +532,38 @@ it('rejects non-mod chatters', function () {
     expect(BotCommand::where('user_id', $user->id)->where('command', 'denied')->exists())->toBeFalse();
 });
 
+it('!ol discord points chat at the Overlabels Discord, whatever follows it', function () {
+    adminUser();
+    $reply = 'If you have questions about Overlabels, the best place to ask is our Discord. Please visit https://overlabels.com/discord';
+
+    postManage(managePayload(['subject' => 'discord', 'action' => '']))
+        ->assertOk()
+        ->assertJsonPath('reply', $reply);
+
+    postManage(managePayload(['subject' => 'discord', 'action' => 'please', 'badges' => ['broadcaster']]))
+        ->assertJsonPath('reply', $reply);
+});
+
+it('!ol discord obeys the same mod-or-broadcaster gate as every other !ol verb', function () {
+    adminUser();
+
+    postManage(managePayload(['subject' => 'discord', 'action' => '', 'badges' => ['vip', 'subscriber']]))
+        ->assertOk()
+        ->assertJson(['queued' => false, 'reason' => 'gate']);
+});
+
+it('answers a bare !ol and an unknown subject by pointing at !ol help', function () {
+    adminUser();
+
+    postManage(managePayload(['subject' => '', 'action' => '']))
+        ->assertOk()
+        ->assertJsonPath('reply', 'try !ol help');
+
+    postManage(managePayload(['subject' => 'banana', 'action' => 'split']))
+        ->assertOk()
+        ->assertJsonPath('reply', 'unknown !ol command - try !ol help');
+});
+
 it('returns channel_not_found for an unknown login', function () {
     postManage(managePayload([
         'channel_login' => 'nobody_here',
