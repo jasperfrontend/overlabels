@@ -80,13 +80,10 @@ Route::get('/', function (RecipeCatalog $catalog) {
     ]);
 })->name('home');
 
-Route::get('/privacy', function () {
-    return Inertia::render('Privacy');
-})->name('privacy');
-
-Route::get('/terms', function () {
-    return Inertia::render('Terms');
-})->name('terms');
+// Standalone Blade in the /about layout, not Inertia: legal pages must be
+// readable by a crawler, and every link to them is a plain <a>.
+Route::view('/privacy', 'legal.privacy')->name('privacy');
+Route::view('/terms', 'legal.terms')->name('terms');
 
 // Standalone Blade, not Inertia: the page that says who works on Overlabels has
 // to be readable by a crawler and by anyone checking a claim.

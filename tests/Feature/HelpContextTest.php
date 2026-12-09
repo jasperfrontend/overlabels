@@ -202,7 +202,7 @@ it('resolves query-string context over a real request', function () {
 });
 
 it('shares an empty list on a route with no help', function () {
-    $response = $this->get('/privacy');
+    $response = $this->get('/help/integration-presets');
 
     $response->assertOk();
 
