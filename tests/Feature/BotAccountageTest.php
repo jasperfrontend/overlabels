@@ -57,8 +57,7 @@ it('reports the chatter own account age via id lookup', function () {
     ])->assertOk()->json('reply');
 
     expect($reply)
-        ->toContain('your account was created')
-        ->toContain('7 years')
+        ->toStartWith("your account was created on April 15th, 2019. That's 7 years")
         ->toContain('2 months')
         ->toContain('ago');
 });
@@ -84,8 +83,7 @@ it('reports a target user account age via login lookup', function () {
     ])->assertOk()->json('reply');
 
     expect($reply)
-        ->toContain("@TargetUser's account was created")
-        ->toContain('4 months')
+        ->toStartWith("@TargetUser's account was created on February 15th, 2026. That's 4 months")
         ->toContain('ago');
 });
 

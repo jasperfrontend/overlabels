@@ -75,8 +75,13 @@ class BotAccountageController extends Controller
         $name = $target['display_name'] ?? $target['login'];
         $subject = $isSelfQuery ? 'your account' : "@$name's account";
 
+        // format(), not translatedFormat(): English month names and
+        // ordinals regardless of app locale, e.g. "August 16th, 2005".
+        // Helix's created_at is UTC, so the date is the UTC calendar day.
+        $date = $createdAt->format('F jS, Y');
+
         return response()->json([
-            'reply' => "$subject was created $duration ago",
+            'reply' => "$subject was created on $date. That's $duration ago",
         ]);
     }
 }
