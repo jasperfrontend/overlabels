@@ -111,6 +111,7 @@ You and your mods have these:
 | `!ol duck start` | Starts a round now, skipping the countdown. |
 | `!ol duck stop` | Ends the round with no winner and rests the pond until the next start. |
 | `!ol duck reset` | Starts the round over, with everyone who was hit back in the water. |
+| `!ol duck reload` | Tops every duck in play back up to 3 pops. The round, the hits and the quacks stay as they are. |
 | `!ol duck disable` | Switches the whole game off. `!ol duck enable` switches it back on. |
 
 ## Change the look

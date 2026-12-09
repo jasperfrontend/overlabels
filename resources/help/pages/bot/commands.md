@@ -128,8 +128,16 @@ chat-side typos too (reserved names, self-looping aliases, bad placeholder synta
 | `!ol title resume` | Mod+ | Take over again after the title was changed on Twitch by hand. |
 | `!ol title off` | Mod+ | Stop updating the title. Whatever is on Twitch stays. |
 | `!ol report stop` | Mod+ | Switch Overload Reports off: no more report pages and no more report links in chat. Switch them back on at /settings/overload-report. |
+| `!ol duck start` | Mod+ | Start a [Duck'n Quack](/help/duckn-quack) round now, skipping the countdown. |
+| `!ol duck stop` | Mod+ | End the round with no winner and rest the pond until the next start. |
+| `!ol duck reset` | Mod+ | Start the round over, with everyone who was hit back in the water. |
+| `!ol duck reload` | Mod+ | Top every duck in play back up to 3 pops. The round, the hits and the quacks stay as they are. |
+| `!ol duck spawn <n>` | Mod+ | Put fake ducks in the pond, 10 at most. `!ol duck spawn auto 2 30` adds two every 30 seconds, `!ol duck spawn auto off` stops that. |
+| `!ol duck options spawn auto <ducks> <seconds>` | Mod+ | Save what a bare `!ol duck spawn auto` means. `!ol duck options spawn pops <n>` sets how many pops a fake duck starts with. |
+| `!ol duck disable` | Mod+ | Switch Duck'n Quack off. `!ol duck enable` switches it back on. |
+| `!ol discord` | Mod+ | Point chat at the Overlabels Discord, the best place to ask questions about Overlabels. Anything typed after it is ignored. |
 | `!ol list [cmd\|alias]` | Mod+ | Print every command and alias you have. Optional filter. |
-| `!ol help [cmd\|alias\|options\|title]` | Mod+ | Print a usage line for `!ol` or one of its subverbs. |
+| `!ol help [cmd\|alias\|options\|tags\|title\|report]` | Mod+ | Print a usage line for `!ol` or one of its subverbs. |
 
 ```
 chat: !ol cmd add lol HAHA [[[bot:from_user]]]
@@ -143,10 +151,15 @@ chat: !ol alias add w !inc wins {1}
 
 chat: !ol list
 @overlabels: @mod commands: !lol !discord | aliases: !w
+
+chat: !ol discord
+@overlabels: If you have questions about Overlabels, the best place to ask is our Discord. Please visit https://overlabels.com/discord
 ```
 
 Notes worth knowing:
 
+- A bare `!ol` answers `try !ol help`, and a word `!ol` does not know answers
+  `unknown !ol command - try !ol help`. The usage line itself comes from `!ol help` only.
 - A `!ol cmd add` payload can include any template tag: `[[[c:foo]]]` for controls,
   `[[[bot:from_user]]]` for the chatter, `[[[follower_count]]]` for Helix data.
 - Alias targets use `{1}`, `{2}`, ... for positional args from the call site, and `{*}` to capture all
