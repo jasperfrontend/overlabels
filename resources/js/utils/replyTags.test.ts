@@ -154,6 +154,15 @@ describe('unguardedPlurals', () => {
     expect(unguardedPlurals('[[[c:wins]]] apples')).toEqual([]);
   });
 
+  it('flags a plural after a list sum too', () => {
+    expect(unguardedPlurals('[[[c:list:queue:sum]]] points')).toEqual(['points']);
+  });
+
+  it('skips a short word and a listed non-plural, each on its own rule', () => {
+    expect(unguardedPlurals('[[[c:list:apple:mine]]] as well')).toEqual([]);
+    expect(unguardedPlurals('[[[c:list:apple:count]]] times today')).toEqual([]);
+  });
+
   it('does not flag the live !apple reply, which handles its plural', () => {
     const reply =
       '[[[bot:from_user|mention]]] an apple a day keeps the haters away 🍎🍏 You have eaten [[[c:list:apple:mine]]] apple[[[if:c:list:apple:mine != 1]]]s[[[endif]]] so far!';
