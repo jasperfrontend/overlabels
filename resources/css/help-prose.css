@@ -114,7 +114,10 @@
     @apply border-b border-sidebar-border/50 py-2 pr-4 align-top text-foreground;
   }
 
-  .help-prose tbody td code {
+  /* Only the first column's code stays on one line (usually the command or
+     tag the row is about). Code in a description wraps like the words around
+     it, or one long example pushes the table under the page's sidebar. */
+  .help-prose tbody td:first-child code {
     @apply whitespace-nowrap;
   }
 
