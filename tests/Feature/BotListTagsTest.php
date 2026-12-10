@@ -211,6 +211,22 @@ it('counts entries that are the invoker by display name or login, ignoring case'
         ]))->toBe('0');
 });
 
+it('counts :mine entries matching the login alone when the display name differs', function () {
+    $user = makeListUser();
+    OptionSet::create([
+        'user_id' => $user->id,
+        'slug' => 'apple',
+        'items' => ['jasper', 'Jasper', 'ジャスパー', 'Alice'],
+    ]);
+
+    $resolved = app(BotCommandResolver::class)->resolve($user, '[[[c:list:apple:mine]]]', [
+        'from_user' => 'ジャスパー',
+        'from_user_login' => 'jasper',
+    ]);
+
+    expect($resolved)->toBe('3');
+});
+
 it('matches :mine exactly, never as a substring', function () {
     $user = makeListUser();
     OptionSet::create(['user_id' => $user->id, 'slug' => 'apple', 'items' => ['JasperDiscovers', 'Jas']]);
