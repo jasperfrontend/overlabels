@@ -111,7 +111,7 @@ Every message carries flags you can test with a conditional:
 
 ## How many messages show
 
-The window is 50 messages by default. Change it under **Foreach caps** on
+The window is 50 messages by default. Change it under **Foreach loop limits** on
 [your account settings](/settings/account) - the overlay picks up the new size the next time it loads.
 
 Set it to what your layout can actually fit. A window taller than the space you gave it just means the

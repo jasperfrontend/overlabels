@@ -3,14 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Events\ListUpdated;
-use App\Models\BotBuiltin;
-use App\Models\BotCommand;
-use App\Models\ListAppender;
 use App\Models\ListMetaCommand;
 use App\Models\ListSnapshot;
 use App\Models\OptionSet;
-use App\Models\RecipeChatTrigger;
 use App\Services\Lists\ListActionService;
+use App\Support\CommandNames;
 use App\Support\ListItems;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -206,24 +203,9 @@ class ListActionWebController extends Controller
             'command' => [
                 'required', 'string', 'max:30', 'regex:/^[a-z][a-z0-9_]*$/',
                 function ($attribute, $value, $fail) use ($userId) {
-                    $cmd = strtolower($value);
-                    if (BotBuiltin::where('user_id', $userId)->where('command', $cmd)->exists()) {
-                        $fail("'{$cmd}' collides with an existing built-in command.");
-
-                        return;
-                    }
-                    if (BotCommand::where('user_id', $userId)->where('command', $cmd)->exists()) {
-                        $fail("'{$cmd}' collides with an existing Bot Command.");
-
-                        return;
-                    }
-                    if (RecipeChatTrigger::where('user_id', $userId)->where('command', $cmd)->exists()) {
-                        $fail("'{$cmd}' collides with an existing recipe trigger.");
-
-                        return;
-                    }
-                    if (ListAppender::where('user_id', $userId)->where('command', $cmd)->exists()) {
-                        $fail("'{$cmd}' collides with an existing list append command.");
+                    $owner = CommandNames::owner($userId, (string) $value, CommandNames::META);
+                    if ($owner !== null) {
+                        $fail(CommandNames::refusal((string) $value, $owner));
                     }
                 },
             ],

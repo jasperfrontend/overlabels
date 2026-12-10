@@ -26,9 +26,10 @@ That's it: let it snow! Your stream just got a whole lot cozier. ❄️
 ## Design your snow
 
 From the product page, open the designer. It shows the real snow on the right and its settings on
-the left, and every change reaches OBS as you make it. Start from one of five kinds of snow:
+the left, and every change reaches OBS as you make it. Nothing falls until you pick a look or a flake
+color. Start from one of five kinds of snow:
 
-- **Gentle** - soft white flakes drifting down. The one you start with.
+- **Gentle** - soft white flakes drifting down. A good first pick.
 - **Crystals** - real snowflake crystals, white fading to ice blue, turning slowly as they fall.
 - **Blizzard** - fifteen hundred small flakes, falling fast.
 - **Pixel** - crisp square flakes, like snow in an old video game.

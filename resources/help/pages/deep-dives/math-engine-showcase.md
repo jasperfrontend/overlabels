@@ -1,6 +1,6 @@
 ---
 title: Inside the Math Engine Showcase - an Overlabels deep dive
-description: A panel-by-panel teardown of the Math Engine Showcase overlay - epicycles, a spirograph, a sweeping clock, dice, six waveforms and a bouncing counter, all built from 28 expression controls and zero JavaScript.
+description: A panel-by-panel teardown of the Math Engine Showcase overlay - epicycles, a spirograph, a sweeping clock, dice, six waveforms and a bouncing counter, all built from 28 controls (26 of them expressions) and zero JavaScript.
 heading: Inside the Math Engine Showcase
 lead: A BRB scene where every moving part is an Expression Control with its formula printed under it. This teardown walks all six panels and names the five arithmetic moves they are built from - no JavaScript anywhere.
 canonical: https://overlabels.com/help/deep-dives/math-engine-showcase
@@ -21,8 +21,8 @@ behind it. The [Math Engine guide](/help/math) covers the same functions in gene
 
 ## The one-sentence version
 
-This is a BRB scene with six live demos, and 24 of its 28 controls are pure functions of the wall
-clock - the overlay receives almost nothing from outside. The complete list of inputs: `now_ms()`
+This is a BRB scene with six live demos, and 24 of its 28 controls are formulas that read the wall
+clock (20 of them read nothing else) - the overlay receives almost nothing from outside. The complete list of inputs: `now_ms()`
 and `now()` (the frame clock), one dashboard counter (`hype`) plus its automatic `_at` timestamp,
 one hand-set number (`utc_offset`), and one live Twitch value (`t.followers_total`). Everything
 else is arithmetic replayed every frame, and each panel prints its own formulas on screen - the
@@ -70,6 +70,7 @@ The comet tail behind the moon is the best CSS trick in the file. Six ghost dots
 
 ```css
 .ghost {
+...
   transform: translate(var(--mx), var(--my));
   transition: transform calc(var(--k) * 110ms) linear;
 }
@@ -120,8 +121,9 @@ dice_odd   = mod(c.dice, 2)
 ```
 
 `floor(now() / 2)` quantizes time into 2-second steps *before* it enters `sin()`, so the
-"random" value holds still for two seconds and then jumps - the same trick the bowling lane uses
-for its throw seed, but driven by the clock instead of an event.
+"random" value holds still for two seconds and then jumps. The bowling lane's throw seed uses the
+same hash but needs no `floor()`: its input is the throw's timestamp, which stays put until the
+next throw. Here `floor()` does the holding, so the clock drives the dice instead of an event.
 
 The pips are pure arithmetic on one variable:
 
@@ -129,13 +131,13 @@ The pips are pure arithmetic on one variable:
 .pip.tl, .pip.br { opacity: clamp(0, calc(var(--dice) - 1), 1); }
 .pip.tr, .pip.bl { opacity: clamp(0, calc(var(--dice) - 3), 1); }
 .pip.ml, .pip.mr { opacity: clamp(0, calc(var(--dice) - 5), 1); }
-.pip.c  { opacity: var(--odd); }
+.pip.c { opacity: var(--odd); }
 ```
 
 One diagonal pair lights from 2 up, the other from 4, the middle pair from 6, and the centre pip
 is simply `dice_odd`. That is a correct die face for all six values out of four opacity rules.
 `dice_fuse = fract(now_ms() / 2000)` rides the same 2-second wheel as a countdown bar, and the
-die squashes on each roll via `max(0, 1 - var(--fuse) * 6)` - a pulse that lives only in the
+die swells on each roll via `max(0, 1 - var(--fuse) * 6)` - a pulse that lives only in the
 first sixth of every period.
 
 ## Waveforms
@@ -194,9 +196,10 @@ scene slowly shifts palette without any element animating its own colour.
   controls table. All three are alive - they are read by other controls' expressions
   (`c.orbit_t`, `c.dice_noise`, and `c.utc_offset` inside `clk_hour`), just never by the HTML or
   CSS directly.
-- The Default column shows values like `340.73` for `clk_hour`. Those are snapshots of the
-  expression's value at export time, not meaningful defaults - an expression control recomputes
-  from its formula the moment it renders.
+- The Default column is empty for most expression controls, but the four Live counter ones carry
+  values, like `1788042014.03` for `hype_age`. Those are snapshots of the expression's value at
+  export time, not meaningful defaults - an expression control recomputes from its formula the
+  moment it renders.
 
 ## The five moves
 

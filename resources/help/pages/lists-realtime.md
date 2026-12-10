@@ -175,7 +175,8 @@ Overlabels, and your custom wheel from your own page - side by side in the same 
 ## The complete page
 
 A full, copy-paste-ready bootstrap-then-subscribe page lives in the repo at
-`docs/examples/list-data-consumer.html`. It reads slug + token from the page url so you can reuse one
+`public/examples/list-data-consumer.html`, served at
+[/examples/list-data-consumer.html](/examples/list-data-consumer.html). It reads slug + token from the page url so you can reuse one
 file for any List:
 
 ```
@@ -234,7 +235,7 @@ Subscribe (live)
   payload.items = the new array of item objects
 
 Reference consumer
-  docs/examples/list-data-consumer.html
+  public/examples/list-data-consumer.html  (served at /examples/list-data-consumer.html)
 ```
 
 New to Lists themselves? Start with [the Lists guide](/help/lists). For numeric computation on List data,

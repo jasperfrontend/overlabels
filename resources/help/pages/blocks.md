@@ -121,7 +121,7 @@ description. A good public block ships with:
 
 - a clear name and a description that says what it shows and which controls it uses,
 - a sensible suggested size,
-- fill-the-box CSS (see section 3) so it looks right at any placement size,
+- fill-the-box CSS (see [Writing block HTML and CSS](#writing-block-html-and-css)) so it looks right at any placement size,
 - sane control defaults, so it renders something meaningful the moment it's placed.
 
 Private blocks are just as useful - build a personal kit of pieces and recompose your own overlays

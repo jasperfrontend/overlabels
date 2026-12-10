@@ -220,8 +220,8 @@ class TemplateDataMapperService
 
         // ---- Goals (same as subscribers: empty rather than withheld) ----
         'goals_latest_type' => ['path' => 'goals.data.0.type', 'category' => 'goals', 'type' => 'string', 'label' => 'Latest Type', 'desc' => 'Latest goal type', 'sample' => 'follower'],
-        'goals_latest_target' => ['path' => 'goals.data.0.target', 'category' => 'goals', 'type' => 'integer', 'label' => 'Latest Target', 'desc' => 'Latest goal target amount', 'sample' => 2000],
-        'goals_latest_current' => ['path' => 'goals.data.0.current', 'category' => 'goals', 'type' => 'integer', 'label' => 'Latest Current', 'desc' => 'Latest goal current amount', 'sample' => 1234],
+        'goals_latest_target' => ['path' => 'goals.data.0.target_amount', 'category' => 'goals', 'type' => 'integer', 'label' => 'Latest Target', 'desc' => 'Latest goal target amount', 'sample' => 2000],
+        'goals_latest_current' => ['path' => 'goals.data.0.current_amount', 'category' => 'goals', 'type' => 'integer', 'label' => 'Latest Current', 'desc' => 'Latest goal current amount', 'sample' => 1234],
         'goals_latest_description' => ['path' => 'goals.data.0.description', 'category' => 'goals', 'type' => 'string', 'label' => 'Latest Description', 'desc' => 'Latest goal description', 'sample' => 'Road to 2K followers!'],
         'goals_latest_created_at' => ['path' => 'goals.data.0.created_at', 'category' => 'goals', 'type' => 'datetime', 'label' => 'Latest Created At', 'desc' => 'When the latest goal was created', 'sample' => 1777075200],
     ];

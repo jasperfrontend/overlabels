@@ -23,10 +23,14 @@ before it, and every step is a fine place to stop.
 
 ## Step 1: Chat Emote Bubbles
 
-The whole markup of Chat Emote Bubbles is eight lines:
+The markup of Chat Emote Bubbles is about forty lines, and most of them are an SVG block holding the
+drawings for its Shape look. This is the heart of it, with that block left out:
 
 ```html
-<div class="ol-bubbles look-[[[c:look]]] dir-[[[c:direction]]] spawn-[[[c:spawn]]][[[if:c:pop_after > 0]]] popping[[[endif]]]">
+<div class="ol-bubbles look-[[[c:look]]] shape-[[[c:shape]]] dir-[[[c:direction]]] spawn-[[[c:spawn]]][[[if:c:pop_after > 0]]] popping[[[endif]]]">
+  <svg class="ol-shape-defs" aria-hidden="true">
+...
+  </svg>
   [[[foreach:emotes as e]]]
   <div class="bubble" data-key="[[[e.id]]]" style="--rx: [[[e.x]]]; --ry: [[[e.y]]]; --seed: [[[e.seed]]]; --n: [[[e.n]]];">
     <div class="sway"><div class="skin">[[[e.html]]]</div></div>
@@ -51,6 +55,7 @@ The motion is plain CSS. Each emote arrives with a few numbers between 0 and 99 
 
 ```css
 .sway {
+...
   animation: ol-sway calc(2.2s + var(--seed) * 0.016s) ease-in-out calc(var(--seed) * -0.04s) infinite alternate;
 }
 ```
@@ -101,13 +106,15 @@ Bowling is where an overlay starts keeping time.
   (now_ms() - c.bowl_t * 1000) / 1000
   ```
 
-  Because it reads the clock, it is recalculated on every frame, and tags work inside the CSS as
-  well, so the stylesheet picks it up as a CSS variable:
+  Because it reads the clock, it is recalculated on every frame, and so is every control built on
+  it. Tags work inside the CSS as well, so the stylesheet picks those up as CSS variables:
 
   ```css
   :root {
-    --age: [[[c:bowl_age|round:2]]];
     --bx: [[[c:ball_x|round:3]]];
+    --by: [[[c:ball_y|round:3]]];
+    --pulse: [[[c:ball_pulse|round:3]]];
+  ...
   }
   ```
 
@@ -123,8 +130,8 @@ Read more: [Lists](/help/lists), [Expression Controls](/help/expressions), and t
 Step 3 is the whole engine in miniature: formulas that read the clock, recalculated every frame,
 handed to CSS as variables. The [Math Engine
 Showcase](https://overlabels.com/overlay/elba-elbe-bergen-rockies/public) takes that idea as far as
-it goes. It is a BRB scene with six moving panels, and 24 of its 28 controls do nothing but
-arithmetic on the clock. Its planet and moon are five lines:
+it goes. It is a BRB scene with six moving panels, and 24 of its 28 controls are formulas that
+read the clock. Its planet and moon are five lines:
 
 ```
 orbit_t  = 2 * PI * now_ms() / 12000

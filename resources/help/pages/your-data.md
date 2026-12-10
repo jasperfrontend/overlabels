@@ -58,8 +58,9 @@ Your Twitch tokens are **encrypted at rest**, like every other credential on the
 also hidden from every API response, never written to a log, and never sent to your browser. A copy
 of the database without the application's encryption key contains no usable Twitch credentials.
 
-Overlabels holds **one** write permission on your Twitch account: the one that sets your stream title
-and category, used only by [Living Twitch title](/help/living-title). Every other scope is read-only.
+Overlabels holds two permissions that act on Twitch: setting your title and category for
+[Living Twitch title](/help/living-title), and letting the @overlabels bot post in your chat.
+Everything else is read-only.
 
 ### The channel snapshot
 
@@ -105,7 +106,7 @@ your overlay keeps working even if Overlabels is down.
 There are exactly two exceptions, and both are narrow:
 
 **One message at a time.** So that `[[[c:latest_chat_message]]]` can exist, the bot sends a summary
-every 30 to 60 seconds containing a message count, the logins seen in that window, and the single most
+every 60 seconds containing a message count, the logins seen in that window, and the single most
 recent message. That one message is stored in a control and overwritten by the next summary. There is
 never a second message, and there is no history.
 
@@ -137,7 +138,8 @@ and the surplus is other people's personal data:
 | Removed on arrival | Who sends it |
 |--------------------|--------------|
 | Email address | Ko-fi, Fourthwall, Buy Me a Coffee |
-| Postal address and phone number | Ko-fi on shop orders and commissions, Buy Me a Coffee on commissions |
+| Postal address and phone number | Ko-fi on shop orders and commissions |
+| Postal address | Buy Me a Coffee on commissions |
 | Discord username and user ID | Ko-fi |
 
 These are dropped by key name wherever they appear in the message, at any depth, before anything
@@ -198,9 +200,9 @@ and stay until you clear them.
 
 **GPS**, if you use it, records your own precise location: latitude, longitude, altitude, speed,
 bearing, accuracy and phone battery, one row per ping. This is the most sensitive data on the platform
-and it is yours. If you turn on map sharing, only position, speed, bearing and tracking state are
-published; battery, accuracy and distance are deliberately withheld, and you can delay the public feed
-by up to five minutes.
+and it is yours. If you turn on map sharing, the live map publishes your position, speed and bearing, and
+nothing else from the ping; you can delay it by up to five minutes. The public page of a past session
+shows that session's route, distance, speeds, altitude range and phone battery at the start and end.
 
 ## IP addresses
 
@@ -292,6 +294,9 @@ Every high-volume table expires on a schedule:
 | Admin action log | 2 years |
 | Database backups | 30 days |
 
+Twitch events, donation and integration events, overlay access logs and alert audio are swept once
+a week, so one of those can outlive its time by up to a week. Everything else is swept daily.
+
 ## Who at Overlabels can see your data
 
 Honesty matters more than reassurance here.
@@ -302,8 +307,9 @@ also **impersonate** your account, which is a complete identity swap inside Over
 impersonating, an administrator sees and can do everything you can do in Overlabels, including editing
 your overlays and using the Twitch permissions you gave Overlabels when you connected your channel.
 
-Almost all of those permissions only read data. The one that changes anything lets Overlabels edit
-your channel's stream information, such as its title and category. Impersonation does not give anyone
+Almost all of those permissions only read data. Two act on Twitch: one lets Overlabels edit your
+channel's stream information, such as its title and category, and one lets the @overlabels bot post
+in your chat. Impersonation does not give anyone
 access to your Twitch account itself: Overlabels never sees your Twitch password, nobody can log in to
 Twitch as you through it, and nothing can be done on Twitch beyond what you authorized Overlabels to do.
 
@@ -347,7 +353,7 @@ Your login sessions go, and your event history is deleted rather than merely unl
 
 ### What deleting does not remove
 
-- **Backups**, for up to 30 days. The nightly dump your data was in has to age out on its own; nothing
+- **Backups**, for up to 30 days. The daily dump your data was in has to age out on its own; nothing
   reads it in the meantime.
 - **The fact that an administrator acted on your account**, if one ever did. The entry stays, because
   an append-only log that entries can vanish from is not a log. Your name and Twitch ID are taken out

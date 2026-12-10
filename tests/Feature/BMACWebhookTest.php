@@ -280,3 +280,27 @@ test('commission_order.created strips shipping_address from stored raw_payload',
     expect($raw['data']['commission'])->not()->toHaveKey('shipping_address');
     expect($raw['data']['commission']['name'])->toBe('Illustration & Sketch');
 });
+
+test('BMAC payloads go through the shared scrubber, so contact details under any key name are dropped', function () {
+    // BMAC used to strip four named keys itself and skip PayloadScrubber, so a
+    // contact detail under a name it had not used yet would have been stored.
+    [$user, $integration] = makeBmacIntegration();
+
+    $payload = bmacDonationPayload(71);
+    $payload['data']['phone'] = '+1 555 0100';
+    $payload['data']['commission'] = [
+        'name' => 'Sketch',
+        'billing_address' => ['street' => '1273 Chili Ave'],
+        'buyer' => ['contact_email' => 'john@example.com'],
+    ];
+
+    postBmac($integration->webhook_token, $payload)->assertStatus(200);
+
+    $raw = ExternalEvent::where('user_id', $user->id)->first()->raw_payload;
+
+    expect($raw['data'])->not()->toHaveKey('phone')
+        ->and($raw['data']['commission'])->not()->toHaveKey('billing_address')
+        ->and($raw['data']['commission']['buyer'])->not()->toHaveKey('contact_email')
+        ->and($raw['data']['commission']['name'])->toBe('Sketch')
+        ->and($raw['data']['supporter_name'])->toBe('John');
+});

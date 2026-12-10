@@ -30,7 +30,8 @@ That is all. Your chat can type `!bowl` right away.
 
 - **The pins** are your ten newest followers, each with their avatar and name. Fewer than ten
   followers so far? The lane fills the missing pins for you, so there is always a full rack.
-- **`!bowl`** puts a viewer in line. First come, first served, and everyone gets one spot.
+- **`!bowl`** puts a viewer in line, once at a time. First come, first served, and after your throw you
+  can join again.
 - **Every fifteen seconds** the next viewer in line bowls. Nobody has to call the next bowler. The
   lane shows the next few names in line and how many are waiting.
 - **The ball rolls, pins fall and the score shows.** Where the ball goes is luck. Knock all ten

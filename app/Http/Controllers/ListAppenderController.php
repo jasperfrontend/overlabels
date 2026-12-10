@@ -8,6 +8,7 @@ use App\Models\ListAppender;
 use App\Models\OptionSet;
 use App\Models\RecipeChatTrigger;
 use App\Support\BotChatGate;
+use App\Support\CommandNames;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -120,29 +121,9 @@ class ListAppenderController extends Controller
                 'max:30',
                 'regex:/^[a-zA-Z0-9_]+$/',
                 function ($attribute, $value, $fail) use ($userId, $ignoreAppenderId) {
-                    $command = strtolower($value);
-
-                    if (BotBuiltin::where('user_id', $userId)->where('command', $command)->exists()) {
-                        $fail("Command '!{$command}' collides with an existing built-in bot command.");
-
-                        return;
-                    }
-                    if (BotCommand::where('user_id', $userId)->where('command', $command)->exists()) {
-                        $fail("Command '!{$command}' collides with an existing Bot Command.");
-
-                        return;
-                    }
-                    if (RecipeChatTrigger::where('user_id', $userId)->where('command', $command)->exists()) {
-                        $fail("Command '!{$command}' collides with an existing recipe trigger.");
-
-                        return;
-                    }
-                    $q = ListAppender::where('user_id', $userId)->where('command', $command);
-                    if ($ignoreAppenderId) {
-                        $q->where('id', '!=', $ignoreAppenderId);
-                    }
-                    if ($q->exists()) {
-                        $fail("You already have a list append command '!{$command}'.");
+                    $owner = CommandNames::owner($userId, (string) $value, CommandNames::APPENDER, $ignoreAppenderId);
+                    if ($owner !== null) {
+                        $fail(CommandNames::refusal((string) $value, $owner));
                     }
                 },
             ],

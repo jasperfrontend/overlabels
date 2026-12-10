@@ -72,6 +72,7 @@ const DEDUP_LABELS: Record<string, string> = {
   none: 'no dedup',
   per_chatter: 'once per chatter',
   per_chatter_per_stream: 'once per chatter per stream',
+  once_in_list: 'once in the list at a time',
 };
 </script>
 

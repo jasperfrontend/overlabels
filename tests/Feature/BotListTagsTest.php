@@ -188,6 +188,90 @@ it('does not resolve another user\'s list', function () {
 });
 
 // ──────────────────────────────────────────────────────────────────────────────
+// :mine - entries that are the person who typed the command
+// ──────────────────────────────────────────────────────────────────────────────
+
+it('counts entries that are the invoker by display name or login, ignoring case', function () {
+    $user = makeListUser();
+    OptionSet::create([
+        'user_id' => $user->id,
+        'slug' => 'apple',
+        'items' => ['JasperDiscovers', 'Alice', 'jasperdiscovers', 'JASPERDISCOVERS', 'Bob'],
+    ]);
+
+    $resolver = app(BotCommandResolver::class);
+
+    expect($resolver->resolve($user, '[[[c:list:apple:mine]]]', [
+        'from_user' => 'JasperDiscovers',
+        'from_user_login' => 'jasperdiscovers',
+    ]))->toBe('3')
+        ->and($resolver->resolve($user, '[[[c:list:apple:mine]]]', [
+            'from_user' => 'Carol',
+            'from_user_login' => 'carol',
+        ]))->toBe('0');
+});
+
+it('matches :mine exactly, never as a substring', function () {
+    $user = makeListUser();
+    OptionSet::create(['user_id' => $user->id, 'slug' => 'apple', 'items' => ['JasperDiscovers', 'Jas']]);
+
+    $resolved = app(BotCommandResolver::class)->resolve($user, '[[[c:list:apple:mine]]]', [
+        'from_user' => 'Jas',
+        'from_user_login' => 'jas',
+    ]);
+
+    expect($resolved)->toBe('1');
+});
+
+it('resolves :mine to empty when there is no invoker', function () {
+    $user = makeListUser();
+    OptionSet::create(['user_id' => $user->id, 'slug' => 'apple', 'items' => ['Alice']]);
+
+    expect(app(BotCommandResolver::class)->resolve($user, '[[[c:list:apple:mine]]]'))->toBe('');
+});
+
+it('never re-scans a tag-shaped invoker name in :mine', function () {
+    $user = makeListUser();
+    OptionSet::create(['user_id' => $user->id, 'slug' => 'apple', 'items' => ['[[[c:list:apple:count]]]']]);
+
+    $resolved = app(BotCommandResolver::class)->resolve($user, '[[[c:list:apple:mine]]]', [
+        'from_user' => '[[[c:list:apple:count]]]',
+    ]);
+
+    expect($resolved)->toBe('1');
+});
+
+it('counts the apple just eaten in the !apple success reply', function () {
+    $user = makeListUser('apple_streamer');
+    $list = OptionSet::create([
+        'user_id' => $user->id,
+        'slug' => 'apple',
+        'items' => ['Alice', 'Alice', 'Bob'],
+        'next_item_id' => 4,
+    ]);
+    $appender = ListAppender::create([
+        'user_id' => $user->id,
+        'target_list_id' => $list->id,
+        'command' => 'apple',
+        'value_template' => '[[[bot:from_user]]]',
+        'dedup_policy' => ListAppender::DEDUP_NONE,
+        'success_reply' => '[[[bot:from_user|mention]]] You have eaten [[[c:list:apple:mine]]] apples so far!',
+    ]);
+
+    $result = app(ListAppendService::class)->fire($appender, $user, [
+        'channel_login' => 'apple_streamer',
+        'command' => 'apple',
+        'chatter_id' => '99',
+        'chatter_login' => 'alice',
+        'chatter_display_name' => 'Alice',
+        'args' => '',
+    ]);
+
+    expect($result['fired'])->toBeTrue()
+        ->and($result['reply'])->toBe('@Alice You have eaten 3 apples so far!');
+});
+
+// ──────────────────────────────────────────────────────────────────────────────
 // End-to-end: the !sighting success reply reports the post-append count
 // ──────────────────────────────────────────────────────────────────────────────
 

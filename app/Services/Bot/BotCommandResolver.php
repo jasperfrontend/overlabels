@@ -52,7 +52,11 @@ use Throwable;
  * List read tags mirror the overlay render projection (OverlayTemplateController),
  * but chat is a one-shot text sink so every value is a STATIC SNAPSHOT at resolve
  * time - nothing ticks. Supported fields: count, first, last, empty, sum, random,
- * expires_at, countdown. Deliberately omitted: the bare c:list:<slug> (raw JSON
+ * expires_at, countdown, plus the chat-only `mine`: how many entries are the
+ * person who typed the command. `mine` reads the invoker from the bot context
+ * the way `bot:from_user` does, so it needs no nested tag and nothing is ever
+ * re-scanned; with no invoker (alert messages, the Living Title) it is empty.
+ * Deliberately omitted: the bare c:list:<slug> (raw JSON
  * array string) and :json (full item objects) - dumping JSON into chat is noise -
  * plus the .N indexed scalars and foreach machinery, which aren't chat constructs.
  *
@@ -113,7 +117,7 @@ class BotCommandResolver
         // read fresh per call on purpose - a success reply reports the
         // post-append count. `rand:` tags roll per occurrence by design.
         $controls = ($snapshot ?? ControlSnapshot::for($user))->values;
-        $lists = $this->loadLists($user);
+        $lists = $this->loadLists($user, $botContext);
         $twitchTags = $dryRun ? [] : $this->loadTwitchTags($user);
 
         // Read only when the reply names it: one query, on the rare reply
@@ -229,12 +233,21 @@ class BotCommandResolver
      * array tag, :json, and the foreach-only .N / .count scalars are
      * intentionally not projected here (see class docblock).
      *
+     * @param  array<string,mixed>  $botContext
      * @return array<string,string> Map of c:list:<slug>:<field> -> value string.
      */
-    private function loadLists(User $user): array
+    private function loadLists(User $user, array $botContext = []): array
     {
         $now = now()->timestamp;
         $map = [];
+
+        // `:mine` matches an entry that IS the invoker - display name or login,
+        // ignoring case - never a substring, or a chatter named "jas" would be
+        // credited with JasperDiscovers' entries.
+        $invoker = array_values(array_unique(array_filter([
+            mb_strtolower((string) ($botContext['from_user'] ?? '')),
+            mb_strtolower((string) ($botContext['from_user_login'] ?? '')),
+        ], static fn (string $name): bool => $name !== '')));
 
         foreach (OptionSet::where('user_id', $user->id)->get() as $list) {
             $values = ListItems::values($list->items ?? []);
@@ -247,6 +260,10 @@ class BotCommandResolver
             $map[$base.':empty'] = $count === 0 ? '1' : '0';
             $map[$base.':sum'] = ListItems::sum($list->slug, $values);
             $map[$base.':random'] = $count > 0 ? $values[array_rand($values)] : '';
+            $map[$base.':mine'] = $invoker === [] ? '' : (string) count(array_filter(
+                $values,
+                static fn ($value): bool => in_array(mb_strtolower((string) $value), $invoker, true),
+            ));
 
             $expiresTs = $list->expires_at?->timestamp;
             $map[$base.':expires_at'] = $expiresTs !== null ? (string) $expiresTs : '';

@@ -130,13 +130,13 @@ trip in km. Set them once and leave them.
 
 Create each of these as an **Expression Control**, in order. Each one builds on the previous.
 
-`dLat` - latitude delta in radians
+`dlat` - latitude delta in radians
 
 ```
 (c.dest_lat - c.gps.lat) * PI / 180
 ```
 
-`dLng` - longitude delta in radians
+`dlng` - longitude delta in radians
 
 ```
 (c.dest_lng - c.gps.lng) * PI / 180

@@ -29,7 +29,7 @@ enabled in your channel) and build your own overlay from the tags below.
 - `!tower` makes the bot say how tall it is, which way it leans, how much room is left and the
   record. For the viewer who just arrived. It works while the stream is offline too.
 
-One block per viewer every 30 seconds by default, and nothing while the stream is offline, the
+One block per viewer every 5 seconds by default, and nothing while the stream is offline, the
 same confidently-live gate every per-stream counter follows. An offline attempt stores nothing and
 the bot says so.
 

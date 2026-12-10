@@ -41,7 +41,7 @@ class ListActionService
      */
     private const array ACTIONS = [
         'draw', 'clear', 'disable', 'enable', 'pop', 'clone',
-        'count', 'first', 'last', 'random', '#N', 'search', 'searchall',
+        'count', 'first', 'last', 'random', '#N', 'search', 'searchall', 'countall',
     ];
 
     /**
@@ -64,6 +64,7 @@ class ListActionService
         'random' => 'moderator',
         'search' => 'moderator',
         'searchall' => 'moderator',
+        'countall' => 'moderator',
         'pop' => 'moderator',
         'draw' => 'moderator',
         'clear' => 'moderator',
@@ -150,6 +151,7 @@ class ListActionService
             'clone' => $this->actionClone($owner, $list, $tokens, $invokerDisplayName),
             'search' => $this->actionSearch($list, $tokens, $invokerDisplayName),
             'searchall' => $this->actionSearchAll($list, $tokens, $invokerDisplayName),
+            'countall' => $this->actionCountAll($list, $tokens, $invokerDisplayName),
             default => $this->unknownActionMessage($invokerDisplayName, $action),
         };
     }
@@ -205,12 +207,12 @@ class ListActionService
 
     private function helpMessage(string $invokerName): string
     {
-        return $this->mention($invokerName).'List actions: draw, clear, disable, enable, pop first|last, clone <slug>, count, first [N], last [N], random [N], #N, search <keyword>, searchall <keyword>. Usage: !list <slug> <action>';
+        return $this->mention($invokerName).'List actions: draw, clear, disable, enable, pop first|last, clone <slug>, count, first [N], last [N], random [N], #N, search <keyword>, searchall <keyword>, countall <keyword>. Usage: !list <slug> <action>';
     }
 
     private function listHelpMessage(string $invokerName, string $slug): string
     {
-        return $this->mention($invokerName)."Actions for '$slug': draw, clear, disable, enable, pop first|last, clone <slug>, count, first [N], last [N], random [N], #N, search <keyword>, searchall <keyword>";
+        return $this->mention($invokerName)."Actions for '$slug': draw, clear, disable, enable, pop first|last, clone <slug>, count, first [N], last [N], random [N], #N, search <keyword>, searchall <keyword>, countall <keyword>";
     }
 
     private function unknownActionMessage(string $invokerName, string $action): string
@@ -432,6 +434,31 @@ class ListActionService
         }
 
         return $body;
+    }
+
+    /**
+     * How many entries match, with exactly searchall's rule (case-insensitive
+     * substring), so the number always equals the matches searchall lists.
+     * Counts ENTRIES, not occurrences inside one entry.
+     *
+     * @param  array<int, string>  $tokens
+     */
+    private function actionCountAll(OptionSet $list, array $tokens, string $invokerName): string
+    {
+        if ($tokens === []) {
+            return $this->mention($invokerName)."countall needs a keyword: !list $list->slug countall <keyword>";
+        }
+
+        $keyword = implode(' ', $tokens);
+
+        $count = 0;
+        foreach (ListItems::values($list->items ?? []) as $item) {
+            if (stripos((string) $item, $keyword) !== false) {
+                $count++;
+            }
+        }
+
+        return $this->truncate("'$keyword' matches $count ".($count === 1 ? 'entry' : 'entries')." in '$list->slug'.");
     }
 
     // ─────────────────────────────────────────────────────────────────

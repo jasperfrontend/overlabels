@@ -125,6 +125,45 @@ it('deduplicates per chatter when dedup_policy = per_chatter', function () {
         ->and(ListItems::values($list->fresh()->items))->toBe(['Alice']);
 });
 
+it('once_in_list refuses a viewer already waiting, and lets them back in once their name leaves the list', function () {
+    // Follower Bowling's !bowl: one spot in line at a time, and bowling again
+    // after your throw. per_chatter is lifetime, so it locked viewers out for good.
+    $user = appenderUser();
+    $list = appenderList($user, 'lane');
+    $appender = appenderRow($user, $list, ['command' => 'bowl', 'dedup_policy' => ListAppender::DEDUP_ONCE_IN_LIST]);
+    $svc = app(ListAppendService::class);
+
+    expect($svc->fire($appender, $user, appenderFirePayload(['command' => 'bowl']))['fired'])->toBeTrue();
+
+    $again = $svc->fire($appender, $user, appenderFirePayload(['command' => 'bowl']));
+    expect($again['fired'])->toBeFalse()
+        ->and($again['reason'])->toBe('already_in_list');
+
+    // The lane pops Alice to bowl.
+    $list->fresh()->update(['items' => []]);
+
+    expect($svc->fire($appender, $user->fresh(), appenderFirePayload(['command' => 'bowl']))['fired'])->toBeTrue()
+        ->and(ListItems::values($list->fresh()->items))->toBe(['Alice']);
+});
+
+it('once_in_list matches the waiting name ignoring case', function () {
+    $user = appenderUser();
+    $list = appenderList($user, 'lane', ['alice']);
+    $appender = appenderRow($user, $list, ['command' => 'bowl', 'dedup_policy' => ListAppender::DEDUP_ONCE_IN_LIST]);
+
+    $result = app(ListAppendService::class)->fire($appender, $user, appenderFirePayload(['command' => 'bowl']));
+
+    expect($result['fired'])->toBeFalse()
+        ->and(ListItems::values($list->fresh()->items))->toBe(['alice']);
+});
+
+it('installs Follower Bowling with the once_in_list rule on !bowl', function () {
+    $manifest = json_decode(file_get_contents(resource_path('recipes/follower-bowling/manifest.json')), true);
+    $bowl = collect($manifest['installs']['list_appenders'])->firstWhere('command', '!bowl');
+
+    expect($bowl['dedup_policy'])->toBe(ListAppender::DEDUP_ONCE_IN_LIST);
+});
+
 it('allows duplicates when dedup_policy = none', function () {
     $user = appenderUser();
     $list = appenderList($user);

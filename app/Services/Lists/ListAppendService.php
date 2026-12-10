@@ -137,7 +137,7 @@ readonly class ListAppendService
                 return ['fired' => false, 'reason' => 'viewer_erased'];
             }
 
-            if (! $this->passesDedup($appender, $chatterId, $streamSessionId)) {
+            if (! $this->passesDedup($appender, $chatterId, $streamSessionId, $resolvedValue, $currentItems)) {
                 return ['fired' => false, 'reason' => 'already_in_list'];
             }
 
@@ -215,8 +215,22 @@ readonly class ListAppendService
     /**
      * Dedup check. Returns true if the fire is allowed to proceed.
      */
-    private function passesDedup(ListAppender $appender, string $chatterId, ?int $streamSessionId): bool
+    /**
+     * @param  array<int,mixed>  $currentItems
+     */
+    private function passesDedup(ListAppender $appender, string $chatterId, ?int $streamSessionId, string $value, array $currentItems): bool
     {
+        if ($appender->dedup_policy === ListAppender::DEDUP_ONCE_IN_LIST) {
+            $needle = mb_strtolower($value);
+            foreach (ListItems::values($currentItems) as $item) {
+                if (mb_strtolower((string) $item) === $needle) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         if ($appender->dedup_policy === ListAppender::DEDUP_NONE || $chatterId === '') {
             return true;
         }

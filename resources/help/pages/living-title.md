@@ -26,7 +26,7 @@ game name follows. You never touch the title again.
 1. Open **Settings -> Stream title**. If a yellow bar asks you to reauthorize Twitch, do that first:
    changing your title needs one permission Overlabels did not ask for before this feature existed,
    and Twitch only grants it when you log in again. Once.
-2. Write your title in the **Title template** box. Type `[[[` anywhere and use any tag from
+2. Write your title in the **Your template** box. Type `[[[` anywhere and use any tag from
    [your tags](/tags), any control as `[[[c:key]]]`, or a service control like
    `[[[c:kofi:donations_received]]]`.
 3. Watch the **Preview**. It renders with your real values as you type, and counts characters
@@ -60,8 +60,8 @@ happens, so you can shorten the template rather than find out on your channel pa
 
 ## Examples
 
-Every one of these works as written. On the settings page, **Browse examples** above the template
-box puts any of them in with one click. Or copy it into the box yourself, or type `!ol title set `
+Every one of these works as written. On the settings page, **Browse N examples** (N is how many there are) above the
+template box puts any of them in with one click. Or copy it into the box yourself, or type `!ol title set `
 in front of it in chat.
 
 ### The follower goal
@@ -256,7 +256,9 @@ the category is.
 ## Good to know
 
 - **Moderators can set the title from chat.** They can in the Twitch dashboard too. If you would
-  rather they did not, keep the bot's `!ol` for yourself by not modding it.
+  rather they did not, set **Who can use it** for `!ol` to `broadcaster` on
+  [Settings -> Built-in commands](/settings/bot/builtins). The bot checks each chatter's badge
+  against that tier.
 - **A template made only of tags that are all empty is never written.** Your title is not blanked
   because a value happened to be missing.
 - **Whitespace is tidied.** Runs of spaces and line breaks become one space before the write, so the

@@ -59,21 +59,20 @@ pass a number to fix decimal places.
 
 ## `|currency` - Currency formatting
 
-Formats a number as a currency value with the proper symbol, decimal places, and separators for your
-locale.
+Formats a number as money. Give it a three-letter [ISO 4217](https://en.wikipedia.org/wiki/ISO_4217)
+currency code and you get that currency's symbol, decimal places, and your locale's separators.
 
-Without arguments, the currency is determined by your locale (EUR for Dutch, GBP for British, USD for
-American, etc.). Pass a three-letter [ISO 4217](https://en.wikipedia.org/wiki/ISO_4217) currency code to
-override.
+Without a code it prints a plain number with two decimals. Your locale says how to write money, not
+which money arrived, so the symbol is always yours to choose.
 
 | Tag | Raw value | en-US | nl-NL |
 |---|---|---|---|
-| `[[[c:goal\|currency]]]` | 42.5 | $42.50 | € 42,50 |
+| `[[[c:goal\|currency]]]` | 42.5 | 42.50 | 42.50 |
 | `[[[c:goal\|currency:EUR]]]` | 42.5 | €42.50 | € 42,50 |
 | `[[[c:goal\|currency:JPY]]]` | 4250 | ¥4,250 | JP¥ 4.250 |
 
-**Tip:** If your streaming currency differs from your locale's default, just pass the code explicitly. A
-Dutch streamer who receives USD donations can use `[[[c:kofi:latest_donation_amount|currency:USD]]]`.
+**Tip:** Pass the code of the currency your donations arrive in. A Dutch streamer who receives USD
+donations uses `[[[c:kofi:latest_donation_amount|currency:USD]]]` and gets `$42.50`.
 
 ## `|duration` - Time durations
 
@@ -161,9 +160,8 @@ The unit label is not appended. Append it yourself if you want it shown.
 | `[[[c:gps:session_max_speed\|speed:kmh]]]` | 15.5 | 55.8 | 55,8 |
 | `[[[c:gps:session_avg_speed\|speed:mph]]]` | 15.5 | 34.7 | 34,7 |
 
-**Note:** `c:gps:speed` is a legacy control that's pre-converted server-side based on your speed_unit
-setting. The newer per-session controls (`session_max_speed`, `session_avg_speed`) store raw m/s so the
-`|speed:` pipe is required to render them.
+**Note:** every GPS speed control, `c:gps:speed` included, stores raw m/s, so use the `|speed:` pipe
+to show km/h or mph.
 
 ## `|uppercase` / `|lowercase` - Text transforms
 
@@ -197,8 +195,8 @@ The default is literal - spaces and punctuation are kept:
 |---|---|---|
 | `[[[c:tips ?? 0]]]` | (empty) | 0 |
 | `[[[c:tips ?? 0]]]` | 25 | 25 |
-| `[[[c:tips\|currency ?? no tips yet]]]` | (empty) | no tips yet |
-| `[[[c:tips\|currency ?? no tips yet]]]` | 25 | $25.00 |
+| `[[[c:tips\|currency:USD ?? no tips yet]]]` | (empty) | no tips yet |
+| `[[[c:tips\|currency:USD ?? no tips yet]]]` | 25 | $25.00 |
 
 When a value is present the pipe formats it as usual; the default is only used when the value is empty,
 and it is shown verbatim (the pipe is never applied to it).
@@ -214,9 +212,8 @@ locale controls things like:
 
 - Thousands separator (comma vs period vs space)
 - Decimal separator (period vs comma)
-- Currency symbol and position
+- Where the currency symbol goes, when you give `|currency` a code
 - Date month names and ordering
-- Default currency code (USD for en-US, EUR for nl-NL, etc.)
 
 ### Changing your locale
 
@@ -280,7 +277,7 @@ same value in different formats.
 |---|---|---|
 | `\|round` | N (decimal places) | Round to N decimals (default: 0) |
 | `\|number` | N (decimal places) | Locale-aware thousands separators |
-| `\|currency` | CODE (e.g. EUR, GBP) | Locale-aware currency with symbol |
+| `\|currency` | CODE (e.g. EUR, GBP) | Currency with symbol; no code = plain two decimals |
 | `\|duration` | pattern (hh:mm:ss, mm:ss, etc.) | Seconds to human-readable time |
 | `\|date` | short, long, date, time, or pattern | Locale-aware date + time formatting |
 | `\|distance` | km, mi | Locale-aware distance, input in km |

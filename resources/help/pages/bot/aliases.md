@@ -31,7 +31,7 @@ Two surfaces, identical validation. Pick whichever fits the moment.
 
 ### From the dashboard
 
-Settings > Integrations > [Manage aliases](/settings/bot/aliases). The editor has quick-insert chips for
+Settings > [Bot aliases](/settings/bot/aliases). The editor has quick-insert chips for
 the placeholders and a "Target a command" expander listing all built-ins and your commands. It also
 renders a live example showing how a sample call site resolves. Best path when you're building a
 complicated target with multiple placeholders and want to see the rewrite preview before saving.
@@ -47,7 +47,7 @@ bot's outbox.
 ```
 
 Full `!ol alias` reference (add / edit / delete / options) lives on
-[/help/bot/commands](/help/bot/commands#ol).
+[/help/bot/commands](/help/bot/commands#ol-chat-admin).
 
 ## Placeholder syntax
 

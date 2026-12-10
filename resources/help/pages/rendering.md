@@ -90,8 +90,10 @@ Two consequences worth knowing:
 - **An alert needs a static overlay to render into.** There is no DOM otherwise. If your alerts are not
   appearing, confirm a static overlay is actually running in that browser source. See
   [Overlays vs Alerts](/help/overlays-vs-alerts).
-- **Targeting is checked at the overlay, not at the server.** An alert with no targeting configured fires
-  everywhere; one with targeting is ignored by overlays not on its list.
+- **The server decides where an alert renders.** It sends each alert with the list of overlays it may
+  render in, and an overlay not on that list ignores it. An alert with targeting goes to its targets. An
+  alert with no targeting configured goes only to your Alerts overlay once that overlay is live in OBS;
+  until then it fires everywhere.
 
 ## Overlay health
 

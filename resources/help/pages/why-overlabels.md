@@ -40,7 +40,8 @@ function. (And we're adding more integrations all the time.)
 
 Every control Overlabels tracks gets an automatic `_at` companion - a Unix timestamp of when that value
 last changed. `latest()` walks through (timestamp, value) pairs and returns the value whose timestamp is
-the largest. Same mechanism gives you `oldest()`, `max()`, and `min()`.
+the largest. Same mechanism gives you `oldest()`, `argmax()`, and `argmin()`. (`max()` and `min()` are
+there too, as plain numeric functions.)
 
 ## Add up every donation this stream (and make sense of Bits)
 
@@ -61,17 +62,21 @@ goal celebration when the combined total crosses a threshold. It's just math.
 ## Controls: the soul of the machine
 
 There's a SICK implementation of Controls in Overlabels. A Control is a named, typed, live-updating value
-you can reference anywhere in your template. Seven types:
+you can reference anywhere in your template. Nine types:
 
 - **Text** - strings you can update from the dashboard or chat
 - **Number** - integers or floats with min/max constraints
-- **Boolean** - toggles for show/hide logic
 - **Counter** - increment/decrement with chat commands or API
 - **Timer** - countup / countdown / countto, ticks locally on the overlay
-- **Random** - picks a new value every N ms within a range
+- **Date and time** - a fixed moment, for "next stream" lines and countdown targets
+- **Boolean** - toggles for show/hide logic
+- **Color** - one color with a real picker behind it
 - **Expression** - the big one. Math over every other value in the system.
+- **List writer** - appends every new value of another Control to a List
 
-Service-managed Controls (Ko-fi, Streamlabs, Fourthwall, Overlabels Mobile...)
+Number and Counter can also run in random mode, picking a new value every N ms within a range.
+
+Service-managed Controls (Ko-fi, Streamlabs, Fourthwall, Overlabels GPS...)
 auto-update from their source and cannot be manually edited - the data is *real*. User Controls are yours
 to fiddle with. Either way, every Control can be read by any Expression and targeted by any conditional.
 
@@ -151,7 +156,7 @@ explain the basics - the rest is up to you.
 
 Once you understand that every value flowing through Overlabels is just a string, number, or boolean, and
 that you can compose them with any combination of arithmetic, comparisons, logical operators, ternaries,
-and ~30 built-in functions (`sum`, `avg`, `clamp`, `sin`, `mod`, `lerp`, `floor`, `abs`, and many
+and 25 built-in functions (`sum`, `avg`, `clamp`, `sin`, `mod`, `sqrt`, `floor`, `abs`, and many
 more)... you really start to grasp what this thing can do.
 
 Read [/help/math](/help/math) in full if you like maths. If you don't, skip to the next section.

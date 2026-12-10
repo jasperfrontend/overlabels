@@ -206,7 +206,7 @@
         "value": "[[[bot:from_user]]]",
         "permissions": "everyone",
         "cooldown_seconds": 0,
-        "dedup_policy": "per_chatter"
+        "dedup_policy": "once_in_list"
       }
     ]
   }

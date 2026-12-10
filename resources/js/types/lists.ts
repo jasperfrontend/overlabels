@@ -9,7 +9,7 @@ export interface AppenderRow {
   value_template: string;
   args_empty_reply: string | null;
   success_reply: string | null;
-  dedup_policy: 'none' | 'per_chatter' | 'per_chatter_per_stream';
+  dedup_policy: 'none' | 'per_chatter' | 'per_chatter_per_stream' | 'once_in_list';
   max_size: number | null;
   enabled: boolean;
   last_fired_at: number | null;

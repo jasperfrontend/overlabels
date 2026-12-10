@@ -267,6 +267,51 @@ it('searchall needs a keyword', function () {
     expect($reply)->toContain('searchall needs a keyword');
 });
 
+it('countall counts the same entries searchall lists', function () {
+    $user = actionUser();
+    actionList($user, 'apple', ['JasperDiscovers', 'Alice', 'jasperdiscovers', 'JasperDiscovers', 'Bob', 'JASPER']);
+
+    $service = app(ListActionService::class);
+
+    expect($service->handleInvocation($user, 'apple countall jasper', 'Mod'))
+        ->toBe("'jasper' matches 4 entries in 'apple'.")
+        ->and(substr_count($service->handleInvocation($user, 'apple searchall jasper', 'Mod'), '['))->toBe(4);
+});
+
+it('countall says 1 entry and 0 entries', function () {
+    $user = actionUser();
+    actionList($user, 'apple', ['Alice', 'Bob']);
+
+    $service = app(ListActionService::class);
+
+    expect($service->handleInvocation($user, 'apple countall ali', 'Mod'))->toBe("'ali' matches 1 entry in 'apple'.")
+        ->and($service->handleInvocation($user, 'apple countall zzz', 'Mod'))->toBe("'zzz' matches 0 entries in 'apple'.");
+});
+
+it('countall needs a keyword', function () {
+    $user = actionUser();
+    actionList($user, 'apple', ['Alice']);
+
+    $reply = app(ListActionService::class)->handleInvocation($user, 'apple countall', 'Mod');
+
+    expect($reply)->toContain('countall needs a keyword')
+        ->and($reply)->toContain('@Mod');
+});
+
+it('countall is moderator+ by default and opens up per list', function () {
+    $user = actionUser();
+    $list = actionList($user, 'apple', ['Alice']);
+    $service = app(ListActionService::class);
+
+    expect($service->handleInvocation($user, 'apple countall ali', 'Viewer', []))
+        ->toBe("@Viewer - 'countall' on 'apple' is moderator+ only.");
+
+    $list->update(['chat_permissions' => ['countall' => 'everyone']]);
+
+    expect($service->handleInvocation($user, 'apple countall ali', 'Viewer', []))
+        ->toBe("'ali' matches 1 entry in 'apple'.");
+});
+
 // ──────────────────────────────────────────────────────────────────────────────
 // Per-action permission gate (chat_permissions overrides)
 // ──────────────────────────────────────────────────────────────────────────────

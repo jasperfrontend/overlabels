@@ -37,10 +37,18 @@ class ListAppender extends Model
 
     public const string DEDUP_PER_CHATTER_PER_STREAM = 'per_chatter_per_stream';
 
+    /**
+     * A queue: refused while the value this append would write is already in
+     * the list (ignoring case), allowed again the moment it leaves. Reads the
+     * list, never the history, so being popped is what lets a viewer back in.
+     */
+    public const string DEDUP_ONCE_IN_LIST = 'once_in_list';
+
     public const array DEDUP_POLICIES = [
         self::DEDUP_NONE,
         self::DEDUP_PER_CHATTER,
         self::DEDUP_PER_CHATTER_PER_STREAM,
+        self::DEDUP_ONCE_IN_LIST,
     ];
 
     protected $fillable = [

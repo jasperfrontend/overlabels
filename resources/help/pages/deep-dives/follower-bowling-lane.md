@@ -12,7 +12,7 @@ steal the techniques for your own. This is the first one. The overlay it dissect
 copyable: [Follower bowling lane](https://overlabels.com/overlay/tiber-rakahanga-bologna-apennine/public),
 and like every public overlay it has a
 [machine-readable `.md` twin](https://overlabels.com/overlay/tiber-rakahanga-bologna-apennine/public.md)
-holding the complete source and all twenty controls. Keep that open in a tab - everything below
+holding the complete source and all 26 controls (20 expressions and 6 colors). Keep that open in a tab - everything below
 quotes from it.
 
 You will want to know [Expression Controls](/help/expressions) and [Lists](/help/lists) to follow
@@ -24,13 +24,14 @@ There is no JavaScript and no random number generator anywhere. The Unix timesta
 mod pops or draws someone off the `lane` List is simultaneously the **stopwatch** (everything
 animates as a function of "seconds since that stamp") and the **dice roll** (the stamp is hashed
 into a pseudo-random outcome). Twenty expression controls turn that one number into CSS custom
-properties, and plain CSS does the rest.
+properties and a score, and plain CSS does the rest.
 
 ## The trigger chain
 
 1. `!bowl` is a bot command of type *append to a List*, with value `[[[bot:from_user]]]` - it
    pushes the chatter's own name onto the `lane` List. The queue panel on the left just reads
-   `[[[c:list:lane:count]]]` and loops the first three names with a `foreach`.
+   `[[[c:list:lane:count]]]` and loops the first five names with a `foreach` (`loop.index <= 4`,
+   counting from 0).
 2. `!list lane pop first` (take the front of the queue) or `!list lane draw` (raffle) removes one
    entry. The installed product does the pop itself, one every fifteen seconds whenever someone
    is in line, first come first served; a hand-built copy is driven by those two commands.
@@ -54,8 +55,8 @@ properties, and plain CSS does the rest.
 (now_ms() - c.bowl_t * 1000) / 1000
 ```
 
-Because it uses `now_ms()`, the expression engine re-evaluates it continuously, so `--age` (and
-everything derived from it) ticks every frame. That is a requestAnimationFrame loop, smuggled in
+Because it uses `now_ms()`, the expression engine re-evaluates it continuously, so `bowl_age` (and
+every control derived from it) ticks every frame. That is a requestAnimationFrame loop, smuggled in
 through a formula. Every visibility flag, the ball position, each pin's fall: all pure functions
 of `bowl_age`, with no state stored anywhere.
 
@@ -113,8 +114,8 @@ x and second y":
 | 0 - 3.5 | bowler name appears, ball pulses at the foul line | `bowler_show`, `ball_pulse` |
 | 3.5 - 5.1 | the roll: `ball_x` goes 0 to 1 over 1.6 s | `clamp((c.bowl_age - 3.5) / 1.6, 0, 1)` |
 | 5.1 - 5.55 | pins topple, one every 50 ms, front to back | `pin_N`: `knocked > N && age > 5.1 + 0.05 * N` |
-| 5.2 | the score fades in (STRIKE! / GUTTER / N PINS) | `bowl_show` plus an if/elseif in the HTML |
-| 12 | every flag returns 0: ball vanishes, pins stand up | the `&& c.bowl_age < 12` clause in everything |
+| 5.2 | the score fades in (the pin count over "strike!", "gutter ball" or "of 10", plus a STRIKE! banner on a strike) | `bowl_show` plus an if/elseif in the HTML |
+| 12 | every flag returns 0: the ball dims back onto the approach, pins stand up | the `&& c.bowl_age < 12` clause in everything |
 
 That last row is the reset. There is no "reset" control and nothing to clean up - once the age
 passes 12, every expression evaluates to 0 again and the lane is idle until the next pop or draw
@@ -123,29 +124,52 @@ writes a fresh timestamp.
 ## The CSS half
 
 The overlay's `:root` block is where expressions become pixels. Tags resolve inside CSS too, so
-each control lands as a custom property:
+the controls land as custom properties:
 
 ```css
 :root {
-  --age: [[[c:bowl_age|round:2]]];
   --bx: [[[c:ball_x|round:3]]];
+  --by: [[[c:ball_y|round:3]]];
+  --pulse: [[[c:ball_pulse|round:3]]];
+  --on: [[[c:ball_on]]];
+  --show: [[[c:bowl_show]]];
+  --bowler: [[[c:bowler_show]]];
   --pin0: [[[c:pin_0]]];
-  /* ...and so on for all twenty */
+...
+  --pin9: [[[c:pin_9]]];
+...
 }
 ```
 
+That is sixteen expression controls as custom properties: the ball's position, drift, wind-up and
+visibility, the score and bowler flags, and the ten pin flags. The rest of `:root` is the palette:
+the six color controls, plus a line color mixed from one of them and the monospace font.
+`bowl_age` itself never reaches the CSS - it is read only by other controls, and what ticks on
+screen is everything computed from it.
+
 The expressions output plain numbers; CSS turns them into geometry.
 
-- **The ball.** `left: calc(60px + var(--bx) * 840px)` moves it down the lane.
-  `rotate(calc(var(--bx) * 1080deg))` gives it three full revolutions of spin for free - spin
-  proportional to distance travelled. And on a gutter throw, `ball_y` is `c.ball_x * c.ball_x`: a
-  parabola, so the ball curves off increasingly hard, scaled by `translateY` straight into the
-  gutter.
+- **The ball.** It sits at a fixed spot behind the foul line (`left: 430px; top: 840px`) and
+  every bit of motion is one transform:
+
+  ```css
+    transform:
+      translate(calc(var(--on) * var(--by) * 312px), calc(var(--on) * var(--bx) * -560px))
+      scale(calc(var(--pulse) * (1 - var(--on) * var(--bx) * 0.32)))
+      rotate(calc(var(--on) * var(--bx) * 1080deg));
+  ```
+
+  `--bx` carries it 560 px up the lane, shrinks it by about a third as it goes (the lane is seen
+  from the bowler), and gives it three full revolutions of spin for free - spin proportional to
+  distance traveled. `--pulse` is the wind-up throb. And on a gutter throw, `ball_y` is
+  `c.ball_x * c.ball_x`: a parabola, so `--by` pushes the ball sideways increasingly hard, up to
+  312 px straight into the gutter. `--on` multiplies all of it, so between throws the ball rests
+  on the approach.
 - **The pins.** Each `pin_N` control is a binary 0 or 1, but the `.pin` rule declares
-  `transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.6, 1)` - an overshooting curve - so the
-  instant flip becomes an animated topple with a little bounce. The `--fall` value drives a 78
-  degree rotation, a shove sideways and a fade, and the 50 ms stagger between `pin_0` and `pin_9`
-  is what sells it as a physical chain reaction.
+  `transform 0.35s cubic-bezier(0.3, 1.4, 0.6, 1)` as its transition - an overshooting curve - so
+  the instant flip becomes an animated topple with a little bounce. The `--fall` value drives an
+  80 degree rotation toward the side the pin's `--dir` names, a 36 px lift and a fade, and the
+  50 ms stagger between `pin_0` and `pin_9` is what sells it as a physical chain reaction.
 - **The pins are your followers.** The pin rack is a `foreach` over `channel_followers`, capped at
   ten, each rendering an avatar and a name. So your ten latest followers literally get knocked
   down. Each pin picks up its own fall flag by index: `--fall: var(--pin[[[loop.index]]])`.
@@ -160,13 +184,13 @@ debugging handle when you inspect the overlay inside OBS.
 ## Build it yourself
 
 Open the [overlay's public page](https://overlabels.com/overlay/tiber-rakahanga-bologna-apennine/public)
-while logged in and press **Copy**. The source and all twenty controls come with it. Three things
+while logged in and press **Copy**. The source and all 26 controls come with it. Three things
 do not, because they live outside the overlay:
 
 1. A List with the slug `lane`, created under your dashboard's Lists page.
 2. A `!bowl` bot command that appends to that List, with `[[[bot:from_user]]]` as the value.
 3. Your followers `foreach` cap at 10 (the default) on the account settings page, so all ten pins
-   render.
+   are real followers. A pin with no follower behind it renders as a dimmed stand-in.
 
 Then run `!list lane pop first` or `!list lane draw`, and watch the ball roll. The installed
 product pops for you; a hand-built copy is driven by those two commands.

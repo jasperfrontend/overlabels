@@ -53,9 +53,9 @@ that runs, because there is no later step that would run it.
 
 Inside `[[[foreach]]]` loops the same rule holds, with one extra guard: loop values are substituted
 *before* the outer pass runs, so their square brackets are converted to harmless entities first.
-That applies even to `[[[msg.html]]]`, the one chat field that is allowed to carry markup for emote
-images - brackets are defused there too, precisely so a chat message cannot sneak a tag past the
-boundary.
+That applies even to the three loop fields that are allowed to carry markup - `[[[msg.html]]]` and
+`[[[msg.badge_images]]]` in the chat loop and `html` in the emotes loop, for emote and badge images -
+brackets are defused there too, precisely so a chat message cannot sneak a tag past the boundary.
 
 ## What this means while writing templates
 

@@ -6,6 +6,7 @@ use App\Models\BotBuiltin;
 use App\Models\BotCommand;
 use App\Models\User;
 use App\Support\BotTags;
+use App\Support\CommandNames;
 use App\Support\Conditionals;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -74,20 +75,10 @@ class BotCommandValidator
 
         $command = strtolower(ltrim($data['command'], '!'));
 
-        $reserved = array_column(BotBuiltin::DEFAULTS, 'command');
-        if (in_array($command, $reserved, true)) {
+        $owner = CommandNames::owner($userId, $command, CommandNames::COMMAND, $existing?->id);
+        if ($owner !== null) {
             throw ValidationException::withMessages([
-                'command' => "'!$command' is a built-in bot command and can't be reused as a custom command.",
-            ]);
-        }
-
-        $duplicate = BotCommand::where('user_id', $userId)
-            ->where('command', $command)
-            ->when($existing, fn ($q) => $q->where('id', '!=', $existing->id))
-            ->exists();
-        if ($duplicate) {
-            throw ValidationException::withMessages([
-                'command' => "You already have a command for '!$command'.",
+                'command' => CommandNames::refusal($command, $owner),
             ]);
         }
 

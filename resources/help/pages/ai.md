@@ -43,7 +43,8 @@ text can include a donor's message or a viewer's resub message, so it is worth k
 
 Only the alert text goes, and only for alerts you set to be spoken. Nothing else about you or your
 viewers is sent with it. What ElevenLabs does with that text is covered by their terms, not ours. The
-audio comes back to Overlabels and is deleted after 7 days.
+audio comes back to Overlabels and is deleted once it is 7 days old. The cleanup runs once a week, so
+a file can stay up to a week longer than that.
 
 If you never turn on a spoken alert, Overlabels never talks to an AI service on your behalf.
 

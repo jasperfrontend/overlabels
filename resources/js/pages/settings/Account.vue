@@ -5,7 +5,6 @@ import AppearanceTabs from '@/components/AppearanceTabs.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import { type BreadcrumbItem, type ForeachCaps } from '@/types';
 import type { AppPageProps } from '@/types';
-import { getDefaultCurrency } from '@/utils/formatters';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { useConfirm } from '@/composables/useConfirm';
@@ -120,14 +119,14 @@ function exampleNumber(): string {
   }
 }
 
+// A bare |currency prints a plain two-decimal number: the locale says how to
+// write money, not which money arrived. The preview shows the pipe with a code,
+// which is the form that gets a symbol and this locale's separators.
 function exampleCurrency(): string {
   try {
-    return new Intl.NumberFormat(locale.value, {
-      style: 'currency',
-      currency: getDefaultCurrency(locale.value),
-    }).format(42.5);
+    return new Intl.NumberFormat(locale.value, { style: 'currency', currency: 'EUR' }).format(42.5);
   } catch {
-    return '$42.50';
+    return '€42.50';
   }
 }
 
@@ -212,7 +211,7 @@ function saveForeachCaps() {
               >Number: <strong class="text-foreground">{{ exampleNumber() }}</strong></span
             >
             <span
-              >Currency: <strong class="text-foreground">{{ exampleCurrency() }}</strong></span
+              >Currency with |currency:EUR: <strong class="text-foreground">{{ exampleCurrency() }}</strong></span
             >
             <span
               >Date: <strong class="text-foreground">{{ exampleDate() }}</strong></span

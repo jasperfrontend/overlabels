@@ -26,8 +26,8 @@ render *inside* a static overlay you've already built.
 ## Alerts render inside your static overlay
 
 Here's the key idea. When an alert is targeted at a static overlay, it doesn't open its own page - it's
-appended into the static overlay's DOM, right before the closing `</body>` tag. Same document, same
-stylesheet, same everything.
+mounted into the static overlay's DOM, in its own `div` right after the overlay's root element. Same
+document, same stylesheet, same everything.
 
 Say your static overlay defines a brand color and a styled avatar:
 
@@ -96,8 +96,9 @@ To render an alert inside a static overlay, open the alert and visit the **Targe
 one or more static overlays where this alert should render.
 
 > [!WARNING]
-> **Heads up:** if you don't set a target overlay, your alert renders in **ALL** of your static overlays.
-> That's usually not what you want - pick your targets deliberately.
+> **Heads up:** if you don't set a target overlay, your alert renders only in your **Alerts overlay**,
+> once that overlay is live in OBS. Until it is, the alert renders in **ALL** of your static overlays.
+> That's usually not what you want - add your Alerts overlay to OBS, or pick your targets deliberately.
 
 It's easy to mix up the two alert tabs, so to be clear:
 

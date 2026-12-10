@@ -4,7 +4,7 @@ namespace App\Services\Bot;
 
 use App\Models\BotAlias;
 use App\Models\BotBuiltin;
-use App\Models\BotCommand;
+use App\Support\CommandNames;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -53,29 +53,10 @@ class BotAliasValidator
         $command = strtolower(ltrim($data['command'], '!'));
         $target = $this->normalizeTargetTemplate($data['target_template']);
 
-        $reservedBuiltins = array_column(BotBuiltin::DEFAULTS, 'command');
-        if (in_array($command, $reservedBuiltins, true)) {
+        $owner = CommandNames::owner($userId, $command, CommandNames::ALIAS, $existing?->id);
+        if ($owner !== null) {
             throw ValidationException::withMessages([
-                'command' => "'!$command' is a built-in bot command and can't be used as an alias name.",
-            ]);
-        }
-
-        $clashesWithCommand = BotCommand::where('user_id', $userId)
-            ->where('command', $command)
-            ->exists();
-        if ($clashesWithCommand) {
-            throw ValidationException::withMessages([
-                'command' => "You already have a command for '!$command'. Pick a different alias name.",
-            ]);
-        }
-
-        $duplicate = BotAlias::where('user_id', $userId)
-            ->where('command', $command)
-            ->when($existing, fn ($q) => $q->where('id', '!=', $existing->id))
-            ->exists();
-        if ($duplicate) {
-            throw ValidationException::withMessages([
-                'command' => "You already have an alias for '!$command'.",
+                'command' => CommandNames::refusal($command, $owner),
             ]);
         }
 

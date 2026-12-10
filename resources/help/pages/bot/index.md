@@ -2,7 +2,7 @@
 title: Twitch Bot - Overlabels Help
 description: How the @overlabels Twitch chat bot works - chat-driven controls, permission tiers, and the full command list.
 heading: Twitch Chat Bot
-lead: The @overlabels bot joins your channel as a moderator and lets you - and optionally your mods, VIPs, or viewers - change overlay controls directly from chat. No tab-switching, no dashboards during a stream.
+lead: The @overlabels bot joins your chat and lets you - and optionally your mods, VIPs, or viewers - change overlay controls directly from chat. Type /mod overlabels in your chat to make it a moderator, so it can reply. No tab-switching, no dashboards during a stream.
 canonical: https://overlabels.com/help/bot
 context: settings.bot.*
 section: Bot & chat

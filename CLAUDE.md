@@ -265,6 +265,12 @@ Browser Mode with the installed Firefox) is still an open decision.
   breaks every custom chat command in every channel for the length of the gap. `type` is
   `builtin | custom | alias | recipe_trigger | list_append | list_meta`; `custom` was `expression` until
   Aug 2026, and the rename above is the worked example of the full sequence.
+- **Every chat command name is checked by `App\Support\CommandNames::owner()`** (Dec 2026): built-ins,
+  Bot Commands, aliases, recipe triggers, List appenders and the `!list` meta-command are one namespace,
+  and the command map settles a clash silently in that order. The four save paths (both bot validators,
+  `ListAppenderController`, `ListActionWebController::saveMeta`) used to each check a different subset.
+  A new kind of chat command adds itself there, not a fifth hand-rolled check. Existing collisions in
+  prod were left as they are.
 - In the bot's `src/bot.js`, a local dispatcher must never share a name with the API function it
   imports from `overlabelsApi.js` - the inner call resolves to the dispatcher itself and recurses
   forever. Convention there is API `fireX`, local `fireXInvocation`.
@@ -604,8 +610,8 @@ Overlabels holding anything; they gave it to Ko-fi. Jasper is EU-based and treat
 constraint, not a preference.
 
 - **Two scrubbers, one on each side, both matching by KEY NAME at any depth rather than by known
-  path.** `App\Services\External\PayloadScrubber` runs in the four donation drivers (Ko-fi,
-  Fourthwall, Streamlabs, Throne - BMAC does its own explicit `unset()`s and is not in it), and
+  path.** `App\Services\External\PayloadScrubber` runs in all five donation drivers (BMAC also
+  drops `total_amount_charged` itself; it skipped the scrubber until 2026-12), and
   `App\Services\TwitchPayloadScrubber` runs in `TwitchEventSubController` **before enrichment**, so
   no avatar is fetched for a viewer about to be dropped. Name-matching is deliberate: the payloads
   that carry an address are the ones nobody has seen yet. A Ko-fi commission carries a full postal

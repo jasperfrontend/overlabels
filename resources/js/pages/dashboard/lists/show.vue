@@ -445,6 +445,11 @@ function runSearchAll() {
   if (q === null || q.trim() === '') return;
   runAction('searchall', q.trim());
 }
+function runCountAll() {
+  const q = prompt('Count entries matching what?', '');
+  if (q === null || q.trim() === '') return;
+  runAction('countall', q.trim());
+}
 function runDraw() {
   runAction('draw', '', true, `Draw a winner from '${list.value.slug}'? The winner is removed from the list.`);
 }
@@ -481,6 +486,7 @@ const ACTION_GROUPS: { title: string; items: { key: string; label: string; run?:
       { key: 'random', label: 'random', run: runRandom },
       { key: 'search', label: 'search', run: runSearch },
       { key: 'searchall', label: 'searchall', run: runSearchAll },
+      { key: 'countall', label: 'countall', run: runCountAll },
     ],
   },
   {

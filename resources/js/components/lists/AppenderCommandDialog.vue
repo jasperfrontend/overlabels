@@ -26,7 +26,7 @@ const form = ref({
   value_template: '[[[bot:from_user]]]',
   args_empty_reply: '' as string,
   success_reply: '' as string,
-  dedup_policy: 'per_chatter' as 'none' | 'per_chatter' | 'per_chatter_per_stream',
+  dedup_policy: 'per_chatter' as 'none' | 'per_chatter' | 'per_chatter_per_stream' | 'once_in_list',
   max_size: null as number | null,
   enabled: true,
 });
@@ -181,6 +181,7 @@ async function save() {
               <option value="none">None (allow duplicates)</option>
               <option value="per_chatter">Once per chatter</option>
               <option value="per_chatter_per_stream">Once per chatter per stream</option>
+              <option value="once_in_list">Once in the list at a time</option>
             </select>
             <p class="text-xs text-muted-foreground">Blank max size = unlimited. Dedup runs on each append.</p>
           </div>
@@ -215,8 +216,8 @@ async function save() {
             ></textarea>
             <p class="text-xs text-muted-foreground">
               Spoken in chat after a successful append. Same template syntax as the value template, plus this list's read tags like
-              <span class="font-mono">[[[c:list:{{ listSlug }}:count]]]</span> (resolved after the append, so the count includes it). Leave blank for
-              silent.
+              <span class="font-mono">[[[c:list:{{ listSlug }}:count]]]</span> (resolved after the append, so the count includes it), or
+              <span class="font-mono">[[[c:list:{{ listSlug }}:mine]]]</span> for how many entries are this chatter. Leave blank for silent.
             </p>
           </div>
 

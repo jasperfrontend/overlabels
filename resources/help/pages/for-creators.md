@@ -28,7 +28,7 @@ Every named value is a Control. Controls have a key, a type, and a current value
 in your overlay HTML or CSS with `[[[c:my_control]]]`. You also reference it from other Controls through
 expressions with `c.my_control`.
 
-Types: *text, number, counter, timer, boolean, datetime, expression*. Most of these are static unless you
+Types: *text, number, counter, timer, datetime, boolean, color, expression, list writer*. Most of these are static unless you
 change them. The interesting two are **timer** (ticks in real time) and **expression** (recomputes
 whenever its dependencies change).
 
@@ -190,10 +190,10 @@ what kind of effect you'd want to start with, and a rate.
 
 The rest of the help section is the developer-style reference for each primitive:
 
-- [Controls](/help/controls): the seven control types and how they behave on an overlay.
+- [Controls](/help/controls): the nine control types and how they behave on an overlay.
 - [Expression Controls](/help/expressions): the math layer in full, with the Haversine walkthrough.
 - [Integration Presets](/help/integration-presets): the catalog of every auto-managed Control across
-  Twitch, Ko-fi, Streamlabs, Fourthwall, BMAC, and Overlabels GPS.
+  Twitch, Ko-fi, Streamlabs, Fourthwall, BMAC, Throne, Chat Checkin, Chat Tower and Overlabels GPS.
 - [Math Engine](/help/math): waves, modulo wheels, pseudo-random one-liners, timestamp racing.
 - [Conditional and Event Tags](/help/conditionals): if/else logic in templates.
 - [Formatting Pipes](/help/formatting): locale-aware number, currency, duration, distance, and speed

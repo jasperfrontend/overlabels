@@ -17,7 +17,8 @@ A chatter types `!drop`, or the word you chose instead (see below). Anything aft
 but `!dropped` does not. A ball with their name on it, in their chat name colour, falls from the top,
 bounces off every peg it touches and lands in a slot. The slot's points go on the chatter's total.
 
-The middle slots pay 5 and the edges pay 1000. Most balls land near the middle, the way a real board
+On the default board of 14 rows, only the center slot pays 5, and each slot further out pays more:
+10, 20, 50, 100, 250, 500, and 1000 on the edges. Most balls land near the middle, the way a real board
 behaves, so a 1000 is rare and worth celebrating.
 
 ## Use a different word than !drop

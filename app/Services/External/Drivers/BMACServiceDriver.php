@@ -6,6 +6,7 @@ use App\Contracts\AuthenticatedExternalServiceDriver;
 use App\Contracts\ExternalServiceDriver;
 use App\Models\ExternalIntegration;
 use App\Services\External\NormalizedExternalEvent;
+use App\Services\External\PayloadScrubber;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -75,7 +76,11 @@ class BMACServiceDriver implements AuthenticatedExternalServiceDriver, ExternalS
         $rawType = (string) ($payload['type'] ?? '');
         $data = $payload['data'] ?? [];
 
-        // Build the storage-safe payload: drop email, address, and gross-charged amount.
+        // Build the storage-safe payload. PayloadScrubber removes contact and
+        // postal details by key name at any depth (supporter_email, the
+        // commission's shipping_address, and whatever BMAC names them next),
+        // like it does for every other donation service. The gross charged
+        // amount is ours to drop on top: nothing reads it.
         // The supporter's email is not captured at all. It used to be kept as a
         // sha256 in supporter_email_hash and in plaintext inside the encrypted
         // private_metadata column; nothing ever read either one back, and the
@@ -83,15 +88,9 @@ class BMACServiceDriver implements AuthenticatedExternalServiceDriver, ExternalS
         // payload. Both columns are gone.
         $rawForStorage = $payload;
         if (isset($rawForStorage['data']) && is_array($rawForStorage['data'])) {
-            unset(
-                $rawForStorage['data']['supporter_email'],
-                $rawForStorage['data']['shipping_address'],
-                $rawForStorage['data']['total_amount_charged'],
-            );
-            if (isset($rawForStorage['data']['commission']) && is_array($rawForStorage['data']['commission'])) {
-                unset($rawForStorage['data']['commission']['shipping_address']);
-            }
+            unset($rawForStorage['data']['total_amount_charged']);
         }
+        $rawForStorage = PayloadScrubber::scrub($rawForStorage);
 
         $supporterName = isset($data['supporter_name']) ? (string) $data['supporter_name'] : null;
         $description = isset($data['message']) ? (string) $data['message'] : null;

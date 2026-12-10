@@ -152,8 +152,6 @@ class GpsSessionMapController extends Controller
                 'lng' => (float) ($payload['lon'] ?? 0),
                 'speed' => (float) ($payload['spd'] ?? 0),
                 'bearing' => (float) ($payload['bearing'] ?? 0),
-                'accuracy' => (float) ($payload['acc'] ?? 0),
-                'altitude' => (float) ($payload['alt'] ?? 0),
                 'timestamp' => $ping->created_at,
             ],
             'session_id' => $payload['session_id'] ?? null,

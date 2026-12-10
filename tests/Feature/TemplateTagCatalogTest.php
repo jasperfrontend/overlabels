@@ -354,3 +354,22 @@ it('leaves channel_tags joining exactly as it was', function () {
 
     expect($mapped['channel_tags'])->toBe('Gaming, Fun, Community');
 });
+
+it('reads the latest goal numbers from the fields Helix actually sends', function () {
+    // GET helix/goals names them current_amount and target_amount, and
+    // getChannelGoals() stores the response untouched. The catalog pointed
+    // at `current` / `target`, so both tags rendered nothing for everyone.
+    $mapped = app(TemplateDataMapperService::class)->mapTwitchDataForTemplates([
+        'goals' => ['data' => [[
+            'id' => 'goal-1',
+            'type' => 'follower',
+            'description' => 'Road to 2K followers!',
+            'current_amount' => 1234,
+            'target_amount' => 2000,
+            'created_at' => '2026-12-01T12:00:00Z',
+        ]]],
+    ], '');
+
+    expect((string) $mapped['goals_latest_current'])->toBe('1234')
+        ->and((string) $mapped['goals_latest_target'])->toBe('2000');
+});

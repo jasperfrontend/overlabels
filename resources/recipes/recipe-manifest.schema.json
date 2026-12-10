@@ -704,7 +704,7 @@
               },
               "dedup_policy": {
                 "type": "string",
-                "enum": ["none", "per_chatter", "per_chatter_per_stream"],
+                "enum": ["none", "per_chatter", "per_chatter_per_stream", "once_in_list"],
                 "default": "per_chatter"
               }
             }

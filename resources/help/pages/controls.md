@@ -273,14 +273,14 @@ numbers and timestamps. First pair wins on ties.
 `max`, `min`, `sum`, and `avg` accept multiple arguments. `round` takes an optional decimals count:
 `round(0.1 + 0.2, 2)` returns the string `"0.30"` (trailing zero preserved, matching the
 [|round:2 pipe](/help/formatting)). Because the 2-arg form returns a string, put it at the end of the
-expression; further math after it concatenates instead of adding.
+expression: a `+` after it concatenates instead of adding (`-`, `*`, `/` and `%` still do math).
 
 **`sin()` `cos()` `fract()` `mod()` `PI`** - animation-friendly helpers. `sin` and `cos` take radians.
 `fract(x)` returns the fractional part (`x - floor(x)`, so `fract(-0.3) === 0.7`). `mod(a, b)` is
 floor-based modulo (GLSL-style), so `mod(-1, 5) === 4`. Use the `%` operator if you want JS remainder
 (`-1 % 5 === -1`). `PI` is a bare identifier - use `PI`, not `PI()`.
 
-Heads up on float precision: `fract(10.2)` evaluates to `0.19999999999999993`, not `0.2`. That's expected
+Heads up on float precision: `fract(10.2)` evaluates to `0.1999999999999993`, not `0.2`. That's expected
 - it's how IEEE 754 doubles work, same in every language (JavaScript, GLSL, Python, C). For animation
 math the trailing noise is invisible. For text display, pipe through a [formatter](/help/formatting) like
 `|round:2` to get a clean `0.2`.
@@ -320,7 +320,7 @@ Target: donor_history
 
 **Why this exists.** Controls hold the *current* value of something. The moment a counter bumps or a
 donation lands, the previous value is gone. A list writer keeps the trail. Once values are in a list,
-every existing [list action](/help/lists#actions) works on them:
+every existing [list action](/help/lists#the-action-vocabulary-in-detail) works on them:
 `[[[c:list:donor_history:count]]]`, foreach iteration, `:last` for the most recent, `:random` for a
 shout-out picker, and so on.
 
@@ -358,9 +358,10 @@ your overlays.
 
 ### Adding a preset control
 
-Open a **static** template, click **Add control**, and pick a preset from the **Stream Controls** dropdown
-at the top of the modal. The key, type, and label are filled in for you - you can override the label.
-Presets you've already added are hidden from the list so you can't add the same one twice.
+Open a **static** template, click **Add control**, and pick a preset from the **Ready-made** column
+beside the control types, grouped by service and searchable. The key, type, and name are filled in for
+you - you can override the name. Presets you've already added are hidden from the list so you can't add
+the same one twice.
 
 Prefer to skip the modal? Every preset tag is copy-to-clipboard on the
 [Integration presets](/help/integration-presets) reference - paste the tag straight into your overlay
@@ -413,7 +414,8 @@ Click **Add control** in the Controls tab to open the creation modal.
   after creation.
 - **Label** - an optional human-readable name displayed in the Control Panel, e.g. "Death Counter". If
   omitted, the key is used.
-- **Type** - one of: text, number, counter, timer, boolean, datetime, expression.
+- **Type** - one of nine: text, number, counter, timer, datetime, boolean, color, expression, list
+  writer.
 - **Sort order** - controls the display order in the Control Panel. Lower numbers appear first.
 - **Type-specific config** - Number and counter controls accept min, max, step, and reset value. Timer
   controls accept a mode (count up, countdown, or count to date/time). Expression controls require a
@@ -514,7 +516,7 @@ what to display.
 ## The Control Panel
 
 The **Control Panel** is a live dashboard for updating control values during your stream. It lives on the
-**Control Panel** tab of your overlay's detail page. Open it in a browser window before going live and
+**Values** tab of your overlay's detail page. Open it in a browser window before going live and
 keep it on a second monitor or phone.
 
 ### How each type works
@@ -564,7 +566,7 @@ The wizard shows a table of every control from the source overlay. For each one 
 
 ### Skipping the wizard
 
-Clicking **Skip all, take me to the copy** skips import entirely and takes you straight to your new
+Clicking **Skip all, take me to the overlay** skips import entirely and takes you straight to your new
 overlay. Your copy will have zero controls at that point. You can always add controls manually from the
 Controls tab later, as long as you give them the same keys that your overlay HTML references.
 
@@ -674,8 +676,9 @@ multiple places.
 Controls created on a static overlay can also parse inside alerts rendered on that same static overlay.
 So if your underlying static overlay has a `[[[c:myname]]]` Control, your alerts can use that value too.
 
-The important rule is scope: the Control must exist on the static overlay that the alert is rendered
-through. If it does not exist there, it will not parse.
+The important rule is scope: for what the alert draws on screen, the Control must exist on the static
+overlay that the alert is rendered through. If it does not exist there, it will not parse. An alert's
+TTS and chat lines are different: they read all of your controls, wherever they live.
 
 ## If you need more help
 

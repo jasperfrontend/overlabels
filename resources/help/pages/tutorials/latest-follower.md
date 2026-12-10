@@ -84,10 +84,10 @@ If you would rather say something than show nothing, `??` supplies a fallback:
 `[[[followers_latest_date]]]` is a timestamp. A pipe turns it into something a person reads:
 
 ```
-[[[followers_latest_user_name]]] followed on [[[followers_latest_date|date:dd MMM yyyy]]]
+[[[followers_latest_user_name]]] followed on [[[followers_latest_date|date:date]]]
 ```
 
-Dates and numbers follow the locale on [your appearance settings](/settings/appearance), so this comes
+Dates and numbers follow the locale in [your account settings](/settings/account), so this comes
 out right for your audience without you doing anything.
 
 ## Static value or alert?

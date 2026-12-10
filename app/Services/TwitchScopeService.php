@@ -27,7 +27,6 @@ class TwitchScopeService
         'channel:read:subscriptions',
         'channel:read:redemptions',
         'channel:read:goals',
-        'channel:moderate',
         'moderator:read:followers',
         'channel:read:hype_train',
         'channel:read:charity',
@@ -46,8 +45,11 @@ class TwitchScopeService
         // Badge does not render.
         'channel:bot',
         // The living title (LivingTitleService) writes the stream title and
-        // category through PATCH helix/channels. This is the only write scope
-        // the platform holds; everything above is read.
+        // category through PATCH helix/channels. With channel:bot above, one of
+        // the two scopes that act on Twitch; everything else is read.
+        // `channel:moderate` was asked for until 2026-12 and nothing used it:
+        // no EventSub type and no Helix call needs it. Existing grants keep it
+        // (LEGACY_SCOPES below still lists it as granted); it is no longer requested.
         'channel:manage:broadcast',
     ];
 

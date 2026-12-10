@@ -74,9 +74,12 @@ The snippets that are always there:
 | Bang | What it writes |
 |---|---|
 | `!chat` | A live chat feed, one line per message, in the chatter's colour with emotes rendered |
+| `!emotes` | Every emote typed in chat lately, one image each, newest last |
 | `!subs` | Your most recent subscribers, one row each |
 | `!followers` | Your most recent followers, one row each |
 | `!goals` | Your active goals with their progress |
+| `!checkins` | Viewer `!checkin` pins, one line each with place and name |
+| `!tower` | The Chat Tower blocks, bottom to top, each with its name and color |
 | `!followed` | The channels you follow, one row each |
 | `!if` | An `if` block. The cursor lands in the condition; Tab moves it to the body |
 | `!ifelse` | An `if` block with an `else` branch |

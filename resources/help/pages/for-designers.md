@@ -124,7 +124,7 @@ what a designer can spec.
 
 **Lottie is supported.** If a designer wants a complex vector animation (a celebration burst, a coin
 shower, a custom logo reveal), exporting to Lottie via After Effects + Bodymovin and dropping the JSON in
-is fine - Overlabels includes the lottie-web player. Note: lottie.host's upload UI was absorbed into
+is fine - Overlabels includes the dotLottie player. Note: lottie.host's upload UI was absorbed into
 lottiefiles.com, so new uploads go through there or tiiny.host. Existing lottie.host URLs still work.
 
 **Designer deliverable for animation:** a video reference of the desired motion (Lottie export preferred,
@@ -223,7 +223,7 @@ else can be questions during the build.
   this").
 
 > [!IMPORTANT]
-> **Bottom line.** Your static and alert overlays need to be ready for **59 presets across 8
+> **Bottom line.** Your static and alert overlays need to be ready for **86 presets across 9
 > integrations** (see [/help/integration-presets](/help/integration-presets) for the full catalog). The
 > **static overlay** holds persistent state that mutates in real time - follower counts, donation totals,
 > latest donor name, GPS speed - and has to keep showing those values readably whether they're short or
@@ -239,9 +239,9 @@ The technical pages a designer might want to skim, to see what their design will
 - [For Creators](/help/for-creators) - the system overview. What Overlabels is beneath the HTML/CSS
   surface, including the no-JS rule and why it exists.
 - [Integration Presets](/help/integration-presets) - the catalog of every live data field across Twitch,
-  Ko-fi, Streamlabs, Fourthwall, BMAC, and Overlabels GPS. Useful for marking "this is
+  Ko-fi, Streamlabs, Fourthwall, BMAC, Throne, Overlabels GPS, Chat Checkin, and Chat Tower. Useful for marking "this is
   live data" in a design handoff.
-- [Controls](/help/controls) - the seven mutable value types the streamer can adjust live during a
+- [Controls](/help/controls) - the nine mutable value types the streamer can adjust live during a
   stream.
 - [Expression Controls](/help/expressions) - how live data turns into derived values that drive design
   states (a goal-progress percentage that drives a fill-bar width, for example).

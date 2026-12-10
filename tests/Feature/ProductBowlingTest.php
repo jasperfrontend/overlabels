@@ -90,7 +90,7 @@ it('installs the lane overlay with its 26 controls, the lane list and the !bowl 
         ->and($appender->command)->toBe('bowl')
         ->and($appender->target_list_id)->toBe($list->id)
         ->and($appender->value_template)->toBe('[[[bot:from_user]]]')
-        ->and($appender->dedup_policy)->toBe('per_chatter')
+        ->and($appender->dedup_policy)->toBe('once_in_list')
         ->and($appender->enabled)->toBeTrue();
 });
 

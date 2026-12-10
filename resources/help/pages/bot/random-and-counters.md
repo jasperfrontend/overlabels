@@ -188,7 +188,7 @@ save the command.
 | `[[[counter wins]]]` | I can't read `[[[counter wins]]]`, so chat would see it exactly as written. Tag names join up with a colon and no spaces, like `[[[counter:wins]]]`. |
 | `[[rand:0-69]]` | `[[rand:0-69]]` needs three brackets on each side. Try `[[[rand:0-69]]]` instead. |
 | `[[[rand:-5-5]]]` | That isn't a valid range. Write two whole numbers low to high, like `[[[rand:0-69]]]`. Negative numbers aren't supported. |
-| `[[[rand:69]]]` | Same. Ranges need both a low and a high number. |
+| `[[[rand:69]]]` | `[[[rand:69]]]` isn't a valid range. Write two whole numbers low to high, like `[[[rand:0-69]]]`. Negative numbers aren't supported. |
 | `[[[counter:my-wins]]]` | 'my-wins' isn't a usable counter name. Use lowercase letters, numbers and underscores, starting with a letter. |
 
 The same checks run on the dashboard, where the message appears under the field.

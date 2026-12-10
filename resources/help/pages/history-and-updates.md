@@ -48,8 +48,8 @@ the version from before it and restore that.
 
 Products get better over time. When a new version of one you installed is out, the product shows an
 **Updated** badge in the product list for a few weeks, and its page says so: "You're on version 1.
-Version 2 is out", with what each newer version changed. Every product page also has a **What's new**
-list with its whole story.
+Version 2 is out", with what each newer version changed. Only the versions newer than yours are
+listed there.
 
 Nothing updates by itself. Press **Update to version 2** when it suits you, not in the middle of a
 stream. Before anything changes, the dialog tells you what the update will do with your overlay.

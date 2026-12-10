@@ -36,7 +36,7 @@ Once a List exists you can edit its items in a freeform textarea, one item per l
 or trailing whitespace, and duplicates are all preserved exactly. The only character we strip is the NUL
 byte (because it breaks JSON encoding and you didn't actually mean to type it).
 
-Some Lists are created automatically by recipes you install. Those show a "from Recipe" badge and may be
+Some Lists are created automatically by recipes you install. Those show a badge with the recipe's name and may be
 locked (the recipe declares whether you can edit the items). Locking only affects items - you can still
 disable/enable a recipe-managed List from your dashboard.
 
@@ -171,7 +171,7 @@ changes instead of polling:
 Point a Pusher/Echo client at `key/host/port`, authorize the channel by POSTing your token to
 `auth_endpoint` (the same token gates both the read and the subscribe), and every chat append, draw,
 edit, or age-out pushes the new state to your page instantly - a chatter types `!raffle` and your wheel
-grows a slice in real time. The copy-paste consumer at `docs/examples/list-data-consumer.html` does the
+grows a slice in real time. The copy-paste consumer at `public/examples/list-data-consumer.html` does the
 full bootstrap-then-subscribe dance.
 
 > [!TIP]
@@ -216,7 +216,7 @@ however you like, in plain JavaScript:
 ```
 
 That's the whole pattern: fetch the endpoint, objects out, render however you like, key by `id`. A
-copy-paste-ready version of this page lives in the repo at `docs/examples/list-data-consumer.html`.
+copy-paste-ready version of this page lives in the repo at `public/examples/list-data-consumer.html`.
 
 Once weighted and colored editing lands, the same page reads `it.weight` and `it.color` with no other
 change - that's exactly why those fields are already in the shape.
@@ -254,16 +254,17 @@ name lands in the array; the overlay updates live.
 
 Each appender configures:
 
-- **Command** - the bang word viewers type (must be unique across your custom commands, recipes, and
-  meta-commands)
+- **Command** - the bang word viewers type (no other command in your channel may already use it)
 - **Target List** - which List the appended value goes to
-- **Permission level** - everyone, follower, subscriber, vip, moderator, broadcaster
+- **Permission level** - everyone, subscriber, vip, moderator, broadcaster
 - **Cooldown** - global cooldown in seconds (broadcaster bypasses)
 - **Value template** - the string to append. Uses the same template language as
   [Bot Commands](/help/bot/commands): `[[[bot:from_user]]]`, `[[[bot:args]]]`, control reads, pipe
   formatters
 - **Empty-args reply** - what to say when the chatter forgot to type an argument the template expects
-- **Dedup policy** - `none`, `per_chatter`, or `per_chatter_per_stream`
+- **Dedup policy** - `none`, `per_chatter`, `per_chatter_per_stream`, or `once_in_list`. The last one
+  is a queue: a viewer is refused while the value they would add is already in the List (ignoring
+  case), and can join again once it leaves, for example after being drawn
 - **Max size** - hard cap; further fires silently refuse (so slot 100 actually means slot 100)
 
 **Example - raffle entry by display name, one per chatter per stream:**
@@ -278,6 +279,37 @@ Each appender configures:
 **Example - quote wall, value is whatever the viewer typed:** command `quote`, value template
 `[[[bot:from_user]]]: [[[bot:args]]]`, empty-args reply
 `@[[[bot:from_user]]] you forgot the quote! Use !quote whatever the streamer said.`
+
+### Reading a List in a chat reply
+
+An appender's success reply, and any [Bot Command](/help/bot/commands) reply, can read your Lists with
+the same tags an overlay uses: `:count`, `:first`, `:last`, `:empty`, `:sum`, `:random`, `:expires_at`
+and `:countdown`. In chat each one is read once, when the bot answers. A success reply is read after
+the append, so `[[[c:list:raffle_entries:count]]]` already includes the entry that was just added.
+
+Chat replies get one more tag that overlays don't have:
+
+| Tag | Resolves to |
+|---|---|
+| `[[[c:list:giveaway:mine]]]` | How many entries in `giveaway` are the person who typed the command. |
+
+An entry counts when it is that chatter's display name or login, ignoring case. It has to be the whole
+entry, not part of it, so a chatter called `jas` is never credited with `jasper`'s entries. That
+fits an appender whose value template is `[[[bot:from_user]]]`.
+
+**Example - a giveaway where every entry counts.** Command `enter`, target List `giveaway`, value
+template `[[[bot:from_user]]]`, dedup `none`, success reply:
+
+```
+[[[bot:from_user|mention]]] you're in! You have [[[c:list:giveaway:mine]]] entries in the giveaway.
+```
+
+The entry just added is already counted. In an overlay or an alert message nobody typed a command, so
+`:mine` renders nothing there.
+
+> [!NOTE]
+> A List stores names, not Twitch accounts. A chatter who changes their name starts again from zero
+> under the new one. To count any name from chat, mods can use `!list giveaway countall <name>`.
 
 ## The `!list` meta-command
 
@@ -306,9 +338,12 @@ Examples:
 !list shoutouts disable
 ```
 
-**Permission level is fixed to moderator and above.** The action vocabulary is destructive or
-chat-emitting, and we don't want a random chatter clearing your raffle list. Broadcaster and moderators
-can run it; everyone else's invocations are ignored silently.
+**You choose who can run each action, per List.** Every action starts out for moderators only: the
+broadcaster and moderators can run it, and a viewer who tries gets a short reply saying it is for
+moderators. To let everyone run an action, open the List on [/lists](/lists) and switch that action on
+in the **Chat actions** panel. Open up `count` or `countall` for a public leaderboard while `clear` and
+`draw` stay with your mods. The switch is per List, so opening `random` on `quotes` leaves it closed
+on `raffle_entries`. `#N` follows the switch for `first`.
 
 The command is **self-documenting**. Bare `!list` replies with global help. `!list <slug>` with no action
 replies with the per-list help. An unknown action lists the valid ones. Missing required arguments (like
@@ -328,6 +363,9 @@ The same verbs are available from both the chat `!list` command and the action b
 | `last [N]` | Replies with the last `N` items (default 1, max = list size). |
 | `random [N]` | Replies with `N` random items, without replacement (default 1). |
 | `#N` | Replies with the entry at position `N`, counting from 1. `!list quotes #2` reads the 2nd quote. Shares its permission level with `first`. |
+| `search <keyword>` | Replies with the newest entry containing the keyword, ignoring case. |
+| `searchall <keyword>` | Replies with every entry containing the keyword, newest first and numbered. |
+| `countall <keyword>` | Replies with how many entries contain the keyword: `'jasper' matches 4 entries in 'giveaway'.` It matches exactly what `searchall` lists, so the two always agree. |
 
 ### Destructive actions (auto-snapshot, broadcast)
 
@@ -474,7 +512,7 @@ When you don't want to wire a full Ko-fi or Streamlabs integration but you do wa
    ```
 
 4. Want a progress bar? Create an [Expression Control](/help/expressions) `tip_pct` with expression
-   `c.list.tips.sum / 500 * 100` and reference `[[[c:tip_pct]]]`.
+   `c.list["tips:sum"] / 500 * 100` and reference `[[[c:tip_pct]]]`.
 
 ## Things to know
 
@@ -491,17 +529,20 @@ The random tag picks once on initial render and keeps the same value across broa
 append would re-roll it and your overlay would flicker. To pick a new random item, reload the browser
 source. To pick at the moment of an action, use the chat `!list <slug> random` action instead.
 
-### Mod permission is the floor for `!list`.
+### `!list` actions start out for moderators only.
 
-The meta-command can clear, draw, disable, and clone. We don't want a viewer running `!list raffle clear`
-mid-raffle. Chat appenders (`!join`, `!raffle`) have their own independent permission setting that can be
-looser (everyone, follower, subscriber, etc).
+The meta-command can clear, draw, disable, and clone, so on a new List every action needs a moderator
+until you open it up in that List's **Chat actions** panel. Nobody runs `!list raffle clear` mid-raffle
+unless you said they could. The help replies (bare `!list`, `!list <slug>`, a misspelled action) answer
+anyone. Chat appenders (`!join`, `!raffle`) have their own separate permission setting (everyone,
+subscriber, vip, moderator or broadcaster).
 
 ### Command-name collisions are checked at save time.
 
-A chat appender's command, the `!list` meta-command, your Bot Commands, your recipe triggers, and the
-built-in commands all share the same namespace. Save-time validation refuses collisions with a clear
-error rather than silently letting one of them win at runtime.
+A chat appender's command, the `!list` meta-command, your Bot Commands, your aliases, your recipe
+triggers and the built-in commands all share one namespace. Saving any of them under a name that is
+already taken is refused with a sentence naming what has it, such as "'!enter' is already your list
+append command for 'giveaway'."
 
 ### Sweeps run every minute.
 
@@ -512,7 +553,7 @@ timing, use a timer Control instead.
 
 ### Recipe-managed Lists.
 
-Recipes can create Lists on your behalf. They show up with a "from Recipe" badge. If the recipe declared
+Recipes can create Lists on your behalf. They show up with a badge naming the recipe. If the recipe declared
 the items locked, you can't edit them - uninstall the recipe to free the List. You can still disable,
 enable, set TTLs, and use the action vocabulary against locked Lists.
 
@@ -536,16 +577,20 @@ Tags
   [[[c:list:slug:sum]]]          numeric sum of items
   [[[c:list:slug:expires_at]]]   deadline as Unix seconds
   [[[c:list:slug:countdown]]]    live seconds remaining
+  [[[c:list:slug:mine]]]         chat replies only: entries that are the chatter who typed the command
 
 Foreach
   [[[foreach:c:list:slug as item]]] [[[item]]] [[[endforeach]]]
 
-Chat - !list meta-command (mod+)
+Chat - !list meta-command (moderators only until you open an action up per List)
   !list <slug> count
   !list <slug> first [N]
   !list <slug> last [N]
   !list <slug> random [N]
   !list <slug> #N
+  !list <slug> search <keyword>
+  !list <slug> searchall <keyword>
+  !list <slug> countall <keyword>
   !list <slug> draw
   !list <slug> clear
   !list <slug> pop first|last
@@ -554,8 +599,8 @@ Chat - !list meta-command (mod+)
   !list <slug> enable
 
 In an Expression Control
-  c.list.slug.sum
-  c.list.slug.count
+  c.list["slug:sum"]
+  c.list["slug:count"]
 ```
 
 For deeper context on the template language and pipe formatters, see

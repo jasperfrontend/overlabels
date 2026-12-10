@@ -20,9 +20,13 @@ We are not Twitch, and we are not the streamer. We are the tool in between.
 directly, the same way any chat app does. Your messages go from you to Twitch to their screen. They do
 not pass through our servers and we do not store them.
 
-There is one small exception, and it is one message: so a streamer can put "most recent chatter" on
-screen, we hold the single latest message and name, and the next one replaces it. There is no history
-and no second message.
+There are two small exceptions. The first is one message: so a streamer can put "most recent chatter"
+on screen, we hold the single latest message and name, and the next one replaces it. There is no
+history and no second message.
+
+The second is names, never messages: so a streamer can show how many different people chatted this
+stream, the bot tells us which names it saw in chat. That list stays in memory, is never written to
+disk, and is gone within 12 hours.
 
 ## What we keep, and when
 
@@ -32,6 +36,7 @@ Only if you did the thing. If you have never used a chat command, most of this l
 |-----------|---------|--------------|
 | Typed a check-in command | Your Twitch name, and the city you named plus that city's coordinates | 90 days after your most recent check-in |
 | Played a chat game like the tower | Your Twitch name and your chat colour | Until the tower falls, which is usually minutes |
+| Chatted while a streamer was live | Your Twitch name, in memory only, to count how many different people chatted | Up to 12 hours, gone when the next stream starts |
 | Were added to a streamer's list | Whatever the command added, usually your name | It is the streamer's list, so until they clear it |
 | Followed, subscribed, cheered or raided | What Twitch told us: your name, your avatar picture, and what the event was | 90 days |
 | Donated through Ko-fi, Streamlabs, Fourthwall, Buy Me a Coffee or Throne | Your display name, your message and the amount | 90 days |
@@ -56,7 +61,7 @@ have no idea where in Amsterdam you are, and we never ask your device.
 ## Your name might be read out loud
 
 Some streamers have alerts that speak. If they do, the sentence, which may include your name, is sent
-to a text-to-speech service to be turned into audio. That audio file is deleted after 7 days.
+to a text-to-speech service to be turned into audio. That audio file is deleted after 7 days, at the next weekly sweep.
 
 ## How to have your data removed
 
@@ -110,7 +115,7 @@ quiet rather than telling the whole chat why your check-in did nothing.
 
 - **The stream itself.** If you were on screen, you may be in a VOD, a clip or someone's recording.
   That is Twitch and the streamer, not us, and we have no reach into it.
-- **Our backups**, for up to 30 days. We keep a nightly copy of the database in case of disaster.
+- **Our backups**, for up to 30 days. We keep a daily copy of the database in case of disaster.
   Nothing reads it in the meantime, and your data goes when that copy expires.
 - **Anything already copied** by a streamer into their own notes or overlay text.
 

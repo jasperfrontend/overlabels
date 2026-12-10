@@ -1,5 +1,33 @@
 # Changelog - December 2026
 
+## OL-2612-015 - December 10th, 2026 - feat(lists): countall, "how many are mine" in chat replies, and a real queue for !bowl
+
+Lists could tell a viewer what was in them, never how much of it was theirs. Asking for that meant
+nesting one tag inside another, which the one-pass tag rule forbids. Now a reply can just say it.
+
+- **`!list <slug> countall <keyword>`.** "'jasper' matches 4 entries in 'giveaway'." It counts exactly
+  what `searchall` lists, so the two always agree. Moderators by default, opened per List like every
+  other action, and on the List page as a button.
+- **`[[[c:list:<slug>:mine]]]` in chat replies.** How many entries are the person who typed the
+  command, by display name or login, whole entries only. "You have 3 entries in the giveaway." Overlays
+  have no one typing, so it renders nothing there.
+- **A queue rule for appenders: "Once in the list at a time".** A viewer is refused while their entry
+  is waiting and can join again once it leaves. Follower Bowling's `!bowl` uses it, so after your throw
+  you can bowl again. Existing lanes move over on deploy.
+- **One namespace for chat commands, checked once.** Built-ins, Bot Commands, aliases, product
+  commands, List appenders and the `!list` command all ask the same question before saving, and a
+  taken name is refused with one sentence naming what has it. A Bot Command can no longer quietly take
+  `!enter` away from a giveaway appender.
+- **Privacy, tightened to what the docs promise.** The public live map sends position, speed and
+  bearing only. Buy Me a Coffee payloads go through the same scrubber as every other donation service.
+  New logins stop asking for a Twitch moderation permission nothing used.
+- **Two goal tags that never worked now do.** `[[[goals_latest_current]]]` and `[[[goals_latest_target]]]`
+  read the fields Twitch actually sends.
+- **The help docs, read against the code.** Nine readers went through every guide and reference
+  entry, and about forty pages were corrected where they disagreed with the product: currency
+  formatting, control types, alert targeting, bot tiers, the deep dives of the bowling lane and the
+  math showcase, and what we keep about viewers.
+
 ## OL-2612-013 - December 8th, 2026 - feat(extension): the whole duck inside the Twitch panel, and ducks.cards/<n>
 
 Twitch denied the Duck'n Quack extension under rule 4.5: its panel linked out to overlabels.com,

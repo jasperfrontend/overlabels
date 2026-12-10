@@ -50,8 +50,9 @@ live account data - a real donor's name, actual revenue), and anything belonging
 account beyond the overlay itself. Values for controls the overlay defines are included, because
 those are the author's design defaults and are exactly what copying the overlay gives you.
 
-A private overlay returns 404, the same as its preview page - unless you are its owner. You can
-always fetch your own, because the `.md` is also the export.
+A private overlay's `.md` returns 404 - unless you are its owner. You can always fetch your own `.md`,
+because it is also the export. The preview page of a private overlay returns 404 for everyone,
+its owner included.
 
 ## The .md is the export, and it imports
 

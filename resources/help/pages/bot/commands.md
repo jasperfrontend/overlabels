@@ -34,7 +34,7 @@ chat. Requires `!enablecontrols` on your channel.
 | `!set <key> <value>` | Mod+ | Set a control to an exact value. |
 | `!increment <key> [amount]` | Mod+ | Add to a number/counter control. Amount defaults to 1. |
 | `!decrement <key> [amount]` | Mod+ | Subtract from a number/counter control. Amount defaults to 1. |
-| `!reset <key>` | Broadcaster | Reset a number or counter control back to 0. |
+| `!reset <key>` | Broadcaster | Reset a number or counter control to its reset value (0 unless the control sets another). |
 | `!enable <key>` | Mod+ | Enable a boolean control. |
 | `!disable <key>` | Mod+ | Disable a boolean control. |
 | `!toggle <key>` | Mod+ | Flip a boolean control to the opposite state. |
@@ -122,7 +122,7 @@ chat-side typos too (reserved names, self-looping aliases, bad placeholder synta
 | `!ol alias add <name> <target>` | Mod+ | Create a Bot Alias - a short command that rewrites to a longer one. |
 | `!ol alias edit <name> <target>` | Mod+ | Change what an existing alias rewrites to. |
 | `!ol alias delete <name>` | Mod+ | Remove an alias. |
-| `!ol alias options <name> <option> <value>` | Mod+ | Same options as `!ol cmd options`, applied to an alias. |
+| `!ol alias options <name> <option> <value>` | Mod+ | Tune one option on an alias. Options: cooldown, permission, enabled. |
 | `!ol title set <text>` | Mod+ | Set your living Twitch title from chat. Tags work, so `!ol title set Road to 2K \| [[[followers_total]]] followers` keeps itself true. Same rules as the settings page. |
 | `!ol title show` | Mod+ | Print the title template, whether it is on, paused or off, and what was last written to Twitch. |
 | `!ol title resume` | Mod+ | Take over again after the title was changed on Twitch by hand. |
@@ -161,7 +161,7 @@ Notes worth knowing:
 - A bare `!ol` answers `try !ol help`, and a word `!ol` does not know answers
   `unknown !ol command - try !ol help`.
 - A `!ol cmd add` payload can include any template tag: `[[[c:foo]]]` for controls,
-  `[[[bot:from_user]]]` for the chatter, `[[[follower_count]]]` for Helix data.
+  `[[[bot:from_user]]]` for the chatter, `[[[followers_total]]]` for Helix data.
 - Alias targets use `{1}`, `{2}`, ... for positional args from the call site, and `{*}` to capture all
   remaining args. Aliases can target builtins or your commands, but not other aliases (one hop only).
 - The target command's own permission still applies after an alias rewrite, so
@@ -180,13 +180,18 @@ Notes worth knowing:
 
 ## `!list` meta-command
 
-One mod-only command exposes the full action vocabulary of your Lists to chat. The shape is
-`!list <slug> <action> [args]` and the verbs cover read (`count`, `first`, `random`...), grow (`add`),
-shrink (`draw`, `pop`, `clear`), snapshot/restore, and lifecycle (`disable`, `enable`).
+One command exposes the action vocabulary of your Lists to chat. The shape is
+`!list <slug> <action> [args]` and the verbs cover reading (`count`, `first`, `random`, `search`,
+`countall`...), taking out (`draw`, `pop`, `clear`), copying (`clone`), and switching a List off and on
+(`disable`, `enable`).
+
+Every action starts out for moderators only. You can open any action to everyone, one List at a time,
+with the switches in that List's **Chat actions** panel on [/lists](/lists): `countall` on a leaderboard
+List for everyone, while `clear` and `draw` stay with your mods.
 
 | Command | Tier | What it does |
 |---|---|---|
-| `!list <slug> <action> [args]` | Mod+ | Operate on one of your Lists. ~20 actions cover read, append, draw, snapshot, clear, etc. |
+| `!list <slug> <action> [args]` | Mod+, or everyone per action | Operate on one of your Lists. A viewer running an action that is not open to them gets a reply saying it is for moderators. |
 
 ```
 chat: !list raffle count
@@ -194,7 +199,7 @@ chat: !list raffle count
 ```
 
 The verb after the slug is the action. Full action reference:
-[/help/lists - the action vocabulary in detail](/help/lists#actions).
+[/help/lists - the action vocabulary in detail](/help/lists#the-action-vocabulary-in-detail).
 
 ## Your own commands
 
@@ -203,11 +208,12 @@ each is managed from the dashboard, and three of them are also reachable through
 
 - **[Bot Aliases](/help/bot/aliases)** - short commands that rewrite to longer ones before dispatch.
   `!w 2` becomes `!inc wins 2`. Positional placeholders: `{1}`, `{2}`, `{*}`.
-- **[List Appenders](/help/lists#appenders)** - chat commands that append a chatter's input to one of
+- **[List Appenders](/help/lists#chat-appenders-viewers-grow-your-list)** - chat commands that append a chatter's input to one of
   your Lists. Raffle entries, quote walls, song requests - one verb per kind of growing list.
 
-A custom command can't claim the name of a built-in - `!control`, `!ol`, `!list`, `!ping`, etc. are
-reserved. Validation catches the collision at save time on both the dashboard and `!ol cmd add`.
+A custom command can't take a name your channel already answers to: a built-in (`!control`, `!ol`,
+`!ping`, ...), the `!list` command, an alias, a List appender or a product's chat command. Saving one
+is refused with a sentence naming what has the name, on the dashboard and in `!ol cmd add` alike.
 
 ### Random rolls and counters
 
@@ -245,7 +251,7 @@ command that uses it is refused with a reason.
 | `!followage [@user]` | Everyone | How long the chatter (or a named user) has followed this channel. |
 | `!accountage [@user]` | Everyone | How long ago a Twitch account was created. |
 | `!checkin <place>` | Everyone | Pin yourself on the streamer's map, city-level: `!checkin Rotterdam, NL`. Needs the Chat Checkin integration connected, and only works while the stream is live. |
-| `!ping` | Everyone | Liveness check. The bot says pong. |
+| `!ping` | Mod+ | Liveness check. The bot says pong. |
 
 ```
 chat: !followage
@@ -276,7 +282,7 @@ Founder counts as Sub+ on the @overlabels tier ladder. The bot doesn't model fou
 
 Every built-in command on this page has a switch and a tier of its own, per channel, on
 **Settings -> Built-in commands**. Don't want `!followage` in your chat? Switch it off and the bot
-stops answering it. Only want mods using `!ping`? Move its tier.
+stops answering it. Want everyone to be able to `!ping`? Move its tier.
 
 Two kinds stay as they are. A command a product installed - `!stack` and `!tower` from Chat Tower,
 `!checkin` from Chat Checkin - belongs to that product and is set up on the product's own page,

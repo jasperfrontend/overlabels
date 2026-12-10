@@ -81,7 +81,8 @@ Controls](/help/expressions) for the formulas.
 
 ## The bot and chat
 
-The @overlabels bot joins your channel as a moderator. You can then change your controls from chat, and
+The @overlabels bot joins your chat. Make it a moderator by typing `/mod overlabels` in your chat, so it
+can reply there. You can then change your controls from chat, and
 so can your mods, VIPs or viewers if you allow it. You do not need to switch tabs during a stream. The
 [Twitch Chat Bot](/help/bot) page explains how it works, and [Bot Commands](/help/bot/commands) lists
 every command.

@@ -57,7 +57,7 @@ appearing as a wall.
 Pictures. A Twitch emote, or a 7TV, BTTV or FFZ emote that is enabled in your channel. A Unicode emoji
 like a party popper is text, not an emote, and stays in chat.
 
-The [chat display filters](/help/chat#display-filters) apply here too: a chatter you have hidden
+The [chat display filters](/help/chat#deciding-what-gets-drawn) apply here too: a chatter you have hidden
 never puts a bubble on screen, and the `!` command filter keeps a `!so PogChamp` out of it. A message
 a moderator deletes takes its bubbles with it.
 

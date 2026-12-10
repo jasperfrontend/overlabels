@@ -13,11 +13,12 @@ currencies? See [Formatting Pipes](/help/formatting).
 
 ## Conditional Template Syntax
 
-Use conditional logic to dynamically show or hide content in your overlays based on real-time data. All
-conditionals are processed client-side for security.
+Use conditional logic to dynamically show or hide content in your overlays based on real-time data. In an
+overlay, conditionals are evaluated in the browser.
 
 `if`, `elseif`, `else` and `endif` also work in a [bot command](/help/bot/commands#conditions) reply
-and in an alert's text-to-speech and chat messages, with the same comparisons:
+and in an alert's text-to-speech and chat messages, where Overlabels evaluates them on the server
+before the message goes out, with the same comparisons:
 `[[[event.streak_months]]] month[[[if:event.streak_months != 1]]]s[[[endif]]]`. `foreach` is
 overlay-only.
 
@@ -257,8 +258,9 @@ add it when you want smooth animations on repeated items.
 Tags available in alert templates, grouped by source.
 
 BMAC, Ko-fi, Streamlabs, and Fourthwall all expose the same six core control keys. Pair
-them with `latest()`/`oldest()` over the `_at` companion timestamps to pick the most recent supporter
-across every connected service.
+them with `latest()`/`oldest()` in an [Expression Control](/help/expressions) over the `_at` companion
+timestamps to pick the most recent supporter across every connected service. Those are formula
+functions, not something you write inside `[[[if:...]]]`.
 
 ### Twitch - Basic
 
@@ -1130,7 +1132,7 @@ Seven controls track every BMAC event - donations, commissions, extras, membersh
 | `[[[c:bmac:latest_support_type]]]` | Type of the most recent support: Supporter, Commission, Extra, Membership, Subscription, or Wishlist |
 
 > [!NOTE]
-> BMAC shares the same six core control keys as Ko-fi, Streamlabs, and Fourthwall. Swap the prefix (c:kofi:, c:bmac:, etc.) and the same template renders for all four integrations. Use latest()/oldest() over the _at companion timestamps to pick the most recent supporter across services.
+> BMAC shares the same six core control keys as Ko-fi, Streamlabs, and Fourthwall. Swap the prefix (c:kofi:, c:bmac:, etc.) and the same template renders for all four integrations. Use latest()/oldest() in an [Expression Control](/help/expressions) over the _at companion timestamps to pick the most recent supporter across services; they are formula functions, not `[[[if:...]]]` syntax.
 
 #### All BMAC Events
 

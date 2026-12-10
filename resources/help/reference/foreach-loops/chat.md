@@ -8,10 +8,10 @@ Inside the loop body, reference any of these fields as `[[[alias.field]]]`, wher
 - `author` :: the chatter's display name, capitalised as they write it
 - `login` :: lowercase login - use this for comparisons, never the display name
 - `text` :: the message as plain text, emotes left as their word form
-- `html` :: the message with emotes replaced by `<img>` tags. The only foreach field rendered unescaped
+- `html` :: the message with emotes replaced by `<img>` tags. Rendered unescaped, like `badge_images` here and `html` in the emotes loop; square brackets are still defused
 - `color` :: the chatter's Twitch name colour, as a hex value
 - `badges` :: bare badge set names ("moderator subscriber"), for use as CSS classes
-- `badge_images` :: the badge artwork as `<img>` tags. Only emitted once the badge manifest has loaded
+- `badge_images` :: the badge artwork as `<img>` tags, rendered unescaped. Only emitted once the badge manifest has loaded
 - `at` :: Unix epoch seconds of when the message arrived
 - `id` :: Twitch's message id
 - `mod`, `sub`, `vip`, `broadcaster`, `first` :: flags, testable with `[[[if:alias.mod]]]`
