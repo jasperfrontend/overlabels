@@ -97,7 +97,7 @@ need, ignore the rest.
   Streamlabs, Fourthwall, BMAC, Throne, Chat Checkin, Chat Tower and Overlabels GPS - all in one
   searchable reference.
 - [**Lists**](/help/lists) - user-owned arrays of values. Raffles, queues, quote walls, leaderboards,
-  donation goals - all driven from the dashboard or chat with one primitive and fourteen verbs.
+  donation goals - all driven from the dashboard or chat with one primitive and fifteen verbs.
 - [**Lists in realtime**](/help/lists-realtime) - the builder guide: read a List as JSON, subscribe to
   live updates over WebSocket, and add your own custom page (a wheel, a leaderboard) to OBS. Step by
   step.

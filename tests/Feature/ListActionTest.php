@@ -312,6 +312,51 @@ it('countall is moderator+ by default and opens up per list', function () {
         ->toBe("'ali' matches 1 entry in 'apple'.");
 });
 
+it('mine counts the entries that are the chatter, by display name or login, ignoring case', function () {
+    // Same rule as [[[c:list:<slug>:mine]]]: whole entries only, so "jas" and
+    // "jasperfan" are not the chatter's.
+    $user = actionUser();
+    actionList($user, 'giveaway', ['Jasper', 'jasper', 'jasperfan', 'jas', 'ジャスパー', 'Alice']);
+    $service = app(ListActionService::class);
+
+    expect($service->handleInvocation($user, 'giveaway mine', 'ジャスパー', [], 'jasper'))
+        ->toBe("@ジャスパー you have 3 entries in 'giveaway'.")
+        ->and($service->handleInvocation($user, 'giveaway mine', 'Alice', [], 'alice'))
+        ->toBe("@Alice you have 1 entry in 'giveaway'.")
+        ->and($service->handleInvocation($user, 'giveaway mine', 'Bob', [], 'bob'))
+        ->toBe("@Bob you have 0 entries in 'giveaway'.");
+});
+
+it('mine is open to everyone by default and can be closed per list', function () {
+    $user = actionUser();
+    $list = actionList($user, 'giveaway', ['Viewer']);
+    $service = app(ListActionService::class);
+
+    expect($service->handleInvocation($user, 'giveaway mine', 'Viewer', [], 'viewer'))
+        ->toBe("@Viewer you have 1 entry in 'giveaway'.");
+
+    $list->update(['chat_permissions' => ['mine' => 'moderator']]);
+
+    expect($service->handleInvocation($user, 'giveaway mine', 'Viewer', [], 'viewer'))
+        ->toBe("@Viewer - 'mine' on 'giveaway' is moderator+ only.");
+});
+
+it('mine from chat counts the login the bot sends when the display name differs', function () {
+    $user = actionUser('streamer_a');
+    actionList($user, 'giveaway', ['coolviewer', 'coolviewer']);
+    ListMetaCommand::create(['user_id' => $user->id, 'command' => 'list', 'enabled' => true]);
+
+    fireListActionRequest(fireMetaPayload([
+        'chatter_login' => 'coolviewer',
+        'chatter_display_name' => 'クール',
+        'badges' => [],
+        'args' => 'giveaway mine',
+    ]))->assertOk();
+
+    expect(BotChatOutbox::where('user_id', $user->id)->latest()->first()->message)
+        ->toBe("@クール you have 2 entries in 'giveaway'.");
+});
+
 // ──────────────────────────────────────────────────────────────────────────────
 // Per-action permission gate (chat_permissions overrides)
 // ──────────────────────────────────────────────────────────────────────────────

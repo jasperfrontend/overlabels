@@ -309,7 +309,8 @@ The entry just added is already counted. In an overlay or an alert message nobod
 
 > [!NOTE]
 > A List stores names, not Twitch accounts. A chatter who changes their name starts again from zero
-> under the new one. To count any name from chat, mods can use `!list giveaway countall <name>`.
+> under the new one. A viewer can ask for their own count any time with `!list giveaway mine`, which
+> counts the same way. To count any name from chat, mods can use `!list giveaway countall <name>`.
 
 ## The `!list` meta-command
 
@@ -338,9 +339,10 @@ Examples:
 !list shoutouts disable
 ```
 
-**You choose who can run each action, per List.** Every action starts out for moderators only: the
-broadcaster and moderators can run it, and a viewer who tries gets a short reply saying it is for
-moderators. To let everyone run an action, open the List on [/lists](/lists) and switch that action on
+**You choose who can run each action, per List.** Every action except `mine` starts out for
+moderators only: the broadcaster and moderators can run it, and a viewer who tries gets a short reply
+saying it is for moderators. `mine` starts out open to everyone, because it only ever tells a viewer
+about their own entries. To let everyone run an action, open the List on [/lists](/lists) and switch that action on
 in the **Chat actions** panel. Open up `count` or `countall` for a public leaderboard while `clear` and
 `draw` stay with your mods. The switch is per List, so opening `random` on `quotes` leaves it closed
 on `raffle_entries`. `#N` follows the switch for `first`.
@@ -366,6 +368,7 @@ The same verbs are available from both the chat `!list` command and the action b
 | `search <keyword>` | Replies with the newest entry containing the keyword, ignoring case. |
 | `searchall <keyword>` | Replies with every entry containing the keyword, newest first and numbered. |
 | `countall <keyword>` | Replies with how many entries contain the keyword: `'jasper' matches 4 entries in 'giveaway'.` It matches exactly what `searchall` lists, so the two always agree. |
+| `mine` | Replies with how many entries are the viewer who asked: `@jasper you have 5 entries in 'giveaway'.` Whole entries matching their display name or login, ignoring case, the same count as `[[[c:list:giveaway:mine]]]`. Open to everyone by default. |
 
 ### Destructive actions (auto-snapshot, broadcast)
 
@@ -529,10 +532,11 @@ The random tag picks once on initial render and keeps the same value across broa
 append would re-roll it and your overlay would flicker. To pick a new random item, reload the browser
 source. To pick at the moment of an action, use the chat `!list <slug> random` action instead.
 
-### `!list` actions start out for moderators only.
+### `!list` actions start out for moderators, except `mine`.
 
 The meta-command can clear, draw, disable, and clone, so on a new List every action needs a moderator
-until you open it up in that List's **Chat actions** panel. Nobody runs `!list raffle clear` mid-raffle
+until you open it up in that List's **Chat actions** panel. The one exception is `mine`, which only
+answers a viewer about their own entries and starts out open to everyone. Nobody runs `!list raffle clear` mid-raffle
 unless you said they could. The help replies (bare `!list`, `!list <slug>`, a misspelled action) answer
 anyone. Chat appenders (`!join`, `!raffle`) have their own separate permission setting (everyone,
 subscriber, vip, moderator or broadcaster).
@@ -582,7 +586,7 @@ Tags
 Foreach
   [[[foreach:c:list:slug as item]]] [[[item]]] [[[endforeach]]]
 
-Chat - !list meta-command (moderators only until you open an action up per List)
+Chat - !list meta-command (moderators only, except mine, until you open an action up per List)
   !list <slug> count
   !list <slug> first [N]
   !list <slug> last [N]
@@ -591,6 +595,7 @@ Chat - !list meta-command (moderators only until you open an action up per List)
   !list <slug> search <keyword>
   !list <slug> searchall <keyword>
   !list <slug> countall <keyword>
+  !list <slug> mine
   !list <slug> draw
   !list <slug> clear
   !list <slug> pop first|last

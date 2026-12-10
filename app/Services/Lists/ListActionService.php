@@ -41,7 +41,7 @@ class ListActionService
      */
     private const array ACTIONS = [
         'draw', 'clear', 'disable', 'enable', 'pop', 'clone',
-        'count', 'first', 'last', 'random', '#N', 'search', 'searchall', 'countall',
+        'count', 'first', 'last', 'random', '#N', 'search', 'searchall', 'countall', 'mine',
     ];
 
     /**
@@ -51,8 +51,9 @@ class ListActionService
      * list via OptionSet->chat_permissions; the merged map is what
      * resolvePermission returns.
      *
-     * Defaults intentionally lock everything to moderator+ to preserve
-     * the pre-migration behaviour. The dashboard checkbox UI exposes a
+     * Defaults lock everything to moderator+ to preserve the
+     * pre-migration behaviour, except `mine`: it only answers for the
+     * chatter's own entries, so it starts open to everyone. The dashboard checkbox UI exposes a
      * binary everyone/moderator toggle today; the stored shape is full
      * permission level strings so a richer UI (sub/vip) can land later
      * without a migration.
@@ -65,6 +66,7 @@ class ListActionService
         'search' => 'moderator',
         'searchall' => 'moderator',
         'countall' => 'moderator',
+        'mine' => 'everyone',
         'pop' => 'moderator',
         'draw' => 'moderator',
         'clear' => 'moderator',
@@ -96,6 +98,7 @@ class ListActionService
         string $rawArgs,
         string $invokerDisplayName = '',
         ?array $badges = null,
+        string $invokerLogin = '',
     ): string {
         $tokens = preg_split('/\s+/', trim($rawArgs)) ?: [];
         $tokens = array_values(array_filter($tokens, static fn ($t) => $t !== ''));
@@ -152,6 +155,7 @@ class ListActionService
             'search' => $this->actionSearch($list, $tokens, $invokerDisplayName),
             'searchall' => $this->actionSearchAll($list, $tokens, $invokerDisplayName),
             'countall' => $this->actionCountAll($list, $tokens, $invokerDisplayName),
+            'mine' => $this->actionMine($list, $invokerDisplayName, $invokerLogin),
             default => $this->unknownActionMessage($invokerDisplayName, $action),
         };
     }
@@ -207,12 +211,12 @@ class ListActionService
 
     private function helpMessage(string $invokerName): string
     {
-        return $this->mention($invokerName).'List actions: draw, clear, disable, enable, pop first|last, clone <slug>, count, first [N], last [N], random [N], #N, search <keyword>, searchall <keyword>, countall <keyword>. Usage: !list <slug> <action>';
+        return $this->mention($invokerName).'List actions: draw, clear, disable, enable, pop first|last, clone <slug>, count, first [N], last [N], random [N], #N, search <keyword>, searchall <keyword>, countall <keyword>, mine. Usage: !list <slug> <action>';
     }
 
     private function listHelpMessage(string $invokerName, string $slug): string
     {
-        return $this->mention($invokerName)."Actions for '$slug': draw, clear, disable, enable, pop first|last, clone <slug>, count, first [N], last [N], random [N], #N, search <keyword>, searchall <keyword>, countall <keyword>";
+        return $this->mention($invokerName)."Actions for '$slug': draw, clear, disable, enable, pop first|last, clone <slug>, count, first [N], last [N], random [N], #N, search <keyword>, searchall <keyword>, countall <keyword>, mine";
     }
 
     private function unknownActionMessage(string $invokerName, string $action): string
@@ -459,6 +463,22 @@ class ListActionService
         }
 
         return $this->truncate("'$keyword' matches $count ".($count === 1 ? 'entry' : 'entries')." in '$list->slug'.");
+    }
+
+    /**
+     * How many entries are the chatter who asked, by display name or login,
+     * with the same rule as [[[c:list:<slug>:mine]]] (ListItems::countNamed).
+     */
+    private function actionMine(OptionSet $list, string $invokerName, string $invokerLogin): string
+    {
+        if (trim($invokerName) === '' && trim($invokerLogin) === '') {
+            return "mine needs a chatter: !list $list->slug mine";
+        }
+
+        $count = ListItems::countNamed(ListItems::values($list->items ?? []), [$invokerName, $invokerLogin]);
+        $who = trim($invokerName) !== '' ? $invokerName : $invokerLogin;
+
+        return $this->truncate("@$who you have $count ".($count === 1 ? 'entry' : 'entries')." in '$list->slug'.");
     }
 
     // ─────────────────────────────────────────────────────────────────

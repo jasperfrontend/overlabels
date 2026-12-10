@@ -76,6 +76,7 @@ class BotListActionController extends Controller
             (string) ($data['args'] ?? ''),
             $invoker,
             $badges,
+            (string) ($data['chatter_login'] ?? ''),
         );
 
         if ($reply !== '') {

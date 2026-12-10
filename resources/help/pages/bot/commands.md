@@ -185,7 +185,8 @@ One command exposes the action vocabulary of your Lists to chat. The shape is
 `countall`...), taking out (`draw`, `pop`, `clear`), copying (`clone`), and switching a List off and on
 (`disable`, `enable`).
 
-Every action starts out for moderators only. You can open any action to everyone, one List at a time,
+Every action except `mine` starts out for moderators only; `mine`, which tells a viewer how many
+entries are theirs, starts out open to everyone. You can open any action to everyone, one List at a time,
 with the switches in that List's **Chat actions** panel on [/lists](/lists): `countall` on a leaderboard
 List for everyone, while `clear` and `draw` stay with your mods.
 

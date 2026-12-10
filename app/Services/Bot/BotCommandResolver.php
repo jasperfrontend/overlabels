@@ -241,13 +241,12 @@ class BotCommandResolver
         $now = now()->timestamp;
         $map = [];
 
-        // `:mine` matches an entry that IS the invoker - display name or login,
-        // ignoring case - never a substring, or a chatter named "jas" would be
-        // credited with JasperDiscovers' entries.
-        $invoker = array_values(array_unique(array_filter([
-            mb_strtolower((string) ($botContext['from_user'] ?? '')),
-            mb_strtolower((string) ($botContext['from_user_login'] ?? '')),
-        ], static fn (string $name): bool => $name !== '')));
+        // `:mine` counts entries that ARE the invoker, by display name or login
+        // (ListItems::countNamed, shared with `!list <slug> mine`).
+        $invoker = array_values(array_filter([
+            (string) ($botContext['from_user'] ?? ''),
+            (string) ($botContext['from_user_login'] ?? ''),
+        ], static fn (string $name): bool => trim($name) !== ''));
 
         foreach (OptionSet::where('user_id', $user->id)->get() as $list) {
             $values = ListItems::values($list->items ?? []);
@@ -260,10 +259,7 @@ class BotCommandResolver
             $map[$base.':empty'] = $count === 0 ? '1' : '0';
             $map[$base.':sum'] = ListItems::sum($list->slug, $values);
             $map[$base.':random'] = $count > 0 ? $values[array_rand($values)] : '';
-            $map[$base.':mine'] = $invoker === [] ? '' : (string) count(array_filter(
-                $values,
-                static fn ($value): bool => in_array(mb_strtolower((string) $value), $invoker, true),
-            ));
+            $map[$base.':mine'] = $invoker === [] ? '' : (string) ListItems::countNamed($values, $invoker);
 
             $expiresTs = $list->expires_at?->timestamp;
             $map[$base.':expires_at'] = $expiresTs !== null ? (string) $expiresTs : '';

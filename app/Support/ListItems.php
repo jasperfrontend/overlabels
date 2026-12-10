@@ -259,6 +259,33 @@ final class ListItems
     }
 
     /**
+     * How many values ARE one of $names: the whole value, ignoring case, never
+     * a substring, so a chatter named "jas" is not credited with "jasper"'s
+     * entries. The one rule behind [[[c:list:<slug>:mine]]] and
+     * `!list <slug> mine`, so the tag and the chat action always agree.
+     * Empty names are ignored; no names counts nothing.
+     *
+     * @param  array<int, string>  $values
+     * @param  array<int, string>  $names
+     */
+    public static function countNamed(array $values, array $names): int
+    {
+        $names = array_values(array_unique(array_filter(
+            array_map(static fn ($name): string => mb_strtolower(trim((string) $name)), $names),
+            static fn (string $name): bool => $name !== '',
+        )));
+
+        if ($names === []) {
+            return 0;
+        }
+
+        return count(array_filter(
+            $values,
+            static fn ($value): bool => in_array(mb_strtolower((string) $value), $names, true),
+        ));
+    }
+
+    /**
      * Sum the numeric values in a List for the [[[c:list:slug:sum]]] tag.
      * Whitespace-only / empty values are skipped (treated as 0, since
      * empties are common as placeholders and aren't really mistakes). Any

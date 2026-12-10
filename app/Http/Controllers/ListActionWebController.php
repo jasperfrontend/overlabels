@@ -59,6 +59,7 @@ class ListActionWebController extends Controller
             $raw,
             $request->user()->display_name ?: $request->user()->name ?: '',
             null,
+            (string) ($request->user()->twitch_data['login'] ?? ''),
         );
 
         return response()->json([

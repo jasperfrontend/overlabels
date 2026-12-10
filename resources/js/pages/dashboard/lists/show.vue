@@ -450,6 +450,9 @@ function runCountAll() {
   if (q === null || q.trim() === '') return;
   runAction('countall', q.trim());
 }
+function runMine() {
+  runAction('mine');
+}
 function runDraw() {
   runAction('draw', '', true, `Draw a winner from '${list.value.slug}'? The winner is removed from the list.`);
 }
@@ -487,6 +490,7 @@ const ACTION_GROUPS: { title: string; items: { key: string; label: string; run?:
       { key: 'search', label: 'search', run: runSearch },
       { key: 'searchall', label: 'searchall', run: runSearchAll },
       { key: 'countall', label: 'countall', run: runCountAll },
+      { key: 'mine', label: 'mine', run: runMine },
     ],
   },
   {
