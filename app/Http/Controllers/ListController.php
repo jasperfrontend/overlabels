@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Events\ListUpdated;
 use App\Models\OptionSet;
+use App\Models\OverlayControl;
 use App\Services\Lists\EventFeedService;
 use App\Services\Lists\ListActionService;
 use App\Support\BotChatGate;
@@ -97,8 +98,23 @@ class ListController extends Controller
             ->where('slug', $slug)
             ->firstOrFail();
 
+        $userId = $request->user()->id;
+
         return Inertia::render('dashboard/lists/show', [
             'list' => $this->serialize($list),
+            // What the chat command reply crafter offers besides the bot and
+            // list tags: the account's controls as their tag identifiers and
+            // its other Lists by slug.
+            'replyTags' => [
+                'controls' => OverlayControl::where('user_id', $userId)
+                    ->get()
+                    ->map(fn (OverlayControl $c) => $c->tagIdentifier())
+                    ->unique()
+                    ->sort()
+                    ->values()
+                    ->all(),
+                'lists' => OptionSet::where('user_id', $userId)->orderBy('slug')->pluck('slug')->all(),
+            ],
         ]);
     }
 

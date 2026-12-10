@@ -57,6 +57,13 @@ export interface CompletionData {
   controls: CompletionControl[];
   lists: CompletionList[];
   templateType: string | null;
+  /**
+   * Editing a chat message (a bot command reply, a list command template)
+   * rather than an overlay: offers the `bot:` invocation tags and the chat
+   * list fields, and leaves out loops and `!bang` snippets, which are overlay
+   * constructs. A `!` in a chat line is usually a command name.
+   */
+  chat?: boolean;
 }
 
 /**
@@ -195,6 +202,39 @@ const LIST_SUFFIXES: Array<{ suffix: string; info: string }> = [
   { suffix: ':json', info: 'The full item objects as JSON.' },
 ];
 
+/**
+ * The per-invocation tags of a chat command, mirroring BotCommandResolver.
+ * `args.N` is open-ended; the first three cover nearly every command.
+ */
+export const BOT_TAGS: Array<{ label: string; info: string }> = [
+  { label: 'bot:from_user', info: 'Display name of the chatter who typed the command.' },
+  { label: 'bot:from_user_login', info: 'Their lowercase login, for links like twitch.tv/name.' },
+  { label: 'bot:from_user_id', info: 'Their Twitch user id.' },
+  { label: 'bot:args', info: 'Everything they typed after the command.' },
+  { label: 'bot:args.0', info: 'The first word they typed after the command.' },
+  { label: 'bot:args.1', info: 'The second word they typed after the command.' },
+  { label: 'bot:args.2', info: 'The third word they typed after the command.' },
+  { label: 'bot:command', info: 'The command as typed, with its !.' },
+  { label: 'bot:channel', info: 'Your channel login.' },
+];
+
+/**
+ * List fields a chat message can read, mirroring BotCommandResolver::loadLists().
+ * Chat gets a one-shot snapshot: no bare array, no :json, plus the chat-only
+ * :mine.
+ */
+export const CHAT_LIST_SUFFIXES: Array<{ suffix: string; info: string }> = [
+  { suffix: ':count', info: 'How many items the List holds.' },
+  { suffix: ':mine', info: 'How many items are the chatter who typed the command.' },
+  { suffix: ':first', info: 'The oldest item.' },
+  { suffix: ':last', info: 'The most recent item.' },
+  { suffix: ':random', info: 'A random item.' },
+  { suffix: ':empty', info: '1 when the List is empty, 0 otherwise.' },
+  { suffix: ':sum', info: 'The items added up, when they are numbers.' },
+  { suffix: ':countdown', info: 'Seconds until the List expires.' },
+  { suffix: ':expires_at', info: 'When the List expires, as a Unix timestamp.' },
+];
+
 export function controlTagKey(control: CompletionControl): string {
   return control.source ? `c:${control.source}:${control.key}` : `c:${control.key}`;
 }
@@ -263,8 +303,14 @@ function valueOptions(data: CompletionData, scopes: ForeachScope[]): Suggestion[
     });
   }
 
+  if (data.chat) {
+    for (const tag of BOT_TAGS) {
+      options.push({ label: tag.label, info: tag.info, section: 'Chat command', type: 'variable', closes: true, boost: 2 });
+    }
+  }
+
   for (const list of data.lists) {
-    for (const { suffix, info } of LIST_SUFFIXES) {
+    for (const { suffix, info } of data.chat ? CHAT_LIST_SUFFIXES : LIST_SUFFIXES) {
       options.push({
         label: `c:list:${list.slug}${suffix}`,
         detail: list.label ?? undefined,
@@ -354,7 +400,7 @@ export function suggest(docBefore: string, data: CompletionData): Suggestions | 
     return { from: lineStart + pipe.index + pipe[0].length - pipe[1].length, options: formatterOptions(), kind: 'formatter' };
   }
 
-  const foreach = FOREACH_CONTEXT.exec(line);
+  const foreach = data.chat ? null : FOREACH_CONTEXT.exec(line);
   if (foreach) {
     return { from: lineStart + foreach.index + foreach[0].length - foreach[1].length, options: iterableOptions(data), kind: 'iterable' };
   }
@@ -362,11 +408,12 @@ export function suggest(docBefore: string, data: CompletionData): Suggestions | 
   const tag = TAG_CONTEXT.exec(line);
   if (!tag) return null;
 
-  const scopes = foreachScopes(docBefore);
+  const scopes = data.chat ? [] : foreachScopes(docBefore);
   const options = valueOptions(data, scopes);
 
   if (tag[1] === undefined) {
     for (const keyword of BLOCK_KEYWORDS) {
+      if (data.chat && keyword.label.includes('foreach')) continue;
       options.push({ label: keyword.label, info: keyword.info, section: 'Blocks', type: 'keyword', closes: keyword.closes });
     }
   }
@@ -600,6 +647,7 @@ export function overlabelsCompletion(getData: () => CompletionData) {
   };
 
   const bangSource: CompletionSource = (context: CompletionContext): CompletionResult | null => {
+    if (getData().chat) return null;
     const line = context.state.doc.lineAt(context.pos);
     const bang = bangPrefix(context.state.sliceDoc(line.from, context.pos), context.explicit);
     if (!bang) return null;

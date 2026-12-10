@@ -9,6 +9,8 @@ import type { AppenderRow, ToastType } from '@/types/lists';
 const props = defineProps<{
   listId: number;
   listSlug: string;
+  /** Passed through to the reply crafter. */
+  replyTags?: { lists: string[]; controls: string[] };
 }>();
 
 const emit = defineEmits<{
@@ -154,6 +156,8 @@ const DEDUP_LABELS: Record<string, string> = {
       :list-id="listId"
       :list-slug="listSlug"
       :appender="editing"
+      :lists="replyTags?.lists"
+      :controls="replyTags?.controls"
       @saved="onSaved"
       @toast="(message, type) => emit('toast', message, type)"
     />

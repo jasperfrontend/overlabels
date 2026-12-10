@@ -254,3 +254,31 @@ describe('controlTagKey', () => {
     expect(controlTagKey({ key: 'donations_received', source: 'kofi' })).toBe('c:kofi:donations_received');
   });
 });
+
+describe('chat mode', () => {
+  const chat: CompletionData = { ...data, chat: true };
+
+  it('offers the bot invocation tags', () => {
+    const options = labels('Hi [[[', chat);
+    expect(options).toContain('bot:from_user');
+    expect(options).toContain('bot:args.0');
+    expect(labels('Hi [[[', data)).not.toContain('bot:from_user');
+  });
+
+  it('offers the chat list fields, :mine included, and not the overlay-only bare array or :json', () => {
+    const options = labels('[[[c:list', chat);
+    expect(options).toContain('c:list:donors:mine');
+    expect(options).toContain('c:list:donors:sum');
+    expect(options).not.toContain('c:list:donors');
+    expect(options).not.toContain('c:list:donors:json');
+  });
+
+  it('keeps if/else/endif but drops loops', () => {
+    const options = labels('[[[', chat);
+    expect(options).toContain('if:');
+    expect(options).toContain('endif');
+    expect(options).not.toContain('foreach:');
+    expect(options).not.toContain('endforeach');
+    expect(suggest('[[[foreach:', chat)?.kind).not.toBe('iterable');
+  });
+});

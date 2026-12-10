@@ -326,3 +326,82 @@ it('builtin wins on command-name collision with an appender', function () {
     expect($entries->where('command', 'raffle'))->toHaveCount(1);
     expect($entries->firstWhere('command', 'raffle')['type'])->toBe('builtin');
 });
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Save gate: if-blocks in the three templates
+// ──────────────────────────────────────────────────────────────────────────────
+
+function appenderSavePayload(array $overrides = []): array
+{
+    return array_merge([
+        'command' => 'apple',
+        'permission_level' => 'everyone',
+        'cooldown_seconds' => 0,
+        'value_template' => '[[[bot:from_user]]]',
+        'dedup_policy' => 'none',
+    ], $overrides);
+}
+
+it('refuses a list command whose template has an unclosed if', function (string $field) {
+    $user = appenderUser('streamer_blocks');
+    $list = appenderList($user, 'apple');
+
+    test()->actingAs($user)
+        ->postJson("/lists/{$list->id}/appenders", appenderSavePayload([
+            $field => 'You have [[[if:c:list:apple:mine != 1]]]s',
+        ]))
+        ->assertStatus(422)
+        ->assertJsonPath("errors.{$field}.0", "'[[[if:c:list:apple:mine != 1]]]' has no [[[endif]]] to close it, so I can't tell where the condition ends. Put [[[endif]]] after the text it controls.");
+
+    expect(ListAppender::where('user_id', $user->id)->count())->toBe(0);
+})->with(['value_template', 'success_reply', 'args_empty_reply']);
+
+it('refuses a stray endif and a foreach on update too', function (string $reply) {
+    $user = appenderUser('streamer_blocks_update');
+    $list = appenderList($user, 'apple');
+    $appender = appenderRow($user, $list, ['command' => 'apple']);
+
+    test()->actingAs($user)
+        ->putJson("/lists/{$list->id}/appenders/{$appender->id}", appenderSavePayload(['success_reply' => $reply]))
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('success_reply');
+})->with(['ok[[[endif]]]', '[[[foreach:chat as msg]]]x[[[endforeach]]]']);
+
+it('saves a list command whose reply has a well-formed if block', function () {
+    $user = appenderUser('streamer_blocks_ok');
+    $list = appenderList($user, 'apple');
+
+    test()->actingAs($user)
+        ->postJson("/lists/{$list->id}/appenders", appenderSavePayload([
+            'success_reply' => '[[[bot:from_user|mention]]] you ate [[[c:list:apple:mine]]] apple[[[if:c:list:apple:mine != 1]]]s[[[endif]]]',
+        ]))
+        ->assertCreated();
+});
+
+it('reports a broken block from the reply preview, and null when the reply is fine', function () {
+    $user = appenderUser('streamer_preview');
+
+    test()->actingAs($user)
+        ->post(route('settings.bot.commands.preview'), ['reply' => 'hi [[[if:bot:args]]]there'])
+        ->assertOk()
+        ->assertJsonPath('problem', "'[[[if:bot:args]]]' has no [[[endif]]] to close it, so I can't tell where the condition ends. Put [[[endif]]] after the text it controls.");
+
+    test()->actingAs($user)
+        ->post(route('settings.bot.commands.preview'), ['reply' => 'hi [[[if:bot:args]]]there[[[endif]]]'])
+        ->assertOk()
+        ->assertJsonPath('problem', null);
+});
+
+it('hands the list page the control keys and list slugs the reply crafter offers', function () {
+    $user = appenderUser('streamer_crafter');
+    appenderList($user, 'apple');
+    appenderList($user, 'queue');
+
+    test()->actingAs($user)
+        ->get('/lists/apple')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('dashboard/lists/show')
+            ->where('replyTags.lists', ['apple', 'queue'])
+            ->where('replyTags.controls', []));
+});

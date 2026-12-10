@@ -35,6 +35,7 @@ interface ListRow {
 
 const props = defineProps<{
   list: ListRow;
+  replyTags?: { lists: string[]; controls: string[] };
 }>();
 
 // Local working copy of the list so optimistic toggles and live (Echo) updates
@@ -671,7 +672,7 @@ async function loadMeta() {
           </div>
 
           <!-- Append commands card -->
-          <AppendCommandsCard :list-id="list.id" :list-slug="list.slug" @toast="showToast" />
+          <AppendCommandsCard :list-id="list.id" :list-slug="list.slug" :reply-tags="replyTags" @toast="showToast" />
         </div>
 
         <!-- Side column -->

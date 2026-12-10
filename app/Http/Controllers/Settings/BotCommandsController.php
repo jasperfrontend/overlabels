@@ -9,6 +9,7 @@ use App\Models\OverlayControl;
 use App\Services\Bot\BotCommandResolver;
 use App\Services\Bot\BotCommandValidator;
 use App\Services\Bot\BotCounterService;
+use App\Support\Conditionals;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -162,9 +163,14 @@ class BotCommandsController extends Controller
             dryRun: true,
         );
 
+        // The save gate's block check, reported alongside the render so an
+        // editor can say what is wrong before the author presses save.
+        $problem = Conditionals::structuralProblem($data['reply']);
+
         return response()->json([
             'resolved' => $resolved,
             'length' => mb_strlen($resolved),
+            'problem' => $problem === null ? null : Conditionals::describeProblem($problem),
         ]);
     }
 

@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import axios from 'axios';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { WandSparkles } from '@lucide/vue';
+import ReplyCrafterDialog from '@/components/bot/ReplyCrafterDialog.vue';
+import { plural } from '@/utils/plural';
 import type { AppenderRow, ToastType } from '@/types/lists';
 
 const props = defineProps<{
@@ -11,6 +14,9 @@ const props = defineProps<{
   listSlug: string;
   /** The appender being edited, or null to create a new one. */
   appender: AppenderRow | null;
+  /** For the reply crafter: the account's List slugs and control tag identifiers. */
+  lists?: string[];
+  controls?: string[];
 }>();
 
 const emit = defineEmits<{
@@ -58,7 +64,7 @@ watch(
           cooldown_seconds: 0,
           value_template: '[[[bot:from_user]]]',
           args_empty_reply: '',
-          success_reply: '',
+          success_reply: successExample(props.listSlug),
           dedup_policy: 'per_chatter',
           max_size: null,
           enabled: true,
@@ -66,6 +72,97 @@ watch(
     errors.value = {};
   },
 );
+
+// ── Examples ────────────────────────────────────────────────────────────────
+
+function successExample(slug: string): string {
+  const count = `c:list:${slug}:count`;
+  return `[[[bot:from_user|mention]]] you're in! The list now has [[[${count}]]] [[[if:${count} = 1]]]entry[[[else]]]entries[[[endif]]].`;
+}
+
+function emptyArgsExample(command: string): string {
+  return `[[[bot:from_user|mention]]] add something after !${command || 'yourcommand'}`;
+}
+
+type TemplateField = 'value_template' | 'success_reply' | 'args_empty_reply';
+
+interface FieldSpec {
+  key: TemplateField;
+  label: string;
+  optional: boolean;
+  hint: string;
+  example: string;
+}
+
+const fields = computed<FieldSpec[]>(() => {
+  const command = `!${form.value.command || 'yourcommand'}`;
+  return [
+    {
+      key: 'value_template',
+      label: 'What gets added to the list',
+      optional: false,
+      hint: `The entry written to the list each time someone types ${command}.`,
+      example: '[[[bot:from_user]]]',
+    },
+    {
+      key: 'success_reply',
+      label: "Reply when it's added",
+      optional: true,
+      hint: 'The bot says this in chat after a successful add. The list numbers already count the new entry. Leave it empty to stay silent.',
+      example: successExample(props.listSlug),
+    },
+    {
+      key: 'args_empty_reply',
+      label: `Reply when they type ${command} with nothing after it`,
+      optional: true,
+      hint: 'Only used when the entry above includes what they typed. Leave it empty to stay silent.',
+      example: emptyArgsExample(form.value.command),
+    },
+  ];
+});
+
+// ── Reply crafter ───────────────────────────────────────────────────────────
+
+const crafting = ref<FieldSpec | null>(null);
+const crafterOpen = computed({
+  get: () => crafting.value !== null,
+  set: (open: boolean) => {
+    if (!open) crafting.value = null;
+  },
+});
+const crafterText = computed({
+  get: () => (crafting.value ? form.value[crafting.value.key] : ''),
+  set: (text: string) => {
+    if (crafting.value) form.value[crafting.value.key] = text;
+  },
+});
+
+// ── Cooldown ────────────────────────────────────────────────────────────────
+
+const COOLDOWN_PRESETS = [
+  { label: 'Off', seconds: 0 },
+  { label: '1 min', seconds: 60 },
+  { label: '5 min', seconds: 300 },
+  { label: '1 hour', seconds: 3600 },
+  { label: '1 day', seconds: 86400 },
+];
+
+function duration(total: number): string {
+  const parts: string[] = [];
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  if (hours) parts.push(plural(hours, 'hour'));
+  if (minutes) parts.push(plural(minutes, 'minute'));
+  if (seconds) parts.push(plural(seconds, 'second'));
+  return parts.join(' ');
+}
+
+const cooldownText = computed(() => {
+  const s = Number(form.value.cooldown_seconds) || 0;
+  if (s <= 0) return 'No cooldown: chat can use it back to back.';
+  return `Once anyone uses it, the whole chat waits ${duration(s)} before it works again.`;
+});
 
 async function save() {
   saving.value = true;
@@ -110,11 +207,11 @@ async function save() {
 
 <template>
   <Dialog :open="open" @update:open="emit('update:open', $event)">
-    <DialogContent class="max-h-[85dvh] gap-0 overflow-y-auto p-0 sm:max-w-[960px]">
+    <DialogContent class="max-h-[90dvh] gap-0 overflow-y-auto p-0 sm:max-w-[1000px]">
       <!-- Header: title + live command chip, enabled switch on the right -->
       <DialogHeader class="flex-row flex-wrap items-center justify-between gap-3 border-b border-sidebar-border px-5 py-4 text-left md:px-7 md:py-5">
         <DialogTitle class="flex flex-wrap items-baseline gap-2.5 tracking-tight">
-          {{ appender ? 'Edit command' : 'New append command' }}
+          {{ appender ? 'Edit command' : 'New list command' }}
           <code
             v-if="form.command"
             class="rounded-xs bg-violet-500/15 px-2 py-0.5 font-mono text-[15px] font-normal text-violet-700 dark:text-violet-400"
@@ -146,15 +243,16 @@ async function save() {
           <div class="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Behavior</div>
 
           <div class="flex flex-col gap-1.5">
-            <Label for="ap-command"
-              >Command <span class="font-normal text-muted-foreground">(without <code>!</code>)</span></Label
-            >
-            <input id="ap-command" v-model="form.command" placeholder="raffle" class="input-border w-full font-mono" />
+            <Label for="ap-command">Command</Label>
+            <div class="flex items-center gap-1">
+              <span class="font-mono text-muted-foreground">!</span>
+              <input id="ap-command" v-model="form.command" placeholder="raffle" class="input-border w-full font-mono" />
+            </div>
             <p v-if="errors.command" class="text-xs text-destructive">{{ errors.command }}</p>
           </div>
 
           <div class="flex flex-col gap-1.5">
-            <Label for="ap-perm">Permission</Label>
+            <Label for="ap-perm">Who can use it</Label>
             <select id="ap-perm" v-model="form.permission_level" class="input-border w-full cursor-pointer">
               <option value="everyone">Everyone</option>
               <option value="subscriber">Subscribers</option>
@@ -164,75 +262,90 @@ async function save() {
             </select>
           </div>
 
-          <div class="grid grid-cols-2 gap-3">
-            <div class="flex flex-col gap-1.5">
-              <Label for="ap-cooldown">Cooldown (s)</Label>
-              <input id="ap-cooldown" v-model.number="form.cooldown_seconds" type="number" min="0" class="input-border w-full font-mono" />
+          <div class="flex flex-col gap-1.5">
+            <Label for="ap-cooldown">Cooldown</Label>
+            <div class="flex flex-wrap gap-1.5">
+              <button
+                v-for="preset in COOLDOWN_PRESETS"
+                :key="preset.seconds"
+                type="button"
+                class="cursor-pointer border px-2 py-1 text-xs"
+                :class="
+                  Number(form.cooldown_seconds) === preset.seconds
+                    ? 'border-violet-400 bg-violet-500/15 text-foreground'
+                    : 'border-sidebar-border text-muted-foreground hover:border-violet-400/60 hover:text-foreground'
+                "
+                :aria-pressed="Number(form.cooldown_seconds) === preset.seconds"
+                @click="form.cooldown_seconds = preset.seconds"
+              >
+                {{ preset.label }}
+              </button>
             </div>
-            <div class="flex flex-col gap-1.5">
-              <Label for="ap-max">Max size</Label>
-              <input id="ap-max" v-model.number="form.max_size" type="number" min="1" placeholder="Unlimited" class="input-border w-full font-mono" />
+            <div class="flex items-center gap-2">
+              <input
+                id="ap-cooldown"
+                v-model.number="form.cooldown_seconds"
+                type="number"
+                min="0"
+                max="86400"
+                class="input-border w-28 flex-none font-mono"
+              />
+              <span class="text-xs text-muted-foreground">seconds</span>
             </div>
+            <p class="text-xs text-muted-foreground">{{ cooldownText }}</p>
+            <p v-if="errors.cooldown_seconds" class="text-xs text-destructive">{{ errors.cooldown_seconds }}</p>
           </div>
 
           <div class="flex flex-col gap-1.5">
-            <Label for="ap-dedup">Dedup policy</Label>
+            <Label for="ap-max">Most entries in the list</Label>
+            <input id="ap-max" v-model.number="form.max_size" type="number" min="1" placeholder="No limit" class="input-border w-full font-mono" />
+            <p class="text-xs text-muted-foreground">When the list is full, the command quietly adds nothing. Leave empty for no limit.</p>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <Label for="ap-dedup">Can someone add more than once?</Label>
             <select id="ap-dedup" v-model="form.dedup_policy" class="input-border w-full cursor-pointer">
-              <option value="none">None (allow duplicates)</option>
-              <option value="per_chatter">Once per chatter</option>
+              <option value="none">Yes, as often as they like</option>
+              <option value="per_chatter">No, once per chatter</option>
               <option value="per_chatter_per_stream">Once per chatter per stream</option>
-              <option value="once_in_list">Once in the list at a time</option>
+              <option value="once_in_list">Not while their entry is still in the list</option>
             </select>
-            <p class="text-xs text-muted-foreground">Blank max size = unlimited. Dedup runs on each append.</p>
           </div>
         </div>
 
         <!-- Templates & replies column -->
-        <div class="flex flex-col gap-5 p-5 md:px-7 md:py-6">
-          <div class="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Templates &amp; replies</div>
+        <div class="flex flex-col gap-6 p-5 md:px-7 md:py-6">
+          <div class="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">What it adds and says</div>
 
-          <div class="flex flex-col gap-1.5">
-            <Label for="ap-template">Value template</Label>
+          <div v-for="field in fields" :key="field.key" class="flex flex-col gap-1.5">
+            <div class="flex items-end justify-between gap-3">
+              <Label :for="`ap-${field.key}`" class="leading-snug">
+                {{ field.label }}
+                <span v-if="field.optional" class="font-normal text-muted-foreground">(optional)</span>
+              </Label>
+              <button type="button" class="btn btn-chill btn-sm flex-none" @click="crafting = field">
+                <WandSparkles class="size-3.5" />
+                Craft
+              </button>
+            </div>
             <textarea
-              id="ap-template"
-              v-model="form.value_template"
+              :id="`ap-${field.key}`"
+              v-model="form[field.key]"
               rows="2"
-              class="input-border w-full resize-y font-mono text-sm"
-              placeholder="[[[bot:from_user]]]"
+              class="input-border w-full flex-none resize-y font-mono text-sm"
+              :placeholder="field.example"
             ></textarea>
+            <p v-if="errors[field.key]" class="text-xs text-destructive">{{ errors[field.key] }}</p>
             <p class="text-xs text-muted-foreground">
-              Bot Command syntax. Pipe formatters work: <span class="font-mono">[[[bot:fired_at|date:HH:mm]]]</span>.
-            </p>
-          </div>
-
-          <div class="flex flex-col gap-1.5">
-            <Label for="ap-success">Success reply <span class="font-normal text-muted-foreground">(optional)</span></Label>
-            <textarea
-              id="ap-success"
-              v-model="form.success_reply"
-              rows="2"
-              class="input-border w-full resize-y font-mono text-sm"
-              placeholder="@[[[bot:from_user]]], your entry has been added to the list."
-            ></textarea>
-            <p class="text-xs text-muted-foreground">
-              Spoken in chat after a successful append. Same template syntax as the value template, plus this list's read tags like
-              <span class="font-mono">[[[c:list:{{ listSlug }}:count]]]</span> (resolved after the append, so the count includes it), or
-              <span class="font-mono">[[[c:list:{{ listSlug }}:mine]]]</span> for how many entries are this chatter. Leave blank for silent.
-            </p>
-          </div>
-
-          <div class="flex flex-col gap-1.5">
-            <Label for="ap-empty">Empty-args reply <span class="font-normal text-muted-foreground">(optional)</span></Label>
-            <textarea
-              id="ap-empty"
-              v-model="form.args_empty_reply"
-              rows="2"
-              class="input-border w-full resize-y font-mono text-sm"
-              placeholder="@[[[bot:from_user]]] add something after !raffle"
-            ></textarea>
-            <p class="text-xs text-muted-foreground">
-              Spoken in chat when the template uses <span class="font-mono">[[[bot:args]]]</span> but the chatter didn't supply any. Leave blank for
-              silent.
+              {{ field.hint }}
+              <button
+                v-if="field.optional && !form[field.key]"
+                type="button"
+                class="cursor-pointer text-violet-700 underline-offset-2 hover:underline dark:text-violet-400"
+                @click="form[field.key] = field.example"
+              >
+                Use the example
+              </button>
             </p>
           </div>
         </div>
@@ -246,4 +359,14 @@ async function save() {
       </DialogFooter>
     </DialogContent>
   </Dialog>
+
+  <ReplyCrafterDialog
+    v-model:open="crafterOpen"
+    v-model="crafterText"
+    :title="crafting?.label ?? ''"
+    :hint="crafting?.hint ?? ''"
+    :list-slug="listSlug"
+    :lists="lists ?? []"
+    :controls="controls ?? []"
+  />
 </template>

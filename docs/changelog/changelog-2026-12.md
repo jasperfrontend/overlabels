@@ -1,5 +1,32 @@
 # Changelog - December 2026
 
+## OL-2612-017 - December 11th, 2026 - feat(lists): craft a list command's replies, and refuse a broken if block on save
+
+A List command's three templates were bare text boxes: you had to know the tag syntax by heart, the
+example text could not be reused, and nothing told you a reply was broken until it misbehaved in
+chat. Now every field has a Craft button.
+
+- **The reply crafter.** A tag menu on the left, searchable and grouped the way you think about a
+  reply (who typed it, what they typed, this list, how a tag looks, saying different things, your
+  other lists and controls, Twitch). Click a tag and it lands at your cursor. A formatter like "As a
+  ping" goes into the tag you are on, so `[[[bot:from_user]]]` becomes `[[[bot:from_user|mention]]]`.
+  On the right, an editor that autocompletes when you type `[[[`, and "What chat sees": the reply
+  rendered live, as if CoolChatter typed the command, with the character count.
+- **Checks before you save.** A missing `[[[endif]]]`, a reply starting with `/` and a reply over 500
+  characters are named under the editor. A number followed by a plural word that would read "1
+  apples" gets a hint, and two snippets fix it: "apple, apples" and "entry, entries".
+- **The save gate caught up.** A List command now refuses a broken `if` / `else` / `endif` or a loop in
+  any of its three templates, with the same sentence a Bot Command reply gets. Before, it saved and
+  then swallowed the rest of the reply in chat.
+- **The dialog itself.** Fields are named for what they do ("What gets added to the list", "Reply when
+  it's added"), the text boxes resize when dragged, the optional replies have a "Use the example" link,
+  a new command starts with a success reply that pluralizes properly, the examples ping with
+  `|mention` instead of a typed `@`, and the cooldown has Off / 1 min / 5 min / 1 hour / 1 day buttons
+  with a readout that says the whole chat waits.
+- **The autocomplete learned chat.** The same `[[[` completion the overlay editor has, in a chat mode:
+  the `bot:` tags, the List fields chat can read (`:mine` included), and no loops or `!bang` snippets,
+  because a `!` in a chat line is usually a command.
+
 ## OL-2612-015 - December 10th, 2026 - feat(lists): countall, "how many are mine" in chat replies, and a real queue for !bowl
 
 Lists could tell a viewer what was in them, never how much of it was theirs. Asking for that meant

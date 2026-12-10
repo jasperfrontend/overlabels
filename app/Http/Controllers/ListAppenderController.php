@@ -9,6 +9,7 @@ use App\Models\OptionSet;
 use App\Models\RecipeChatTrigger;
 use App\Support\BotChatGate;
 use App\Support\CommandNames;
+use App\Support\Conditionals;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -129,13 +130,35 @@ class ListAppenderController extends Controller
             ],
             'permission_level' => ['required', 'string', 'in:'.implode(',', array_keys(BotChatGate::TIER_ORDER))],
             'cooldown_seconds' => 'required|integer|min:0|max:86400',
-            'value_template' => 'required|string|max:500',
-            'args_empty_reply' => 'nullable|string|max:500',
-            'success_reply' => 'nullable|string|max:500',
+            'value_template' => ['required', 'string', 'max:500', self::blocksRule()],
+            'args_empty_reply' => ['nullable', 'string', 'max:500', self::blocksRule()],
+            'success_reply' => ['nullable', 'string', 'max:500', self::blocksRule()],
             'dedup_policy' => 'required|string|in:'.implode(',', ListAppender::DEDUP_POLICIES),
             'max_size' => 'nullable|integer|min:1|max:10000',
             'enabled' => 'sometimes|boolean',
         ]);
+    }
+
+    /**
+     * Save gate for all three templates: every `[[[if]]]` closed, no stray
+     * `else` / `endif`, no `foreach`. ListAppendService resolves each of them
+     * through BotCommandResolver, which runs the block engine first, so a
+     * broken block here would swallow the rest of the reply in chat. Same
+     * check and wording as a bot command reply.
+     */
+    private static function blocksRule(): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail): void {
+            if (! is_string($value)) {
+                return;
+            }
+
+            $problem = Conditionals::structuralProblem($value);
+
+            if ($problem !== null) {
+                $fail(Conditionals::describeProblem($problem));
+            }
+        };
     }
 
     private function authorizeOwnership(Request $request, OptionSet $list): void
