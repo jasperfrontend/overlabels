@@ -552,6 +552,18 @@ it('!ol discord obeys the same mod-or-broadcaster gate as every other !ol verb',
         ->assertJson(['queued' => false, 'reason' => 'gate']);
 });
 
+it('!ol help answers with a link to the help page, whatever the topic', function () {
+    adminUser();
+    $link = 'everything !ol can do is explained at https://overlabels.com/help/bot/commands#ol-chat-admin';
+
+    postManage(managePayload(['subject' => 'help', 'action' => '']))
+        ->assertOk()
+        ->assertJsonPath('reply', $link);
+
+    postManage(managePayload(['subject' => 'help', 'action' => '', 'name' => 'tags']))
+        ->assertJsonPath('reply', $link);
+});
+
 it('answers a bare !ol and an unknown subject by pointing at !ol help', function () {
     adminUser();
 

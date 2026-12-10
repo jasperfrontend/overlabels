@@ -212,7 +212,6 @@ a command runs and part of the sentence is missing, a misspelled tag name is the
 | `!set wins 40` | Correct the total |
 | `!increment wins 5` | Add five |
 | `!reset wins` | Back to zero |
-| `!ol help tags` | A short reminder of both tags, in chat |
 
 ## See also
 

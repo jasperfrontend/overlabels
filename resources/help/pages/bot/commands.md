@@ -137,7 +137,7 @@ chat-side typos too (reserved names, self-looping aliases, bad placeholder synta
 | `!ol duck disable` | Mod+ | Switch Duck'n Quack off. `!ol duck enable` switches it back on. |
 | `!ol discord` | Mod+ | Point chat at the Overlabels Discord, the best place to ask questions about Overlabels. Anything typed after it is ignored. |
 | `!ol list [cmd\|alias]` | Mod+ | Print every command and alias you have. Optional filter. |
-| `!ol help [cmd\|alias\|options\|tags\|title\|report]` | Mod+ | Print a usage line for `!ol` or one of its subverbs. |
+| `!ol help` | Mod+ | Link to this page, where everything `!ol` can do is explained. |
 
 ```
 chat: !ol cmd add lol HAHA [[[bot:from_user]]]
@@ -159,7 +159,7 @@ chat: !ol discord
 Notes worth knowing:
 
 - A bare `!ol` answers `try !ol help`, and a word `!ol` does not know answers
-  `unknown !ol command - try !ol help`. The usage line itself comes from `!ol help` only.
+  `unknown !ol command - try !ol help`.
 - A `!ol cmd add` payload can include any template tag: `[[[c:foo]]]` for controls,
   `[[[bot:from_user]]]` for the chatter, `[[[follower_count]]]` for Helix data.
 - Alias targets use `{1}`, `{2}`, ... for positional args from the call site, and `{*}` to capture all
@@ -222,8 +222,7 @@ Two tags you can write straight into a command: `[[[rand:0-69]]]` rolls a random
 The counter is created for you on save, and it's an ordinary Control - so `!set`, `!reset` and
 `[[[c:wins]]]` in an overlay all work on it, and the on-screen number moves the moment chat does.
 
-**[Random Rolls and Counters](/help/bot/random-and-counters)** covers both tags properly. `!ol help tags`
-prints a short reminder in chat.
+**[Random Rolls and Counters](/help/bot/random-and-counters)** covers both tags properly.
 
 ### Conditions
 

@@ -71,7 +71,7 @@ readonly class BotChatAdminService
             'alias:delete' => $this->aliasDelete($owner, $payload),
             'alias:options' => $this->aliasOptions($owner, $payload),
             'list:' => $this->listAll($owner, $payload),
-            'help:' => $this->showHelp($payload),
+            'help:' => $this->showHelp(),
             'title:set' => $this->titleSet($owner, $payload),
             'title:show' => $this->titleShow($owner),
             'title:resume' => $this->titleResume($owner),
@@ -466,19 +466,14 @@ readonly class BotChatAdminService
         return mb_strlen($reply) > 480 ? mb_substr($reply, 0, 477).'...' : $reply;
     }
 
-    private function showHelp(array $payload): string
+    /**
+     * `!ol help`, with or without a topic, answers with a link to the help
+     * page. The syntax does not fit one chat line, and the page is where it
+     * is explained properly, so chat never tries to.
+     */
+    private function showHelp(): string
     {
-        $topic = strtolower(trim((string) ($payload['name'] ?? '')));
-
-        return match ($topic) {
-            'cmd' => '!ol cmd add|edit|delete|options <name> [payload]. example: !ol cmd add lol HAHA',
-            'alias' => '!ol alias add|edit|delete|options <name> [target]. example: !ol alias add w !inc wins {1}',
-            'options' => 'options: cooldown <secs> | permission everyone|sub|vip|mod|broadcaster | enabled true|false | destroy <hours> (0 cancels, cmd only)',
-            'tags' => 'random: [[[rand:0-69]]] (two whole numbers, low to high). counting: [[[counter:wins]]] adds 1 each time the command runs and shows the total - use [[[c:wins]]] to show it without adding.',
-            'title' => '!ol title set <text> keeps your Twitch title true to a template, tags included. !ol title show | resume | off. example: !ol title set Road to 2K | [[[followers_total]]] followers',
-            'report' => '!ol report stop switches Overload Reports off. Switch them back on at https://overlabels.com/settings/overload-report',
-            default => '!ol cmd <add|edit|delete|options> ; !ol alias <add|edit|delete|options> ; !ol title <set|show|resume|off> ; !ol report stop ; !ol list ; !ol help <cmd|alias|options|tags|title|report>',
-        };
+        return 'everything !ol can do is explained at https://overlabels.com/help/bot/commands#ol-chat-admin';
     }
 
     // ------- option dispatch (shared expr/alias) -------
