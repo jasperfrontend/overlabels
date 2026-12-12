@@ -1321,18 +1321,6 @@ class OverlayTemplateController extends Controller
     }
 
     /**
-     * Create a template from the markdown that `/overlay/{slug}/public.md`
-     * emits - the other half of that document's closing "you can also paste
-     * the source by hand".
-     *
-     * Same shape of result as the Copy button: source, the controls the
-     * document defines (with their defaults and formulas), and an alert's
-     * behaviour fields. Services, Lists and triggers are not in a copy and
-     * are not in an import. Everything is validated with the rules store()
-     * and the controls store apply, and a bad control anywhere in the file
-     * rolls the template back - a half-imported overlay is worse than none.
-     */
-    /**
      * The page behind "Import .md": what the file is, where to get one, and
      * the drop zone. The example is the Math Engine Showcase on overlabels.com.
      */
@@ -1345,6 +1333,18 @@ class OverlayTemplateController extends Controller
 
     private const IMPORT_EXAMPLE_SLUG = 'elba-elbe-bergen-rockies';
 
+    /**
+     * Create a template from the markdown that `/overlay/{slug}/public.md`
+     * emits - the other half of that document's closing "you can also paste
+     * the source by hand".
+     *
+     * Same shape of result as the Copy button: source, the controls the
+     * document defines (with their defaults and formulas), and an alert's
+     * behaviour fields. Services, Lists and triggers are not in a copy and
+     * are not in an import. Everything is validated with the rules store()
+     * and the controls store apply, and a bad control anywhere in the file
+     * rolls the template back - a half-imported overlay is worse than none.
+     */
     public function import(Request $request): RedirectResponse
     {
         // A file, or the document's text pasted in. Errors land on `file`
