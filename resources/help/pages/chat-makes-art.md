@@ -27,7 +27,7 @@ button there.
 Chat can only add shapes while you are live and the overlay is open in OBS. To try it while you are
 offline, switch on **Test mode** in the [Chat Makes Art settings](/settings/integrations/chat-makes-art).
 
-## What chat types
+## The command
 
 `!shape` with two numbers: how many points the shape has, from 3 to 30, and a color number from the
 palette on screen.
