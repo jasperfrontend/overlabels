@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { fitToBudget, pointsLeft } from './budget';
 import { fakeStack, worstCaseStack } from './fakeStack';
 import { FORMATION_CATALOGUE, formationFor, FORMATIONS } from './formations';
 import { fanHalfAngle, fanHeading, polygonVertex, TAU, triangleCorners, type Pose } from './geometry';
@@ -148,6 +149,28 @@ describe('vortex', () => {
     }
     const sizes = [...perRing.entries()].sort((a, b) => a[0] - b[0]).map(([, n]) => n);
     for (let i = 1; i < sizes.length; i++) expect(sizes[i]).toBeGreaterThanOrEqual(sizes[i - 1]);
+  });
+});
+
+describe('point budget', () => {
+  const shape = (points: number) => ({ points, color: 1, opacity: 1, chatter: `c${points}` });
+
+  it('spends points in chat order and shrinks the shape that goes over to what is left', () => {
+    const fitted = fitToBudget([shape(30), shape(30), shape(30), shape(30)], 100);
+    expect(fitted.map((s) => s.points)).toEqual([30, 30, 30, 10]);
+    expect(pointsLeft(fitted, 100)).toBe(0);
+  });
+
+  it('is full once fewer than three points are left', () => {
+    expect(fitToBudget([shape(30), shape(29), shape(5)], 61).map((s) => s.points)).toEqual([30, 29]);
+    expect(fitToBudget([shape(30), shape(28), shape(5)], 61).map((s) => s.points)).toEqual([30, 28, 3]);
+  });
+
+  it('changes nothing without a budget or under it', () => {
+    const stack = [shape(5), shape(8)];
+    expect(fitToBudget(stack, 0)).toBe(stack);
+    expect(fitToBudget(stack, 200)).toEqual(stack);
+    expect(pointsLeft(stack, 200)).toBe(187);
   });
 });
 

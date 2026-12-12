@@ -3,6 +3,7 @@
  * formations by eye and measuring the cost of a frame. Development only, see
  * chatArtScrubber.html.
  */
+import { fitToBudget, pointsLeft } from '../chatArt/budget';
 import { fakeStack, worstCaseStack } from '../chatArt/fakeStack';
 import { FORMATION_CATALOGUE } from '../chatArt/formations';
 import palettes from '../chatArt/palettes.json';
@@ -30,8 +31,10 @@ scrub.max = String(TIMELINE.end);
 // URL options, so a browser source in OBS can run a test without clicking:
 // `seed=123` replays one round exactly (without it every visit rolls a new one),
 // `formation=kaleidoscope`, `worst=1` for 20 shapes of 30 points,
-// `batched=1` for batched drawing, `all=1` for all formations at once.
+// `batched=1` for batched drawing, `all=1` for all formations at once,
+// `budget=200` for a point budget (the shape that goes over shrinks to fit).
 const params = new URLSearchParams(location.search);
+$<HTMLInputElement>('budget').value = String(Math.max(0, Number(params.get('budget')) || 0));
 let seed = Number(params.get('seed')) || 1 + Math.floor(Math.random() * 1_000_000);
 let shapes: ArtShape[] = [];
 let worstCase = params.get('worst') === '1';
@@ -60,8 +63,11 @@ function look(): ArtLook {
 
 function makeStack(): void {
   const size = Number($<HTMLInputElement>('size').value);
-  shapes = worstCase ? worstCaseStack(palette().length) : fakeStack(seed, size, palette().length);
+  const stack = worstCase ? worstCaseStack(palette().length) : fakeStack(seed, size, palette().length);
+  shapes = fitToBudget(stack, budget());
 }
+
+const budget = () => Math.max(0, Number($<HTMLInputElement>('budget').value) || 0);
 
 function labelFor(id: string): HTMLSpanElement {
   const tag = document.createElement('span');
@@ -135,6 +141,7 @@ $<HTMLButtonElement>('worst').onclick = () => {
 formationSelect.onchange = build;
 $<HTMLInputElement>('batched').onchange = build;
 paletteSelect.onchange = rebuild;
+$<HTMLInputElement>('budget').addEventListener('change', rebuild);
 $<HTMLInputElement>('size').addEventListener('input', () => {
   $('sizeValue').textContent = $<HTMLInputElement>('size').value;
   worstCase = false;
@@ -196,8 +203,9 @@ function loop(now: number): void {
     frames = 0;
     lastSecond = now;
     const triangles = views[0]?.renderer.triangleCount ?? 0;
+    const left = budget() > 0 ? ` (budget ${budget()}, ${pointsLeft(shapes, budget())} left)` : '';
     $('info').textContent =
-      `${shapes.length} shapes, ${triangles} triangles | seed ${seed} | ${fps} fps | draw ${drawMs.toFixed(1)} ms ` +
+      `${shapes.length} shapes, ${triangles} triangles${left} | seed ${seed} | ${fps} fps | draw ${drawMs.toFixed(1)} ms ` +
       `(worst ${worstDrawMs.toFixed(1)} ms) for ${views.length} canvas${views.length === 1 ? '' : 'es'}`;
     worstDrawMs = 0;
   }
