@@ -163,7 +163,9 @@ test('the reveal starts when the stack reaches the max stack size', function () 
     $round = artRound($this->user);
     expect($round->state)->toBe(ChatArtRound::REVEALING)
         ->and($round->reveal_at)->toBe(ChatArtService::now() + ChatArtService::REVEAL_LEAD)
-        ->and(ChatArtCatalogue::formation($round->formation)['rarity'])->toBe('common')
+        // Any formation: a rare one is a 1 in 30 or 1 in 60 roll, so pinning
+        // 'common' here failed about one run in twenty.
+        ->and(ChatArtCatalogue::formation($round->formation))->not->toBeNull()
         ->and($round->idle_until)->toBeNull();
 });
 
