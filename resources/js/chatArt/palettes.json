@@ -6,8 +6,8 @@
       "name": "Candy",
       "colors": ["#ff99c8", "#fcf6bd", "#d0f4de", "#a9def9", "#e4c1f9", "#ff70a6", "#70d6ff", "#ffd670", "#e9ff70", "#ff9770"]
     },
-    { "id": "ocean", "name": "Ocean", "colors": ["#0077b6", "#00b4d8", "#90e0ef", "#caf0f8", "#48cae4", "#023e8a", "#ade8f4", "#0096c7"] },
-    { "id": "sunset", "name": "Sunset", "colors": ["#ffcdb2", "#ffb4a2", "#e5989b", "#b5838d", "#6d6875", "#f4a261", "#e76f51"] },
-    { "id": "forest", "name": "Forest", "colors": ["#2d6a4f", "#40916c", "#52b788", "#74c69d", "#95d5b2", "#d8f3dc", "#b7e4c7", "#1b4332"] }
+    { "id": "ocean", "name": "Ocean", "colors": ["#0077b6", "#00b4d8", "#90e0ef", "#caf0f8", "#48cae4", "#023e8a", "#2ec4b6", "#0096c7"] },
+    { "id": "sunset", "name": "Sunset", "colors": ["#ffcdb2", "#ff7b9c", "#e5989b", "#b5838d", "#6d6875", "#f4a261", "#e76f51"] },
+    { "id": "forest", "name": "Forest", "colors": ["#2d6a4f", "#40916c", "#52b788", "#6a994e", "#95d5b2", "#d8f3dc", "#b7e4c7", "#1b4332"] }
   ]
 }

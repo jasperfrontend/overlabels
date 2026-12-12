@@ -122,6 +122,17 @@ test('nothing enabled, or only deleted ids, falls back to every built-in', funct
         ->and(ChatArtPalettes::enabled(['palettes_enabled' => ['own-gone']]))->toBe(ChatArtCatalogue::palettes());
 });
 
+test('every built-in palette passes the check own palettes get, under every blend mode', function () {
+    // A streamer cannot edit a built-in, so a warning on one would be noise
+    // they can do nothing about. Ocean, Sunset and Forest each had a pair
+    // under the too-alike line until 2026-12-12.
+    foreach (ChatArtCatalogue::palettes() as $palette) {
+        foreach (['difference', 'screen', 'normal'] as $blend) {
+            expect(ChatArtPalettes::warnings($palette['colors'], $blend))->toBe([], "{$palette['name']} under {$blend}");
+        }
+    }
+});
+
 test('a palette is refused with a reason when it cannot work', function (array $input, string $reason) {
     try {
         $this->art->savePalette($this->user, null, $input);

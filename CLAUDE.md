@@ -1071,8 +1071,9 @@ Then: `php artisan help:build-index` (so local search sees it) and `php artisan 
   `ChatArtFormations::announcement()` and the overlay's `rareLine()` are the same sentence, pinned both sides.
 - **Palettes**: five built-ins plus up to five of the streamer's own; modes random (never the same
   twice running), rotation (catalogue order, NOT the order they were saved) and fixed. The "too alike"
-  and dark-under-blend warnings show on own palettes only: Ocean, Sunset and Forest trip the too-alike
-  check themselves and a streamer cannot edit a built-in.
+  and dark-under-blend warnings show on own palettes only, since a streamer cannot edit a built-in, so
+  every built-in must pass both under every blend mode (`ChatArtPaletteTest` pins it; Ocean, Sunset
+  and Forest were retuned one color each to get there).
 - **Drawing**: `[[[chat_art]]]` is the duck pond / Plinko tag pattern (pre-pass placeholder, lazy
   `chatArtStage` chunk, morphdom guard). The renderer (`chatArt/renderer.ts`) is a pure function of
   the round and the time since `revealAt`; batched drawing stays OFF (slower in OBS, measured). The
