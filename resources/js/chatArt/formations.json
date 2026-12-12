@@ -1,0 +1,23 @@
+{
+  "timeline": {
+    "scatterEnd": 800,
+    "splitStart": 3000,
+    "flyStart": 3800,
+    "flyPerTriangle": 1400,
+    "flyStagger": 800,
+    "holdStart": 5800,
+    "exitStart": 12000,
+    "end": 13500
+  },
+  "formations": [
+    { "id": "sunflower", "name": "Sunflower", "rarity": "common" },
+    { "id": "kaleidoscope", "name": "Kaleidoscope", "rarity": "common" },
+    { "id": "bloom", "name": "Bloom", "rarity": "common" },
+    { "id": "starburst", "name": "Starburst", "rarity": "common" },
+    { "id": "snowflake", "name": "Snowflake", "rarity": "candidate" },
+    { "id": "vortex", "name": "Vortex", "rarity": "candidate" },
+    { "id": "galaxy", "name": "Galaxy", "rarity": "candidate" },
+    { "id": "compass_rose", "name": "Compass Rose", "rarity": "candidate" },
+    { "id": "heart", "name": "Heart", "rarity": "candidate" }
+  ]
+}
