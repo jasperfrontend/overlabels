@@ -179,6 +179,32 @@ test('the parser reads exactly what the emitter wrote for awkward values', funct
         ->and($byKey['muted']['value'])->toBe('1');
 });
 
+test('pasted text imports exactly like the same document uploaded as a file', function () {
+    $author = importOwner();
+    $source = importSource($author);
+    importControls($source, $author);
+
+    $importer = importOwner();
+
+    $this->actingAs($importer)->post(route('templates.import'), [
+        'markdown' => importExport($source),
+    ])->assertRedirect();
+
+    $copy = OverlayTemplate::where('owner_id', $importer->id)->firstOrFail();
+
+    expect($copy->html)->toBe($source->html)
+        ->and($copy->css)->toBe($source->css)
+        ->and($copy->is_public)->toBeFalse()
+        ->and($copy->controls()->count())->toBe($source->controls()->count());
+});
+
+test('the import page explains the file and offers the drop zone', function () {
+    $this->actingAs(importOwner())
+        ->get(route('templates.import.page'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('templates/import')->has('exampleUrl'));
+});
+
 // ──────────────────────────────────────────────────────────────────────────────
 // Refusals
 // ──────────────────────────────────────────────────────────────────────────────
@@ -208,6 +234,26 @@ test('an invalid control inside the document rolls the whole import back', funct
 
     expect(OverlayTemplate::where('owner_id', $importer->id)->exists())->toBeFalse()
         ->and(OverlayControl::where('user_id', $importer->id)->exists())->toBeFalse();
+});
+
+test('an import with neither a file nor text says what it wants', function () {
+    $importer = importOwner();
+
+    $this->actingAs($importer)->from(route('templates.import.page'))->post(route('templates.import'), [])
+        ->assertRedirect(route('templates.import.page'))
+        ->assertSessionHasErrors('file');
+
+    expect(OverlayTemplate::where('owner_id', $importer->id)->exists())->toBeFalse();
+});
+
+test('pasted text that is not an overlay document is refused on the file key', function () {
+    $importer = importOwner();
+
+    $this->actingAs($importer)->from(route('templates.import.page'))->post(route('templates.import'), [
+        'markdown' => "# Shopping list\n\n- eggs\n",
+    ])->assertSessionHasErrors('file');
+
+    expect(OverlayTemplate::where('owner_id', $importer->id)->exists())->toBeFalse();
 });
 
 test('importing requires a login', function () {

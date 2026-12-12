@@ -823,6 +823,7 @@ Route::middleware('auth.redirect')->group(function () {
         Route::get('/create', [OverlayTemplateController::class, 'create'])->name('create');
         Route::post('/', [OverlayTemplateController::class, 'store'])
             ->middleware('throttle:template-write')->name('store');
+        Route::get('/import', [OverlayTemplateController::class, 'importPage'])->name('import.page');
         Route::post('/import', [OverlayTemplateController::class, 'import'])
             ->middleware('throttle:template-write')->name('import');
         // Block routes must precede the {template} wildcard.

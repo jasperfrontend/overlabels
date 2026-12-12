@@ -5,7 +5,8 @@ description: Every prose help page, every public overlay and every public kit on
 heading: Markdown endpoints (.md)
 lead: Every prose help page on Overlabels is fetchable as plain markdown by appending `.md` to its URL - including this one. Public overlays and kits have a `.md` too.
 canonical: https://overlabels.com/help/markdown-endpoints
-keywords: markdown, .md, text/markdown, crawl, machine readable, llms
+keywords: markdown, .md, text/markdown, crawl, machine readable, llms, import, export
+context: templates.import.page
 ---
 
 ```
@@ -57,9 +58,9 @@ its owner included.
 ## The .md is the export, and it imports
 
 An overlay is three text fields and a list of controls, so one markdown file is the whole thing.
-Save the `.md` of any overlay, yours or a public one, and on `/templates` press **Import .md** to
-recreate it on your account: source, controls with their default values, expression formulas, and
-an alert's sound, text to speech and chat message. The copy is private until you publish it.
+Save the `.md` of any overlay, yours or a public one, and on `/templates` press **Import .md**, then
+drop the file in or paste its text, to recreate it on your account: source, controls with their
+default values, expression formulas, and an alert's sound, text to speech and chat message. The copy is private until you publish it.
 
 That is how an overlay moves between accounts, or between a local install and overlabels.com, and
 it is why the source in the `.md` is complete rather than a summary. Integrations, Lists and alert

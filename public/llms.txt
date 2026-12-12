@@ -498,6 +498,8 @@ The `.md` form is a complete, self-contained description of that overlay, and on
 
 This is the thing to ask for when someone says "help me with my overlay" and pastes a link. If they give you the bare preview URL, add `.md` yourself.
 
+**The same document imports.** A user can paste an overlay document (or upload it as a file) at `/templates/import`, and it becomes a private overlay on their account with its source and controls. So when someone asks you to write them an overlay, the most useful answer is one complete document in exactly this format: fetch any public overlay's `.md` as the template, keep its front matter and section structure, and replace the content. If the import refuses it, the error message names the problem.
+
 ### Kits
 
 A kit is a bundle of overlays that copy into an account together. Public kits work the same way:

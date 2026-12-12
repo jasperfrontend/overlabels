@@ -1,5 +1,22 @@
 # Changelog - December 2026
 
+## OL-2612-021 - December 12th, 2026 - feat(templates): an import page that explains the .md and takes pasted text
+
+"Import .md" on `/templates` used to open a file picker with no word about what file it wanted. It
+now opens `/templates/import`, a page that says what the file is, where to get one and what
+importing does, with the drop zone underneath.
+
+- **Leads with the AI angle.** An overlay is one text file, so any AI chat can write a whole one.
+  The page has a ready-made prompt to copy that points the AI at `llms.txt` and the Math Engine
+  Showcase `.md`. Tried in a fresh chat: the overlay it wrote imported and rendered with live
+  followers on the first try.
+- **Paste the text, not just a file.** Opening a `.md` link shows plain text: select all, copy,
+  paste into the drop zone. Files still work by drag and drop or Browse files. Pasting a link
+  instead of the text explains the difference and links to the `.md`.
+- **Same as Copy.** The page says plainly that importing makes the same private copy Copy does, and
+  that integrations, Lists and alert triggers stay behind.
+- `llms.txt` now tells an AI that the document imports, so it answers in that format.
+
 ## OL-2612-019 - December 12th, 2026 - feat(chat-art): Chat Makes Art, a chat game where every viewer adds a shape
 
 A new chat game on the Products shelf. Every viewer adds one shape with `!shape`, a number of points

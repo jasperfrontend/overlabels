@@ -1332,14 +1332,36 @@ class OverlayTemplateController extends Controller
      * and the controls store apply, and a bad control anywhere in the file
      * rolls the template back - a half-imported overlay is worse than none.
      */
+    /**
+     * The page behind "Import .md": what the file is, where to get one, and
+     * the drop zone. The example is the Math Engine Showcase on overlabels.com.
+     */
+    public function importPage()
+    {
+        return Inertia::render('templates/import', [
+            'exampleUrl' => 'https://overlabels.com/overlay/'.self::IMPORT_EXAMPLE_SLUG.'/public',
+        ]);
+    }
+
+    private const IMPORT_EXAMPLE_SLUG = 'elba-elbe-bergen-rockies';
+
     public function import(Request $request): RedirectResponse
     {
+        // A file, or the document's text pasted in. Errors land on `file`
+        // either way: the page shows one message under one drop zone.
         $request->validate([
-            'file' => ['required', 'file', 'max:1024'],
+            'file' => ['required_without:markdown', 'nullable', 'file', 'max:1024'],
+            'markdown' => ['required_without:file', 'nullable', 'string', 'max:1048576'],
+        ], [
+            'file.required_without' => 'Choose a .md file or paste the text of one.',
+            'markdown.required_without' => 'Choose a .md file or paste the text of one.',
+            'markdown.max' => 'That is more than 1 MB of text. An overlay document is never that big.',
         ]);
 
+        $source = $request->hasFile('file') ? $request->file('file')->get() : (string) $request->input('markdown');
+
         try {
-            $doc = OverlayMarkdown::parse($request->file('file')->get());
+            $doc = OverlayMarkdown::parse($source);
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages(['file' => $e->getMessage()]);
         }
