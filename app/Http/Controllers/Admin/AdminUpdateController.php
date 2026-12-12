@@ -13,17 +13,25 @@ use App\Support\AdminTable\AdminTable;
 use App\Support\AdminTable\Column;
 use App\Support\Frontmatter;
 use Closure;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class AdminUpdateController extends Controller
 {
+    private const string PREVIEW_CACHE_PREFIX = 'admin:update-preview:';
+
+    public const int PREVIEW_TTL_SECONDS = 3600;
+
     public function __construct(private readonly AdminAuditService $audit) {}
 
     public function index(Request $request): Response
@@ -88,6 +96,70 @@ class AdminUpdateController extends Controller
         return redirect()
             ->route('admin.updates.edit', $update->id)
             ->with('message', $notified !== null ? 'Update published, and on its way to '.$notified.' accounts.' : 'Update published.');
+    }
+
+    /**
+     * Park the form as it stands for an hour, under a random key, and hand
+     * back the link that shows it. Nothing reaches the updates table, nobody
+     * is notified, and the link is admin-only like every route in this file.
+     * Sending the key back reuses it, so a preview tab left open shows the
+     * newest version on reload.
+     */
+    public function storePreview(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'key' => ['nullable', 'string', 'regex:/^[A-Za-z0-9]{40}$/'],
+            'title' => 'nullable|string|max:255',
+            'slug' => 'nullable|string|max:255',
+            'tags' => 'nullable|array',
+            'tags.*' => 'string|max:64',
+            'excerpt' => 'nullable|string',
+            'body' => 'nullable|string',
+            'compiled_css' => 'nullable|string',
+            'published_at' => 'nullable|date',
+        ]);
+
+        $key = $data['key'] ?? Str::random(40);
+
+        Cache::put(self::PREVIEW_CACHE_PREFIX.$key, Arr::except($data, ['key']), now()->addSeconds(self::PREVIEW_TTL_SECONDS));
+
+        return response()->json([
+            'key' => $key,
+            'url' => route('admin.updates.preview', $key),
+        ]);
+    }
+
+    /**
+     * The parked form, drawn by the public post page on an unsaved model.
+     */
+    public function showPreview(Request $request, string $key): HttpResponse
+    {
+        $data = Cache::get(self::PREVIEW_CACHE_PREFIX.$key);
+
+        abort_if(! is_array($data), 404);
+
+        $title = ($data['title'] ?? '') !== '' ? $data['title'] : 'Untitled post';
+
+        $update = new Update([
+            'title' => $title,
+            'slug' => ($data['slug'] ?? '') ?: Str::slug($title),
+            'tags' => $this->normalizeTags($data['tags'] ?? null),
+            'excerpt' => $data['excerpt'] ?? null,
+            'body' => $data['body'] ?? '',
+            'compiled_css' => $data['compiled_css'] ?? null,
+            'published_at' => $data['published_at'] ?? now(),
+        ]);
+
+        // Same body the public page renders: CTA frontmatter removed.
+        $update->setAttribute('body', $update->content());
+
+        view()->share('pageTitle', "Preview: {$title} - Overlabels");
+        view()->share('robots', 'noindex, nofollow');
+
+        return Inertia::render('updates/show', [
+            'update' => $update,
+            'preview' => true,
+        ])->toResponse($request)->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     public function edit(Update $update): Response

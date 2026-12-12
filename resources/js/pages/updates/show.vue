@@ -8,6 +8,8 @@ import type { BreadcrumbItem, Update, AppPageProps } from '@/types';
 
 const props = defineProps<{
   update: Update;
+  // An admin's unsaved post, drawn from the form (AdminUpdateController::showPreview).
+  preview?: boolean;
 }>();
 
 // No `breaks`: a single line break joins the lines and a blank line starts a
@@ -83,13 +85,17 @@ const breadcrumbs: BreadcrumbItem[] = [
   <AppLayout :breadcrumbs="breadcrumbs">
     <div class="min-h-screen bg-background">
       <div class="mx-auto max-w-4xl p-6">
+        <div v-if="props.preview" class="mb-6 rounded border border-violet-500/50 bg-violet-500/10 px-4 py-3 text-sm text-foreground">
+          <strong>Preview - not published.</strong> Only admins can open this link, and it expires an hour after the last Preview click. Click Preview
+          again in the form and reload this tab to see your changes.
+        </div>
         <div class="mb-6 flex items-center justify-between gap-4">
           <Link href="/updates" class="inline-flex cursor-pointer items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
             <ArrowLeft class="h-4 w-4" />
             All updates
           </Link>
           <Link
-            v-if="isAdmin"
+            v-if="isAdmin && !props.preview"
             :href="`/admin/updates/${props.update.id}/edit`"
             class="inline-flex cursor-pointer items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
           >

@@ -120,6 +120,9 @@ Route::prefix('admin')
         Route::get('/updates', [AdminUpdateController::class, 'index'])->name('updates.index');
         Route::get('/updates/create', [AdminUpdateController::class, 'create'])->name('updates.create');
         Route::post('/updates', [AdminUpdateController::class, 'store'])->name('updates.store');
+        Route::post('/updates/preview', [AdminUpdateController::class, 'storePreview'])->name('updates.preview.store');
+        Route::get('/updates/preview/{key}', [AdminUpdateController::class, 'showPreview'])
+            ->where('key', '[A-Za-z0-9]{40}')->name('updates.preview');
         Route::get('/updates/{update}/edit', [AdminUpdateController::class, 'edit'])->name('updates.edit');
         Route::put('/updates/{update}', [AdminUpdateController::class, 'update'])->name('updates.update');
         Route::delete('/updates/{update}', [AdminUpdateController::class, 'destroy'])->name('updates.destroy');

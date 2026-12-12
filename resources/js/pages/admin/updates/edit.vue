@@ -8,7 +8,7 @@ import { html as cmHtml } from '@codemirror/lang-html';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { EditorView } from '@codemirror/view';
 import { marked } from 'marked';
-import { ArrowLeft, Save, Trash2, ExternalLink, Wand2 } from '@lucide/vue';
+import { ArrowLeft, Save, Trash2, ExternalLink, Eye, Wand2 } from '@lucide/vue';
 import { parseUpdateDraft } from '@/utils/updateDraft';
 import { compileTailwindCss } from '@/utils/compileTailwind';
 import type { Update } from '@/types';
@@ -101,9 +101,7 @@ function fillFromDraft() {
   draftNote.value = `Filled ${filled.join(', ')} from the draft. Check them, then Publish.`;
 }
 
-async function submit() {
-  syncTagsFromInput();
-
+async function compilePostCss() {
   // Compile Tailwind utility classes that appear in the post body. The main
   // app uses Tailwind v4 with build-time scanning, so any class that only
   // exists in DB-stored markdown is invisible to it. We mirror the overlay
@@ -116,6 +114,71 @@ async function submit() {
   form.compiled_css = await compileTailwindCss({
     html: `${renderedExcerpt}\n${renderedBody}`,
   });
+}
+
+// datetime-local is naive; this is the browser's local time as UTC, or null.
+function publishedAtIso(): string | null {
+  if (!form.published_at) return null;
+  const local = new Date(form.published_at);
+  return Number.isNaN(local.getTime()) ? null : local.toISOString();
+}
+
+// Preview: the form as it stands, parked on the server for an hour and shown
+// by the real post page in a new tab. Nothing is saved and nobody is notified.
+// The key is kept, so the next click refreshes the same link.
+const PREVIEW_TAB = 'overlabels-update-preview';
+const previewKey = ref<string | null>(null);
+const previewing = ref(false);
+const previewError = ref('');
+
+async function preview() {
+  // Opened before the await (a tab opened after one is a blocked popup), and
+  // named, so the next click reuses the preview tab instead of adding one.
+  const tab = window.open('', PREVIEW_TAB);
+  previewing.value = true;
+  previewError.value = '';
+  syncTagsFromInput();
+
+  try {
+    await compilePostCss();
+    const response = await fetch(route('admin.updates.preview.store'), {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRF-TOKEN': (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '',
+      },
+      body: JSON.stringify({
+        key: previewKey.value,
+        title: form.title,
+        slug: form.slug,
+        tags: form.tags,
+        excerpt: form.excerpt,
+        body: form.body,
+        compiled_css: form.compiled_css,
+        published_at: publishedAtIso(),
+      }),
+    });
+    const payload = (await response.json().catch(() => null)) as { key?: string; url?: string; message?: string } | null;
+    if (!response.ok || !payload?.url || !payload.key) {
+      throw new Error(payload?.message || `Preview failed (${response.status}).`);
+    }
+    previewKey.value = payload.key;
+    if (tab) tab.location.href = payload.url;
+    else window.open(payload.url, PREVIEW_TAB);
+  } catch (err: unknown) {
+    tab?.close();
+    previewError.value = err instanceof Error && err.message ? err.message : 'Preview failed.';
+  } finally {
+    previewing.value = false;
+  }
+}
+
+async function submit() {
+  syncTagsFromInput();
+  await compilePostCss();
 
   // datetime-local is naive (no timezone). Reinterpret it as the browser's
   // local time and ship UTC, otherwise Laravel parses it as UTC and a post
@@ -281,6 +344,10 @@ const bodyExtensions = computed(() => [cmHtml(), baseTheme, ...(isDark.value ? [
                 <Save class="mr-2 h-4 w-4" />
                 {{ isEditing ? 'Save changes' : 'Publish' }}
               </button>
+              <button type="button" :disabled="previewing" class="btn btn-secondary cursor-pointer" @click="preview">
+                <Eye class="mr-2 h-4 w-4" />
+                {{ previewing ? 'Opening...' : 'Preview' }}
+              </button>
               <a :href="`/updates/${form.slug}`" target="_blank" class="btn btn-chill cursor-pointer">
                 <ExternalLink class="mr-2 h-4 w-4" />
                 View
@@ -290,6 +357,7 @@ const bodyExtensions = computed(() => [cmHtml(), baseTheme, ...(isDark.value ? [
                 Delete
               </button>
             </div>
+            <p v-if="previewError" class="text-xs text-destructive">{{ previewError }}</p>
           </div>
         </div>
       </div>
