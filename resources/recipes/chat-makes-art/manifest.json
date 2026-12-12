@@ -1,0 +1,35 @@
+{
+  "recipe_format_version": 1,
+  "slug": "chat-makes-art",
+  "name": "Chat Makes Art",
+  "version": 1,
+  "description": "A Twitch chat game where every viewer adds one shape to a stack, and the stack turns into art. Chat types !shape with a number of points and a color from the palette on screen. When the stack is full, or nobody adds a shape for a while, the shapes spin, split into triangles and fly into a formation. Installs the canvas overlay and the chat command. You switch the bot on and put the overlay in OBS.",
+  "author": {
+    "name": "Overlabels",
+    "twitch_login": "overlabels"
+  },
+  "changelog": [
+    {
+      "version": 1,
+      "date": "2026-12-12",
+      "summary": "First release: chat builds a stack of shapes with !shape and the stack flies into one of nine formations."
+    }
+  ],
+  "min_overlabels_version": 1,
+  "requires_integrations": [],
+  "requires_bot": true,
+  "listed": false,
+  "category": "product",
+  "game": true,
+  "obs_hint": "Make the browser source your whole canvas, 1920 by 1080, and put it above your game and camera.",
+  "ready_message": "Your chat can type !shape 5 3 right now. The art starts when the stack is full, or 30 seconds after the last shape.",
+  "max_instances_per_user": 1,
+  "installs": {
+    "overlays": [
+      {
+        "ref": "art",
+        "file": "art.md"
+      }
+    ]
+  }
+}

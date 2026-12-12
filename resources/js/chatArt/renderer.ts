@@ -43,7 +43,7 @@ export interface ArtCanvas {
   globalCompositeOperation: GlobalCompositeOperation;
 }
 
-const BLEND_OPS: Record<BlendMode, GlobalCompositeOperation> = {
+export const BLEND_OPS: Record<BlendMode, GlobalCompositeOperation> = {
   difference: 'difference',
   screen: 'screen',
   exclusion: 'exclusion',
@@ -93,7 +93,7 @@ interface PreparedTriangle {
   tumble: number;
 }
 
-interface Stage {
+export interface Stage {
   center: Point;
   /** Radius of a shape in the stack. */
   stackRadius: number;
@@ -101,7 +101,7 @@ interface Stage {
   formationRadius: number;
 }
 
-function stageFor(width: number, height: number): Stage {
+export function stageFor(width: number, height: number): Stage {
   const min = Math.min(width, height);
   return { center: { x: width / 2, y: height / 2 }, stackRadius: min * 0.25, formationRadius: min * 0.44 };
 }
@@ -133,6 +133,27 @@ function prepare(round: ArtRound): { shapes: PreparedShape[]; triangles: Prepare
     for (let k = 0; k < s.points; k++) triangles.push({ shape, k, shuffleKey: triRoll(), tumble: triRoll() * 2 - 1 });
   });
   return { shapes, triangles };
+}
+
+/** One shape of the stack as it stands before the reveal: where act 1 starts from. */
+export interface StackShape {
+  points: number;
+  color: string;
+  opacity: number;
+  /** Rotation at the start of act 1, radians. */
+  rotation: number;
+  /** Radius as a share of the stage's stack radius. */
+  size: number;
+}
+
+/**
+ * The stack as the overlay draws it while chat builds it. The same numbers the
+ * reveal starts from, so the stack does not jump when act 1 begins. A shape's
+ * numbers depend only on its place in the stack, never on how many follow it,
+ * so a shape keeps its look as more arrive.
+ */
+export function stackShapes(round: ArtRound): StackShape[] {
+  return prepare(round).shapes.map((s) => ({ points: s.points, color: s.color, opacity: s.opacity, rotation: s.rotation0, size: s.size }));
 }
 
 export interface ArtRenderer {

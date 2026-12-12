@@ -73,6 +73,10 @@ import { applyDuckUpdate, EMPTY_POND, pondFromPayload } from '@/ducks/duckPondSt
 import { SAMPLE_DUCKS_DEFAULT, sampleDuckPond, stepSampleGame } from '@/ducks/duckSample';
 import type { PondState } from '@/ducks/duckPondState';
 import type { DuckPondInstance } from '@/ducks/duckPond';
+import { CHAT_ART_SELECTOR, replaceChatArtTags, sourceUsesChatArt } from '@/chatArt/chatArtTag';
+import { applyArtUpdate, artFromPayload, EMPTY_ART, type ChatArtState } from '@/chatArt/chatArtState';
+import { sampleRound } from '@/chatArt/chatArtSample';
+import type { ChatArtInstance } from '@/chatArt/chatArtStage';
 import type { ChatMessage } from '@/utils/ircParser';
 import { useExpressionEngine } from '@/composables/useExpressionEngine';
 import { useCssCustomProperties } from '@/composables/useCssCustomProperties';
@@ -221,6 +225,13 @@ const templateUsesSnow = computed(() => sourceUsesSnow(rawHtml.value ?? ''));
  * the ducks (render payload, then duck.updated deltas) and decides everything.
  */
 const templateUsesDuckPond = computed(() => sourceUsesDuckPond(rawHtml.value ?? ''));
+
+/**
+ * Does this template draw Chat Makes Art? Gates the placeholder pre-pass and
+ * the lazy canvas chunk. Like the pond, a consumer: the server sends the round
+ * (render payload, then chat_art.updated) and decides everything.
+ */
+const templateUsesChatArt = computed(() => sourceUsesChatArt(rawHtml.value ?? ''));
 
 /**
  * The chat designer's sample feed.
@@ -669,6 +680,7 @@ const compiledHtml = computed(() => {
   if (templateUsesPlinko.value) source = replacePlinkoTags(source);
   if (templateUsesSnow.value) source = replaceSnowTags(source);
   if (templateUsesDuckPond.value) source = replaceDuckPondTags(source);
+  if (templateUsesChatArt.value) source = replaceChatArtTags(source);
   return parseSource(source, true);
 });
 // On the fast path, compiledCss resolves to the statically-rewritten stylesheet
@@ -728,7 +740,8 @@ watchEffect(
         !fromEl.hasAttribute('data-checkin-globe') &&
         !fromEl.hasAttribute('data-plinko-board') &&
         !fromEl.hasAttribute('data-snow-scene') &&
-        !fromEl.hasAttribute('data-duck-pond'),
+        !fromEl.hasAttribute('data-duck-pond') &&
+        !fromEl.hasAttribute('data-chat-art'),
     });
 
     if (templateUsesGlobe.value) {
@@ -742,6 +755,9 @@ watchEffect(
     }
     if (templateUsesDuckPond.value) {
       syncDuckPonds();
+    }
+    if (templateUsesChatArt.value) {
+      syncChatArts();
     }
   },
   { flush: 'post' },
@@ -986,6 +1002,74 @@ function handleDuckUpdated(event: unknown) {
   // A preview of sample ducks takes no live changes from the real pond.
   if (props.sample) return;
   setDuckPond(applyDuckUpdate(duckPond, event, Date.now() / 1000 + duckPond.clockOffset));
+}
+
+// ── Chat Makes Art ───────────────────────────────────────────────────────────
+// The duck pond's arrangement: a lazy chunk, instances keyed by placeholder,
+// every instance handed the latest round. In sample mode (the designer's
+// preview) the instances draw made-up rounds from the clock instead.
+let chatArtModule: typeof import('@/chatArt/chatArtStage') | null = null;
+let chatArtModuleLoading = false;
+const chatArtInstances = new Map<HTMLElement, ChatArtInstance>();
+let chatArt: ChatArtState = EMPTY_ART;
+
+function loadChatArtModule() {
+  if (chatArtModule || chatArtModuleLoading) return;
+  chatArtModuleLoading = true;
+  void import('@/chatArt/chatArtStage')
+    .then((mod) => {
+      chatArtModule = mod;
+      syncChatArts();
+    })
+    .catch((err) => {
+      console.warn('chat art failed to load', err);
+    })
+    .finally(() => {
+      chatArtModuleLoading = false;
+    });
+}
+
+function syncChatArts() {
+  if (!chatArtModule) {
+    loadChatArtModule();
+    return;
+  }
+  const container = staticContainer.value;
+  if (!container) return;
+
+  const present = new Set<HTMLElement>();
+  for (const el of container.querySelectorAll<HTMLElement>(CHAT_ART_SELECTOR)) {
+    present.add(el);
+    let instance = chatArtInstances.get(el);
+    if (!instance) {
+      instance = chatArtModule.mountChatArt(el);
+      if (props.sample) instance.setSample(sampleRound);
+      chatArtInstances.set(el, instance);
+    }
+    instance.setState(chatArt);
+  }
+  for (const [el, instance] of chatArtInstances) {
+    if (!present.has(el)) {
+      instance.destroy();
+      chatArtInstances.delete(el);
+    }
+  }
+}
+
+function setChatArt(next: ChatArtState) {
+  chatArt = next;
+  for (const instance of chatArtInstances.values()) instance.setState(next);
+}
+
+function destroyChatArts() {
+  for (const instance of chatArtInstances.values()) instance.destroy();
+  chatArtInstances.clear();
+}
+
+function handleChatArtUpdated(event: unknown) {
+  // The designer's preview draws sample rounds and takes no live ones.
+  if (props.sample) return;
+  setChatArt(applyArtUpdate(chatArt, event));
 }
 
 // The streamer's command word, from the render payload (settings.integrations.plinko).
@@ -1511,6 +1595,12 @@ onMounted(async () => {
       setDuckPond(props.sample ? sampleDuckPond(SAMPLE_DUCKS_DEFAULT, Date.now() / 1000) : pondFromPayload(json.duck_pond, Date.now() / 1000));
     }
 
+    // The Chat Makes Art round, with this browser's clock measured against the
+    // server's on arrival, as for the pond. Sample mode draws made-up rounds.
+    if (templateUsesChatArt.value && !props.sample) {
+      setChatArt(artFromPayload(json.chat_art, Date.now() / 1000));
+    }
+
     // The designer's sample ducks: say the pond is ready, and the designer
     // answers with how many ducks it wants and whether they play.
     if (props.sample && templateUsesDuckPond.value && window.parent !== window) {
@@ -1631,6 +1721,7 @@ onUnmounted(() => {
   destroyPlinkos();
   destroySnows();
   destroyDuckPonds();
+  destroyChatArts();
   // Closes the socket, cancels the reconnect backoff and drops any queued
   // flush. Without this an OBS source that reloads leaks a connection per
   // reload, and the backoff timer keeps reopening one after the component dies.
@@ -1682,6 +1773,11 @@ function setupAlertListener() {
     window.Echo.private(`duck-pond.${userId.value}`);
   }
 
+  // Chat Makes Art's presence signal, the same arrangement (ChatArtGate).
+  if (templateUsesChatArt.value && !props.sample && !props.demo) {
+    window.Echo.private(`chat-art.${userId.value}`);
+  }
+
   // Pre-synthesized TTS audio for a previously-triggered alert. Arrives
   // asynchronously (synthesis takes ~700ms-2s); we correlate by alert_id
   // and play after the alert's tts_delay_ms relative to when the alert fired.
@@ -1712,6 +1808,9 @@ function setupAlertListener() {
 
   // Duck'n Quack: one duck per broadcast, applied to the pond state.
   channel.listen('.duck.updated', handleDuckUpdated);
+
+  // Chat Makes Art: the whole round in every broadcast, in place of the one held.
+  channel.listen('.chat_art.updated', handleChatArtUpdated);
 
   // Listen for stream online/offline status
   channel.listen('.stream.status', (event: any) => {
