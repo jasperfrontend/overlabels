@@ -1043,6 +1043,46 @@ Then: `php artisan help:build-index` (so local search sees it) and `php artisan 
   `window.WebSocket` for `irc-ws.chat.twitch.tv` before load (`evaluateOnNewDocument`) and feeding
   PRIVMSG lines to its `onmessage`. That exercises the real parser, tap and board.
 
+### Chat Makes Art (Dec 12th 2026, OL-2612-019)
+
+- **Duck'n Quack's arrangement, reused whole.** The server referees, the overlay only draws: one
+  standing row per channel (`chat_art_rounds`, `ChatArtRound`), `ChatArtService` the only writer,
+  `chat_art.updated` on `alerts.{twitch_id}` carrying the whole round, the render payload's top-level
+  `chat_art` with `server_now` so the overlay plays the reveal on the server's clock. Settings live on
+  an `ExternalIntegration` row, service `chat_art`, that is NOT in `ExternalServiceRegistry`;
+  `ChatArtProduct::installed()/uninstalled()` hook `ProductController`, and the settings page
+  (`ChatArtSettingsController`) 404s unless installed, like `DuckSettingsController`.
+- **One internal door**, `POST /api/internal/bot/chat-art/{login}`, fed by the bot's generic forward of
+  the streamer's command word (bot repo, deployed BEFORE the app: until then `!shape` reaches nothing).
+  Every refusal is silent by design (D4): a wrong number, a second shape, a closed gate.
+- **The gate**: Reverb occupancy of `private-chat-art.<twitch_id>` AND (confidently live OR Test mode).
+  A stack waiting on a closed gate keeps waiting with its idle timer standing still.
+  `EvaluateChatArt` runs on the streamer's lane (`ProcessTwitchEvent::queueFor()`, `twitch-events` or
+  `twitch-events-N`), which the LOCAL queue worker does not serve (`alerts,default`): locally, call
+  `ChatArtService::evaluate()` by hand.
+- **The point budget (D10) is a frame-rate guard, not a game rule.** Every point is a triangle on the
+  canvas. Default 200, range 30-600; the shape that goes over shrinks to what is left (minimum 3) and
+  starts the reveal. Measured in OBS 33: 200 held about 37 fps worst case on a busy machine, 300+ fell
+  to 32. The settings page carries the frame-rate sentence; keep it if the field moves.
+- **Formations**: seven commons dealt from a bag (`formation_bag` on the row, refilled so a new bag
+  never opens with the one just shown), Galaxy 1 in 30 and Heart 1 in 60 rolled first, odds in
+  `resources/js/chatArt/formations.json` (shared by PHP via `ChatArtCatalogue`). The announcement goes
+  through `BotChatOutbox` only when the bot is enabled and `BotModeratedChannels` says moderator;
+  `ChatArtFormations::announcement()` and the overlay's `rareLine()` are the same sentence, pinned both sides.
+- **Palettes**: five built-ins plus up to five of the streamer's own; modes random (never the same
+  twice running), rotation (catalogue order, NOT the order they were saved) and fixed. The "too alike"
+  and dark-under-blend warnings show on own palettes only: Ocean, Sunset and Forest trip the too-alike
+  check themselves and a streamer cannot edit a built-in.
+- **Drawing**: `[[[chat_art]]]` is the duck pond / Plinko tag pattern (pre-pass placeholder, lazy
+  `chatArtStage` chunk, morphdom guard). The renderer (`chatArt/renderer.ts`) is a pure function of
+  the round and the time since `revealAt`; batched drawing stays OFF (slower in OBS, measured). The
+  look is CSS custom properties on `.ol-chat-art` read every 500 ms, so the designer repaints live.
+- **The designer's scenes use their own event, `chat_art.round` {formation}** (schema enum,
+  `expandScene` step `chatArt`): it restarts the overlay's made-up rounds from now, all flying into
+  that formation. There is nothing server-side to fake, so it is not a list of broadcasts like Tower's.
+  `overlayDemo.ts` holds such a scene for one whole `SAMPLE_CYCLE`. The demo partial is
+  `welcome/demos/art.blade.php`, in the three hand-kept `$demos` maps.
+
 ### Full-screen palette designer (Nov 20th 2026, OL-2611-029)
 
 - Plinko, Chat Tower and Follower Bowling each declare a manifest `designer` with the same three

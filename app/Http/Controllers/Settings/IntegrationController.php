@@ -9,6 +9,8 @@ use App\Models\BotCommand;
 use App\Models\ExternalIntegration;
 use App\Models\User;
 use App\Models\UserEventsubSubscription;
+use App\Services\ChatArt\ChatArtProduct;
+use App\Services\ChatArt\ChatArtService;
 use App\Services\Ducks\DuckPondGate;
 use App\Services\Ducks\DuckProduct;
 use App\Services\External\ExternalServiceRegistry;
@@ -87,6 +89,23 @@ class IntegrationController extends Controller
                 'test_mode' => (bool) ($ducks?->test_mode ?? false),
                 'last_received_at' => null,
                 'status' => ($ducks?->enabled ?? true) ? 'Listening for !duck, !pop and !quack' : 'Switched off from chat',
+            ];
+        }
+
+        // Chat Makes Art, the same way (see ChatArtProduct).
+        if (ChatArtProduct::installedFor($user)) {
+            $art = ExternalIntegration::where('user_id', $user->id)->where('service', ChatArtService::SERVICE)->first();
+            $command = app(ChatArtService::class)->settings($user)['command'];
+            $services[] = [
+                'key' => 'chat_art',
+                'url_slug' => 'chat-makes-art',
+                'name' => 'Chat Makes Art',
+                'product' => ChatArtProduct::SLUG,
+                'connected' => true,
+                'enabled' => (bool) ($art?->enabled ?? true),
+                'test_mode' => (bool) ($art?->test_mode ?? false),
+                'last_received_at' => null,
+                'status' => $command !== null ? 'Listening for !'.$command : 'Pick a command word for chat',
             ];
         }
 

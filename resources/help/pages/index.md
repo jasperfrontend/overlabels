@@ -117,6 +117,8 @@ need, ignore the rest.
   per-message tag, badges and emotes, Shared Chat, the display filters, and the four chat controls.
 - [**Chat Emote Bubbles**](/help/chat-emote-bubbles) - every emote your chat types floats across your
   stream in a soap bubble, a snowflake or a heart. The sixteen controls and the emotes loop behind it.
+- [**Chat Makes Art**](/help/chat-makes-art) - every viewer adds a shape with !shape, and the stack
+  flies into a formation. How a round goes, the point budget, palettes, formations and the look.
 - [**Chat Plinko**](/help/chat-plinko) - your chat types !drop and their name bounces
   down a Plinko board. Chat order, the line, the scores, and the board tag's CSS properties.
 - [**Chat Checkin**](/help/checkin) - viewers pin themselves on a 3D globe with !checkin. The globe

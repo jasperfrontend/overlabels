@@ -46,15 +46,15 @@ function plinkoDocument(): array
     return OverlayMarkdown::parse(file_get_contents(RecipeInstaller::directoryFor('chat-plinko').DIRECTORY_SEPARATOR.'plinko.md'));
 }
 
-it('is listed third on the products shelf, in slug order, with its hero', function () {
+it('is listed fourth on the products shelf, in slug order, with its hero', function () {
     $this->get('/products')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('products.2.slug', 'chat-plinko')
-            ->where('products.2.category', 'product')
-            ->where('products.2.hero', '/products/chat-plinko-hero.jpg')
-            ->where('products.2.installs', ['Overlay'])
-            ->where('products.2.service', null)
+            ->where('products.3.slug', 'chat-plinko')
+            ->where('products.3.category', 'product')
+            ->where('products.3.hero', '/products/chat-plinko-hero.jpg')
+            ->where('products.3.installs', ['Overlay'])
+            ->where('products.3.service', null)
         );
 
     foreach (['products/chat-plinko-hero.jpg', 'products/chat-plinko-hero.svg', 'products/chat-plinko/play-board.svg'] as $file) {

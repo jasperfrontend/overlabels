@@ -19,7 +19,8 @@ export type SceneEvent =
   | { event: 'control.updated'; key: string; value: string }
   | { event: 'tower.stack'; blocks: SceneBlock[] }
   | { event: 'tower.topple'; name: string; color?: string; offset: number }
-  | { event: 'list.updated'; slug: string; items: string[]; last_removed?: string | null; last_removed_at?: number | 'now' | null };
+  | { event: 'list.updated'; slug: string; items: string[]; last_removed?: string | null; last_removed_at?: number | 'now' | null }
+  | { event: 'chat_art.round'; formation: string };
 
 export interface SceneBlock {
   name: string;
@@ -34,7 +35,8 @@ export interface SceneBlock {
 export type SceneStep =
   | { kind: 'control'; payload: { key: string; value: string; overlay_slug: '' } }
   | { kind: 'tower'; payload: Record<string, unknown> }
-  | { kind: 'list'; payload: Record<string, unknown> };
+  | { kind: 'list'; payload: Record<string, unknown> }
+  | { kind: 'chatArt'; payload: { formation: string; start: number } };
 
 const round = (n: number): string => String(Math.round(n * 100) / 100);
 
@@ -79,6 +81,10 @@ export function expandScene(events: unknown, nowSeconds: number): SceneStep[] {
         },
       });
       top = { position: 0, x: 0 };
+    } else if (e.event === 'chat_art.round' && typeof e.formation === 'string' && e.formation !== '') {
+      // Chat Makes Art is clock-driven in a preview: a scene restarts the
+      // made-up rounds from now, flying into this formation.
+      steps.push({ kind: 'chatArt', payload: { formation: e.formation, start: nowSeconds } });
     } else if (e.event === 'list.updated' && typeof e.slug === 'string' && Array.isArray(e.items)) {
       steps.push({
         kind: 'list',

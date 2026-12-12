@@ -89,6 +89,20 @@ describe('the sample rounds', () => {
     for (let i = 0; i < FORMATION_CATALOGUE.length; i++) seen.add(sampleRound(i * SAMPLE_CYCLE + SAMPLE_CYCLE - 0.5).formation);
     expect(seen.size).toBe(FORMATION_CATALOGUE.length);
   });
+
+  it('start from the first shape when a preview scene starts them, and fly into the formation it names', () => {
+    const start = 5000.3;
+    const first = sampleRound(start, { start, formation: 'heart' });
+    expect(first.state).toBe('collecting');
+    expect(first.shapes).toHaveLength(1);
+    const late = sampleRound(start + SAMPLE_CYCLE - 0.5, { start, formation: 'heart' });
+    expect(late.state).toBe('revealing');
+    expect(late.formation).toBe('heart');
+    expect(sampleRound(start + 2 * SAMPLE_CYCLE - 0.5, { start, formation: 'heart' }).formation).toBe('heart');
+    // Every formation the designer names is one the renderer knows.
+    const ids = FORMATION_CATALOGUE.map((f) => f.id);
+    for (const id of ['sunflower', 'vortex', 'snowflake', 'heart']) expect(ids).toContain(id);
+  });
 });
 
 describe('the rare line on the overlay', () => {

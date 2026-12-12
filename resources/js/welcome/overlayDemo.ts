@@ -10,6 +10,7 @@
  * of them up front; on a product page as soon as it is in view. The loop
  * pauses while the demo is off screen.
  */
+import { SAMPLE_CYCLE } from '@/chatArt/chatArtSample';
 
 interface DemoScene {
   key: string;
@@ -29,6 +30,12 @@ const SCENE_MS: Record<string, number> = {
   bowl: 9000,
 };
 const DEFAULT_SCENE_MS = 4500;
+
+/** A Chat Makes Art scene is one whole made-up round: the stack, the reveal and a breath. */
+function sceneMs(scene: DemoScene): number {
+  const art = scene.events.some((e) => (e as { event?: unknown } | null)?.event === 'chat_art.round');
+  return art ? Math.ceil(SAMPLE_CYCLE * 1000) : (SCENE_MS[scene.key] ?? DEFAULT_SCENE_MS);
+}
 
 export function initOverlayDemos(): void {
   document.querySelectorAll<HTMLElement>('[data-overlay-demo]').forEach((stage) => {
@@ -102,7 +109,7 @@ function run(stage: HTMLElement, frame: DemoFrame, src: string): void {
     index++;
     // A plain copy: the events are posted to another window.
     iframe.contentWindow.postMessage({ ol: 'preview-scene', events: JSON.parse(JSON.stringify(scene.events)) }, window.location.origin);
-    timer = setTimeout(play, SCENE_MS[scene.key] ?? DEFAULT_SCENE_MS);
+    timer = setTimeout(play, sceneMs(scene));
   };
 
   window.addEventListener('message', (event) => {

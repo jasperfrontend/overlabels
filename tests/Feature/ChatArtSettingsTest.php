@@ -1,0 +1,186 @@
+<?php
+
+use App\Models\ExternalIntegration;
+use App\Models\RecipeInstance;
+use App\Models\User;
+use App\Services\ChatArt\ChatArtGate;
+use App\Services\ChatArt\ChatArtProduct;
+use App\Services\ChatArt\ChatArtService;
+use App\Services\Recipes\RecipeCatalog;
+use App\Services\Recipes\RecipeInstaller;
+use App\Services\TwitchApiService;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Inertia\Testing\AssertableInertia as Assert;
+
+uses(DatabaseTransactions::class);
+
+/**
+ * Chat Makes Art's settings page, /settings/integrations/chat-makes-art: the
+ * Duck'n Quack arrangement. It 404s unless the product is installed, hands
+ * every change to ChatArtService, and the integrations overview lists the
+ * product on the same condition.
+ */
+function chatArtSettingsUser(): User
+{
+    return User::factory()->create([
+        'twitch_id' => (string) fake()->unique()->randomNumber(9),
+        'twitch_data' => ['login' => 'artsettings'.fake()->unique()->randomNumber(5)],
+        'bot_enabled' => true,
+        'access_token' => 'fake-twitch-token',
+    ]);
+}
+
+function installChatArtForSettings(User $user): void
+{
+    $catalog = app(RecipeCatalog::class);
+    $recipe = $catalog->sync($catalog->find(ChatArtProduct::SLUG));
+    app(RecipeInstaller::class)->install($recipe, $user, RecipeInstance::instanceSlugFrom(ChatArtProduct::SLUG));
+    ChatArtProduct::installed($user);
+}
+
+function chatArtSettingsOf(User $user): array
+{
+    return ExternalIntegration::where('user_id', $user->id)->where('service', ChatArtService::SERVICE)->firstOrFail()->settings;
+}
+
+beforeEach(function () {
+    $this->mock(TwitchApiService::class, function ($mock) {
+        $mock->shouldReceive('getExtendedUserData')->andReturn([]);
+        $mock->shouldReceive('enrichEventWithUserAvatars')->andReturnUsing(fn ($t, $e) => $e);
+    });
+    $this->app->instance(ChatArtGate::class, new class extends ChatArtGate
+    {
+        public function isOpen(User $streamer): bool
+        {
+            return false;
+        }
+    });
+    $this->user = chatArtSettingsUser();
+});
+
+it('is not there for an account without the product', function () {
+    $this->actingAs($this->user)->get('/settings/integrations/chat-makes-art')->assertNotFound();
+    $this->actingAs($this->user)->post('/settings/integrations/chat-makes-art/rules', ['max_stack' => 5, 'budget' => 200, 'idle_seconds' => 30, 'cooldown_seconds' => 0])->assertNotFound();
+});
+
+it('shows the rules, the palettes and the formations once installed', function () {
+    installChatArtForSettings($this->user);
+
+    $this->actingAs($this->user)
+        ->get('/settings/integrations/chat-makes-art')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('settings/integrations/chat-makes-art')
+            ->where('art.command', 'shape')
+            ->where('art.budget', 200)
+            ->where('art.test_mode', false)
+            ->where('art.palette_mode', 'random')
+            ->has('art.palettes', 5)
+            ->has('art.formations', 9)
+            ->where('art.limits.budget_min', ChatArtService::BUDGET_MIN)
+            ->where('art.limits.budget_max', ChatArtService::BUDGET_MAX)
+            ->where('art.round', null)
+        );
+});
+
+it('saves the game rules and refuses a budget out of range', function () {
+    installChatArtForSettings($this->user);
+
+    $this->actingAs($this->user)
+        ->post('/settings/integrations/chat-makes-art/rules', ['max_stack' => 6, 'budget' => 300, 'idle_seconds' => 45, 'cooldown_seconds' => 10])
+        ->assertSessionHasNoErrors();
+
+    expect(app(ChatArtService::class)->settings($this->user))
+        ->toMatchArray(['max_stack' => 6, 'budget' => 300, 'idle_seconds' => 45, 'cooldown_seconds' => 10]);
+
+    $this->actingAs($this->user)
+        ->post('/settings/integrations/chat-makes-art/rules', ['max_stack' => 6, 'budget' => 601, 'idle_seconds' => 45, 'cooldown_seconds' => 10])
+        ->assertSessionHasErrors('budget');
+
+    expect(app(ChatArtService::class)->settings($this->user)['budget'])->toBe(300);
+});
+
+it('changes the command word through the service, which refuses two words', function () {
+    installChatArtForSettings($this->user);
+
+    $this->actingAs($this->user)->post('/settings/integrations/chat-makes-art/command', ['command' => '!poly'])->assertSessionHasNoErrors();
+    expect(chatArtSettingsOf($this->user)['command'])->toBe('poly');
+
+    $this->actingAs($this->user)->post('/settings/integrations/chat-makes-art/command', ['command' => 'two words'])->assertSessionHasErrors('command');
+    expect(chatArtSettingsOf($this->user)['command'])->toBe('poly');
+});
+
+it('saves an own palette, lists it with its warnings, and deletes it', function () {
+    installChatArtForSettings($this->user);
+
+    $this->actingAs($this->user)
+        ->post('/settings/integrations/chat-makes-art/palettes', ['name' => 'Night', 'colors' => ['#111111', '#ff006e', '#ff006f']])
+        ->assertSessionHasNoErrors();
+
+    $own = null;
+    $this->actingAs($this->user)
+        ->get('/settings/integrations/chat-makes-art')
+        ->assertInertia(function (Assert $page) use (&$own) {
+            $own = collect($page->toArray()['props']['art']['palettes'])->firstWhere('own', true);
+        });
+
+    expect($own['name'])->toBe('Night')
+        ->and($own['warnings'])->not->toBeEmpty();
+
+    $this->actingAs($this->user)->delete('/settings/integrations/chat-makes-art/palettes/'.$own['id'])->assertSessionHasNoErrors();
+    expect(app(ChatArtService::class)->palettesFor($this->user))->toHaveCount(5);
+});
+
+it('saves the palette choice, the formations and the announcement switch', function () {
+    installChatArtForSettings($this->user);
+
+    $this->actingAs($this->user)
+        ->post('/settings/integrations/chat-makes-art/palette-choice', ['palette_mode' => 'fixed', 'palettes_enabled' => ['neon'], 'fixed_palette' => 'ocean'])
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($this->user)
+        ->post('/settings/integrations/chat-makes-art/formations', ['formations_enabled' => ['sunflower', 'heart'], 'announce' => false])
+        ->assertSessionHasNoErrors();
+
+    expect(chatArtSettingsOf($this->user))->toMatchArray([
+        'palette_mode' => 'fixed',
+        'fixed_palette' => 'ocean',
+        'announce' => false,
+    ]);
+
+    // At least one common formation has to stay on: a rare one alone is refused.
+    $this->actingAs($this->user)
+        ->post('/settings/integrations/chat-makes-art/formations', ['formations_enabled' => ['heart'], 'announce' => true])
+        ->assertSessionHasErrors();
+});
+
+it('switches Test mode', function () {
+    installChatArtForSettings($this->user);
+
+    $this->actingAs($this->user)->patch('/settings/integrations/chat-makes-art/test-mode', ['test_mode' => true])->assertSessionHasNoErrors();
+
+    expect(ExternalIntegration::where('user_id', $this->user->id)->where('service', ChatArtService::SERVICE)->value('test_mode'))->toBeTrue();
+});
+
+it('is listed on the integrations overview only once installed', function () {
+    $rows = function () {
+        $found = null;
+        $this->actingAs($this->user)
+            ->get('/settings/integrations')
+            ->assertInertia(function (Assert $page) use (&$found) {
+                $found = collect($page->toArray()['props']['services'])->firstWhere('key', 'chat_art');
+            });
+
+        return $found;
+    };
+
+    expect($rows())->toBeNull();
+
+    installChatArtForSettings($this->user);
+
+    expect($rows())->toMatchArray([
+        'url_slug' => 'chat-makes-art',
+        'name' => 'Chat Makes Art',
+        'status' => 'Listening for !shape',
+    ]);
+});

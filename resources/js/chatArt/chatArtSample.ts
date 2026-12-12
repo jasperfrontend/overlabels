@@ -21,32 +21,41 @@ export const SAMPLE_CYCLE = BUILD + LEAD + REVEAL + GAP;
 
 const CHATTERS = ['quietfox', 'noodlebyte', 'pixelmoth', 'lumen', 'tinybard', 'mossy', 'ottercake', 'glintz'];
 
+export interface SampleOptions {
+  /** When the first round starts building, Unix seconds. Default: rounds line up with the clock. */
+  start?: number;
+  /** Every round flies into this formation (a preview scene). Default: each formation in turn. */
+  formation?: string;
+}
+
 /** The sample round at `now` (Unix seconds). Every formation gets its turn, rare ones included. */
-export function sampleRound(now: number): OverlayRound {
-  const index = Math.floor(now / SAMPLE_CYCLE);
-  const start = index * SAMPLE_CYCLE;
-  const into = now - start;
-  const palette = palettes.palettes[index % palettes.palettes.length];
+export function sampleRound(now: number, { start = 0, formation }: SampleOptions = {}): OverlayRound {
+  const index = Math.floor((now - start) / SAMPLE_CYCLE);
+  const roundStart = start + index * SAMPLE_CYCLE;
+  const into = now - roundStart;
+  // A scene's rounds still differ from each other and from the last scene's.
+  const variety = index + Math.floor(start);
+  const palette = palettes.palettes[((variety % palettes.palettes.length) + palettes.palettes.length) % palettes.palettes.length];
   const formations = catalogue.formations;
-  const roll = seededStream(index + 1);
+  const roll = seededStream(variety + 1);
 
   const shapes = CHATTERS.map((chatter, i) => ({
     points: 3 + Math.floor(roll() * 10),
     color: 1 + Math.floor(roll() * palette.colors.length),
     opacity: roll() < 0.2 ? 0.6 : 1,
     chatter,
-    at: start + i * EVERY,
+    at: roundStart + i * EVERY,
   })).filter((s) => s.at <= now);
 
-  const revealAt = start + BUILD + LEAD;
+  const revealAt = roundStart + BUILD + LEAD;
   const revealing = into >= BUILD;
   return {
     state: revealing ? 'revealing' : 'collecting',
     number: index,
-    seed: index + 1,
+    seed: variety + 1,
     palette: { id: palette.id, name: palette.name, colors: palette.colors },
     shapes,
-    formation: revealing ? formations[index % formations.length].id : null,
+    formation: revealing ? (formation ?? formations[((index % formations.length) + formations.length) % formations.length].id) : null,
     idleUntil: revealing ? null : now + 30,
     idleLeft: null,
     revealAt: revealing ? revealAt : null,

@@ -50,9 +50,9 @@ it('is listed with its hero image, which carries no provenance metadata', functi
     $this->get('/products')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('products.4.slug', DuckProduct::SLUG)
-            ->where('products.4.hero', '/products/duckn-quack-hero.jpg')
-            ->where('products.4.installs', ['Overlay'])
+            ->where('products.5.slug', DuckProduct::SLUG)
+            ->where('products.5.hero', '/products/duckn-quack-hero.jpg')
+            ->where('products.5.installs', ['Overlay'])
         );
 
     expect(is_file(public_path('products/duckn-quack-hero.jpg')))->toBeTrue()

@@ -13,6 +13,7 @@
                 'chat-checkin' => 'checkin',
                 'twitch-chat-overlay' => 'chat',
                 'chat-emote-bubbles' => 'bubbles',
+                'chat-makes-art' => 'art',
                 'chat-plinko' => 'plinko',
                 'snow-overlay' => 'snow',
             ];

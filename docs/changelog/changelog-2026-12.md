@@ -1,5 +1,33 @@
 # Changelog - December 2026
 
+## OL-2612-019 - December 12th, 2026 - feat(chat-art): Chat Makes Art, a chat game where every viewer adds a shape
+
+A new chat game on the Products shelf. Every viewer adds one shape with `!shape`, a number of points
+and a color number from the palette on screen. When the stack is full, the point budget is spent, or
+chat goes quiet for a moment, the shapes spin, split into triangles and fly into a formation.
+
+- **Nine formations.** Sunflower, Kaleidoscope, Bloom, Starburst, Snowflake, Vortex and Compass Rose
+  take turns, and chat sees each one before any comes back. The Galaxy (1 in 30) and the Heart (1 in
+  60) turn up by chance, and the bot makes a big deal of them in chat when it is a moderator.
+- **The server referees, the overlay draws.** The same arrangement as Duck'n Quack: one round per
+  channel, every rule on the server, and the overlay plays the reveal on the server's clock. Chat can
+  only play while the streamer is live and the overlay is open in OBS, or in Test mode.
+- **A point budget keeps OBS smooth.** Every point is a triangle on screen, so a round has a budget,
+  200 by default, and the shape that would go over gets what is left and starts the art. The
+  settings page says what a bigger budget costs in frame rate.
+- **Palettes.** Neon, Candy, Ocean, Sunset and Forest, plus up to five of the streamer's own, used at
+  random, in order or always the same. Saving one warns about colors chat cannot tell apart and dark
+  colors the blend mode would hide.
+- **The look.** Blend mode, spin direction and speed, the order the triangles fly in, six ways for
+  the art to leave the screen, and the text colors, in the product designer with three starting looks.
+  The designer's buttons play a whole made-up round into a chosen formation, and the product page
+  runs the real overlay as a live demo.
+- **The settings page**, `/settings/integrations/chat-makes-art`: the command word, shapes per round,
+  the budget, the wait for the next shape, the break between rounds, palettes, formations and the
+  chat announcement.
+
+The bot repo forwards the streamer's command word to the app; it has to be deployed first.
+
 ## OL-2612-017 - December 11th, 2026 - feat(lists): craft a list command's replies, and refuse a broken if block on save
 
 A List command's three templates were bare text boxes: you had to know the tag syntax by heart, the

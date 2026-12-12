@@ -45,8 +45,8 @@ it('is listed with its hero image, between Plinko and bowling', function () {
     $this->get('/products')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('products.3.slug', 'chat-tower')
-            ->where('products.3.hero', '/products/chat-tower-hero.jpg')
+            ->where('products.4.slug', 'chat-tower')
+            ->where('products.4.hero', '/products/chat-tower-hero.jpg')
         );
 
     expect(is_file(public_path('products/chat-tower-hero.jpg')))->toBeTrue()

@@ -1012,6 +1012,13 @@ let chatArtModule: typeof import('@/chatArt/chatArtStage') | null = null;
 let chatArtModuleLoading = false;
 const chatArtInstances = new Map<HTMLElement, ChatArtInstance>();
 let chatArt: ChatArtState = EMPTY_ART;
+let chatArtSample: (now: number) => ReturnType<typeof sampleRound> = (now) => sampleRound(now);
+
+/** A preview scene: made-up rounds from `start`, every one flying into `formation`. */
+function playChatArtSample(formation: string, start: number) {
+  chatArtSample = (now) => sampleRound(now, { start, formation });
+  for (const instance of chatArtInstances.values()) instance.setSample(chatArtSample);
+}
 
 function loadChatArtModule() {
   if (chatArtModule || chatArtModuleLoading) return;
@@ -1043,7 +1050,9 @@ function syncChatArts() {
     let instance = chatArtInstances.get(el);
     if (!instance) {
       instance = chatArtModule.mountChatArt(el);
-      if (props.sample) instance.setSample(sampleRound);
+      // The designer's preview and a product demo draw made-up rounds: there
+      // is no server round behind them.
+      if (props.sample || props.demo) instance.setSample(chatArtSample);
       chatArtInstances.set(el, instance);
     }
     instance.setState(chatArt);
@@ -1597,7 +1606,7 @@ onMounted(async () => {
 
     // The Chat Makes Art round, with this browser's clock measured against the
     // server's on arrival, as for the pond. Sample mode draws made-up rounds.
-    if (templateUsesChatArt.value && !props.sample) {
+    if (templateUsesChatArt.value && !props.sample && !props.demo) {
       setChatArt(artFromPayload(json.chat_art, Date.now() / 1000));
     }
 
@@ -2051,6 +2060,7 @@ function handlePreviewScene(event: MessageEvent): void {
   for (const step of expandScene(payload.events, Math.floor(Date.now() / 1000))) {
     if (step.kind === 'control') applyControlUpdate(step.payload);
     else if (step.kind === 'tower') handleTowerUpdated(step.payload);
+    else if (step.kind === 'chatArt') playChatArtSample(step.payload.formation, step.payload.start);
     else handleListUpdated(step.payload);
   }
 }

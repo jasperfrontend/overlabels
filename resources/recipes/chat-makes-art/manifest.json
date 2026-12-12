@@ -18,12 +18,241 @@
   "min_overlabels_version": 1,
   "requires_integrations": [],
   "requires_bot": true,
-  "listed": false,
+  "listed": true,
   "category": "product",
   "game": true,
+  "hero": "/products/chat-makes-art-hero.jpg",
+  "hero_alt": "Chat Makes Art on stream: colorful triangles flying into a formation, with the words Your chat makes the art",
   "obs_hint": "Make the browser source your whole canvas, 1920 by 1080, and put it above your game and camera.",
   "ready_message": "Your chat can type !shape 5 3 right now. The art starts when the stack is full, or 30 seconds after the last shape.",
+  "highlights": [
+    "Every viewer adds one shape with !shape: a number of points and a color from the palette on screen.",
+    "When the stack is full, or chat goes quiet, the shapes spin, split into triangles and fly into one of nine formations.",
+    "Two rare formations turn up about once every 20 rounds, and the bot makes a big deal of them in chat."
+  ],
+  "pitch": {
+    "meta_title": "Chat Makes Art - a Twitch chat game that turns shapes into art",
+    "meta_description": "A free Twitch chat game. Every viewer adds one shape with !shape, and when the stack is full it spins, splits into triangles and flies into a formation.",
+    "tagline": "Every viewer adds a shape. Together they make the art.",
+    "plays_heading": "One command. A new piece of art every round.",
+    "lede": "Your chat types `!shape` with a number of points and a color from the palette on screen. Every shape lands on the stack, and when the stack is full, or chat goes quiet for a moment, the shapes spin, split into triangles and fly into a formation.",
+    "plays": [
+      {
+        "title": "Chat adds shapes",
+        "line": "Points from 3 to 30, a color number from the palette, one shape per viewer.",
+        "art": {
+          "type": "chat",
+          "lines": [
+            {
+              "name": "quietfox",
+              "text": "!shape 5 3",
+              "color": "#f472b6"
+            },
+            {
+              "name": "noodlebyte",
+              "text": "!shape 12 1",
+              "color": "#a3e635"
+            },
+            {
+              "name": "pixelmoth",
+              "text": "!shape 30 4 40",
+              "color": "#60a5fa"
+            }
+          ]
+        }
+      },
+      {
+        "title": "The stack turns into art",
+        "line": "The shapes spin, split into triangles and fly into a formation.",
+        "art": {
+          "type": "stat",
+          "stats": [
+            {
+              "value": "9",
+              "label": "formations"
+            }
+          ],
+          "caption": "Seven to see every round, two rare finds"
+        }
+      },
+      {
+        "title": "A rare one, now and then",
+        "line": "The Galaxy and the Heart turn up at their own odds, and chat hears about it.",
+        "art": {
+          "type": "chat",
+          "lines": [
+            {
+              "name": "overlabels",
+              "text": "Chat just found the Heart! That's a 1 in 60 chance, well done!",
+              "color": "#22d3ee"
+            }
+          ]
+        }
+      }
+    ],
+    "reasons_heading": "Art your chat made together.",
+    "reasons": [
+      {
+        "icon": "people",
+        "title": "Everyone gets one shape",
+        "body": "One shape per viewer per round, so the art is made by as many people as there are in chat, not by whoever types fastest."
+      },
+      {
+        "icon": "zap",
+        "title": "It runs itself",
+        "body": "A round starts with the first shape and ends by itself, when the stack is full or chat goes quiet. No mod has to start anything."
+      },
+      {
+        "icon": "palette",
+        "title": "Your colors",
+        "body": "Five palettes to start from, or up to five of your own. Rounds can take a different palette each time, go through them in order or keep one."
+      },
+      {
+        "icon": "eye",
+        "title": "Light on OBS",
+        "body": "A point budget keeps every round within what OBS draws smoothly, and the settings page tells you what a bigger one costs."
+      }
+    ],
+    "looks_heading": "Three looks to start from.",
+    "looks_lede": "Pick one in the designer, then change how the shapes blend, which way they spin, the order the triangles fly in and how the art leaves the screen.",
+    "setup_note": "Make the browser source your whole canvas and put it above your game and camera. Switch the bot on, and mod it with /mod overlabels so it can name the art in chat.",
+    "faq": [
+      {
+        "q": "What do my viewers type?",
+        "a": "`!shape` with the number of points and a color number, like `!shape 5 3` for a pentagon in color 3. A third number from 5 to 100 makes it see-through: `!shape 5 3 40`. You can change the word `shape` on the settings page."
+      },
+      {
+        "q": "When does the art start?",
+        "a": "When the stack has as many shapes as you allow, when the shapes use up the point budget, or when nobody adds a shape for 30 seconds. You set all three on the settings page."
+      },
+      {
+        "q": "What if a viewer types a wrong number?",
+        "a": "Nothing happens and the bot says nothing, so chat is not flooded with error messages. The numbered palette on screen shows which colors there are."
+      },
+      {
+        "q": "Will it slow down my stream?",
+        "a": "Every point is a triangle OBS has to draw. The default budget of 200 points stays smooth; a higher budget makes bigger art and can lower the overlay's frame rate."
+      }
+    ],
+    "closing": "Let your chat make some art tonight."
+  },
+  "notes": [
+    "Chat can only add shapes while you are live and the overlay is open in OBS. Switch on Test mode in the Chat Makes Art settings to play while you are offline.",
+    "The point budget keeps the art light for OBS: 200 points is the default, and the settings page says what a higher budget costs."
+  ],
   "max_instances_per_user": 1,
+  "designer": {
+    "overlay": "art",
+    "groups": [
+      {
+        "title": "The art",
+        "keys": ["blend", "direction", "speed", "order", "exit"]
+      },
+      {
+        "title": "Text",
+        "keys": ["show_name", "text_color", "accent_color"]
+      }
+    ],
+    "presets": [
+      {
+        "key": "neon_night",
+        "label": "Neon night",
+        "blurb": "Shapes mix into new colors and fly apart at the end. The one you start with.",
+        "values": {
+          "blend": "difference",
+          "direction": "random",
+          "speed": "1",
+          "order": "shuffle",
+          "exit": "fall_apart",
+          "show_name": "1",
+          "text_color": "#f4f1ff",
+          "accent_color": "#22d3ee"
+        }
+      },
+      {
+        "key": "soft_light",
+        "label": "Soft light",
+        "blurb": "Overlaps glow lighter, the whole stack turns together and the art fades away slowly.",
+        "values": {
+          "blend": "screen",
+          "direction": "same",
+          "speed": "0.7",
+          "order": "color",
+          "exit": "fade",
+          "show_name": "1",
+          "text_color": "#ffffff",
+          "accent_color": "#7dd3fc"
+        }
+      },
+      {
+        "key": "whirlwind",
+        "label": "Whirlwind",
+        "blurb": "Faster spins, every other shape turning the other way, and a centrifuge to finish.",
+        "values": {
+          "blend": "exclusion",
+          "direction": "alternating",
+          "speed": "1.6",
+          "order": "chatter",
+          "exit": "centrifuge",
+          "show_name": "1",
+          "text_color": "#f4f1ff",
+          "accent_color": "#22d3ee"
+        }
+      }
+    ],
+    "scenes": [
+      {
+        "key": "sunflower",
+        "label": "Sunflower",
+        "blurb": "A whole round: chat builds the stack, then it flies into a Sunflower.",
+        "events": [
+          {
+            "event": "chat_art.round",
+            "formation": "sunflower"
+          }
+        ]
+      },
+      {
+        "key": "vortex",
+        "label": "Vortex",
+        "blurb": "A whole round that ends in a Vortex.",
+        "events": [
+          {
+            "event": "chat_art.round",
+            "formation": "vortex"
+          }
+        ]
+      },
+      {
+        "key": "snowflake",
+        "label": "Snowflake",
+        "blurb": "A whole round that ends in a Snowflake.",
+        "events": [
+          {
+            "event": "chat_art.round",
+            "formation": "snowflake"
+          }
+        ]
+      },
+      {
+        "key": "heart",
+        "label": "Heart (rare)",
+        "blurb": "The rare Heart, about 1 round in 60.",
+        "events": [
+          {
+            "event": "chat_art.round",
+            "formation": "heart"
+          }
+        ]
+      }
+    ],
+    "stage": [
+      {
+        "w": 1920,
+        "h": 1080
+      }
+    ]
+  },
   "installs": {
     "overlays": [
       {

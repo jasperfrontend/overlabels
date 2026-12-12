@@ -7,6 +7,7 @@ use App\Http\Controllers\Settings\BotAliasesController;
 use App\Http\Controllers\Settings\BotBuiltinsController;
 use App\Http\Controllers\Settings\BotCommandsController;
 use App\Http\Controllers\Settings\BotSettingsController;
+use App\Http\Controllers\Settings\ChatArtSettingsController;
 use App\Http\Controllers\Settings\CheckinIntegrationController;
 use App\Http\Controllers\Settings\ControlUsageController;
 use App\Http\Controllers\Settings\DuckSettingsController;
@@ -236,6 +237,18 @@ Route::middleware('auth.redirect')->group(function () {
         Route::patch('/ducks/test-mode', [DuckSettingsController::class, 'setTestMode'])->name('ducks.test-mode');
         Route::patch('/ducks/auto', [DuckSettingsController::class, 'setAuto'])->name('ducks.auto');
         Route::post('/ducks/commands', [DuckSettingsController::class, 'saveCommands'])->name('ducks.commands');
+
+        // Chat Makes Art's settings, the Duck'n Quack arrangement: not a
+        // registered integration (see ChatArtProduct), 404 unless installed.
+        Route::get('/chat-makes-art', [ChatArtSettingsController::class, 'show'])->name('chat-art.show');
+        Route::post('/chat-makes-art/command', [ChatArtSettingsController::class, 'saveCommand'])->name('chat-art.command');
+        Route::post('/chat-makes-art/rules', [ChatArtSettingsController::class, 'saveRules'])->name('chat-art.rules');
+        Route::post('/chat-makes-art/palette-choice', [ChatArtSettingsController::class, 'savePaletteChoice'])->name('chat-art.palette-choice');
+        Route::post('/chat-makes-art/palettes', [ChatArtSettingsController::class, 'storePalette'])->name('chat-art.palettes.store');
+        Route::put('/chat-makes-art/palettes/{palette}', [ChatArtSettingsController::class, 'updatePalette'])->name('chat-art.palettes.update');
+        Route::delete('/chat-makes-art/palettes/{palette}', [ChatArtSettingsController::class, 'destroyPalette'])->name('chat-art.palettes.destroy');
+        Route::post('/chat-makes-art/formations', [ChatArtSettingsController::class, 'saveFormations'])->name('chat-art.formations');
+        Route::patch('/chat-makes-art/test-mode', [ChatArtSettingsController::class, 'setTestMode'])->name('chat-art.test-mode');
 
         Route::get('/tower', [TowerIntegrationController::class, 'show'])->name('tower.show');
         Route::post('/tower', [TowerIntegrationController::class, 'save'])->name('tower.save');

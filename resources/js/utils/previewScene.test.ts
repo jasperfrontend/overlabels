@@ -89,6 +89,12 @@ describe('expandScene', () => {
     expect(step).toEqual({ kind: 'list', payload: { slug: 'lane', items: ['a', 'b'], last_removed: 'c', last_removed_at: NOW } });
   });
 
+  it('starts a Chat Makes Art round from the moment the scene plays', () => {
+    expect(expandScene([{ event: 'chat_art.round', formation: 'heart' }], NOW)).toEqual([
+      { kind: 'chatArt', payload: { formation: 'heart', start: NOW } },
+    ]);
+  });
+
   it('skips what it cannot read instead of throwing inside the overlay', () => {
     expect(expandScene('nope', NOW)).toEqual([]);
     expect(
@@ -99,6 +105,7 @@ describe('expandScene', () => {
           { event: 'control.updated' },
           { event: 'tower.topple', name: '', offset: 1 },
           { event: 'list.updated', slug: 'x' },
+          { event: 'chat_art.round', formation: '' },
         ],
         NOW,
       ),
@@ -114,7 +121,7 @@ function manifestScenes(slug: string): ManifestScene[] {
 }
 
 describe('the scenes the products ship', () => {
-  it.each(['chat-tower', 'follower-bowling'])('%s: every event is one the frame can play', (slug) => {
+  it.each(['chat-tower', 'follower-bowling', 'chat-makes-art'])('%s: every event is one the frame can play', (slug) => {
     for (const scene of manifestScenes(slug)) {
       for (const event of scene.events) {
         expect(expandScene([event], NOW), `${scene.key}: ${String(event.event)}`).not.toEqual([]);
