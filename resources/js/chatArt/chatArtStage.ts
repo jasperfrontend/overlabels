@@ -114,43 +114,69 @@ export function mountChatArt(el: HTMLElement): ChatArtInstance {
     g.globalCompositeOperation = 'source-over';
   }
 
-  /** The numbered palette, the countdown bar along the left edge, the points left and the command. */
+  /**
+   * The numbered palette, the countdown bar along the left edge, the points
+   * left and the command, over a dark fade from the left edge so all of it
+   * stays readable whatever the overlay sits on.
+   */
   function drawUi(g: CanvasRenderingContext2D, round: OverlayRound, now: number, alpha: number) {
     if (alpha <= 0) return;
     const u = height / 1080;
     const colors = round.palette.colors;
-    const spacing = Math.min(56 * u, (height - 260 * u) / colors.length);
+    const spacing = Math.min(76 * u, (height - 260 * u) / colors.length);
     const top = height / 2 - (spacing * (colors.length - 1)) / 2;
-    const x = 70 * u;
+    const x = 78 * u;
+    const radius = Math.min(26 * u, spacing * 0.38);
+    const badge = radius * 0.62;
 
     g.globalAlpha = alpha;
+
+    // The fade: dark at the edge, gone by the time the stack could be there.
+    const fade = g.createLinearGradient(0, 0, 440 * u, 0);
+    fade.addColorStop(0, 'rgba(0,0,0,0.72)');
+    fade.addColorStop(0.5, 'rgba(0,0,0,0.45)');
+    fade.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = fade;
+    g.fillRect(0, 0, 440 * u, height);
+
+    // Each color a big swatch with a dark border, its number in a dark
+    // badge overlapping its right side.
     g.textBaseline = 'middle';
-    g.font = `600 ${Math.round(26 * u)}px ${look.font}`;
+    g.textAlign = 'center';
+    g.font = `700 ${Math.round(badge * 1.25)}px ${look.font}`;
+    g.lineWidth = Math.max(1.5, 3 * u);
+    g.strokeStyle = '#000000';
     colors.forEach((color, i) => {
       const y = top + i * spacing;
       g.fillStyle = color;
       g.beginPath();
-      g.arc(x, y, 18 * u, 0, TAU);
+      g.arc(x, y, radius, 0, TAU);
       g.fill();
-      g.strokeStyle = 'rgba(255,255,255,0.3)';
-      g.lineWidth = Math.max(1, 1.5 * u);
       g.stroke();
-      g.fillStyle = look.text;
-      g.fillText(String(i + 1), x + 32 * u, y);
+      const bx = x + radius * 0.95;
+      g.fillStyle = '#000000';
+      g.beginPath();
+      g.arc(bx, y, badge, 0, TAU);
+      g.fill();
+      g.fillStyle = '#ffffff';
+      g.fillText(String(i + 1), bx, y + 1 * u);
     });
+    g.textAlign = 'start';
 
     // Under the palette: the command, and the points the stack can still take.
-    g.font = `500 ${Math.round(20 * u)}px ${look.font}`;
-    const below = top + (colors.length - 1) * spacing + 52 * u;
-    if (round.rules.command) g.fillText(`!${round.rules.command} points color`, x - 18 * u, below);
-    g.fillText(`${pointsLeftIn(round)} points left`, x - 18 * u, below + 30 * u);
+    g.font = `600 ${Math.round(22 * u)}px ${look.font}`;
+    g.fillStyle = look.text;
+    const below = top + (colors.length - 1) * spacing + radius + 36 * u;
+    const textX = x - radius;
+    if (round.rules.command) g.fillText(`!${round.rules.command} points color`, textX, below);
+    g.fillText(`${pointsLeftIn(round)} points left`, textX, below + 32 * u);
 
     // The countdown: full while nobody has played, shrinking from the top
     // after each shape, standing still while the gate is closed (D1).
     const barTop = 24 * u;
     const barLength = height - 48 * u;
-    const barX = 16 * u;
-    const barWidth = 6 * u;
+    const barX = 14 * u;
+    const barWidth = 14 * u;
     let share = 1;
     let running = false;
     if (round.state === 'collecting' && round.idleUntil !== null) {
@@ -161,9 +187,9 @@ export function mountChatArt(el: HTMLElement): ChatArtInstance {
     } else if (round.state === 'revealing') {
       share = 0;
     }
-    g.fillStyle = 'rgba(255,255,255,0.12)';
+    g.fillStyle = 'rgba(0,0,0,0.55)';
     g.fillRect(barX, barTop, barWidth, barLength);
-    g.fillStyle = running ? look.accent : 'rgba(255,255,255,0.35)';
+    g.fillStyle = running ? look.accent : 'rgba(255,255,255,0.55)';
     g.fillRect(barX, barTop + barLength * (1 - share), barWidth, barLength * share);
     g.globalAlpha = 1;
   }
