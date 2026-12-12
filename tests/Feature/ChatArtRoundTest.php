@@ -107,7 +107,8 @@ test('a second shape from the same chatter in the same stack changes nothing', f
 });
 
 test('a wrong command is ignored silently', function (string $args) {
-    installArt($this->user);
+    // Neon has six colors, so 7 is out of range.
+    installArt($this->user, ['palette_mode' => 'fixed', 'fixed_palette' => 'neon']);
 
     shapeCommand($args)->assertOk()->assertJson(['reply' => null]);
 

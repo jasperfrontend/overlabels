@@ -6,6 +6,8 @@ use App\Events\ChatArtUpdated;
 use App\Jobs\EvaluateChatArt;
 use App\Models\ChatArtRound;
 use App\Models\ExternalIntegration;
+use App\Models\OverlayControl;
+use App\Models\OverlayTemplate;
 use App\Models\User;
 use App\Support\CommandNames;
 use Illuminate\Queue\SyncQueue;
@@ -289,14 +291,23 @@ final class ChatArtService
     }
 
     /**
-     * The palette for a new round. The first built-in palette here; palette
-     * modes and the streamer's own palettes are MS4.
+     * The palette for a new round, chosen as the last round ends so the
+     * overlay shows it before the first shape (ChatArtPalettes::choose).
      *
      * @return array{id: string, name: string, colors: list<string>}
      */
     private function choosePalette(User $streamer, ChatArtRound $round): array
     {
-        return ChatArtCatalogue::palettes()[0];
+        $currentId = is_array($round->palette) ? ($round->palette['id'] ?? null) : null;
+        [$palette, $turn] = ChatArtPalettes::choose(
+            $this->settings($streamer),
+            (int) ($round->palette_turn ?? 0),
+            $currentId,
+            fn (int $min, int $max) => $this->random->getInt($min, $max),
+        );
+        $round->palette_turn = $turn;
+
+        return $palette;
     }
 
     /** Whether the formation name goes to chat. Announcements are MS5. */
@@ -419,6 +430,94 @@ final class ChatArtService
         }
         $integration->settings = array_merge($integration->settings ?? [], $changes);
         $integration->save();
+    }
+
+    /**
+     * Save one of the streamer's own palettes (a new one when $id is null)
+     * and say what may look wrong with it on stream.
+     *
+     * @param  array<string, mixed>  $input  name and colors
+     * @return array{palette: array{id: string, name: string, colors: list<string>}, warnings: list<string>}
+     *
+     * @throws ValidationException
+     */
+    public function savePalette(User $streamer, ?string $id, array $input): array
+    {
+        $integration = $this->integration($streamer);
+        if (! $integration) {
+            throw ValidationException::withMessages(['palette' => 'Install Chat Makes Art first.']);
+        }
+        [$settings, $palette] = ChatArtPalettes::withOwn($integration->settings ?? [], $id, $input);
+        $integration->settings = $settings;
+        $integration->save();
+
+        return ['palette' => $palette, 'warnings' => ChatArtPalettes::warnings($palette['colors'], $this->blendMode($streamer))];
+    }
+
+    public function deletePalette(User $streamer, string $id): void
+    {
+        $integration = $this->integration($streamer);
+        if ($integration) {
+            $integration->settings = ChatArtPalettes::withoutOwn($integration->settings ?? [], $id);
+            $integration->save();
+        }
+    }
+
+    /**
+     * The palette mode, the enabled palettes and the fixed one. Applies from
+     * the next round: the one collecting keeps the palette chat was shown.
+     *
+     * @param  list<mixed>  $enabled
+     *
+     * @throws ValidationException
+     */
+    public function savePaletteChoice(User $streamer, string $mode, array $enabled, ?string $fixed): void
+    {
+        $integration = $this->integration($streamer);
+        if ($integration) {
+            $integration->settings = ChatArtPalettes::withChoice($integration->settings ?? [], $mode, $enabled, $fixed);
+            $integration->save();
+        }
+    }
+
+    /**
+     * Every palette the streamer can use, each with its warnings, for the
+     * settings page.
+     *
+     * @return list<array{id: string, name: string, colors: list<string>, own: bool, warnings: list<string>}>
+     */
+    public function palettesFor(User $streamer): array
+    {
+        $settings = $this->settings($streamer);
+        $blend = $this->blendMode($streamer);
+        $ownIds = array_column(ChatArtPalettes::own($settings), 'id');
+
+        return array_map(fn (array $p) => $p + [
+            'own' => in_array($p['id'], $ownIds, true),
+            'warnings' => ChatArtPalettes::warnings($p['colors'], $blend),
+        ], ChatArtPalettes::all($settings));
+    }
+
+    /**
+     * The blend mode the streamer's Chat Makes Art overlay draws with, for
+     * the dark-colors warning. With more than one copy, the first that uses
+     * difference or screen, since that is where the warning matters.
+     */
+    public function blendMode(User $streamer): ?string
+    {
+        $values = OverlayControl::where('user_id', $streamer->id)
+            ->where('key', 'blend')
+            ->whereIn('overlay_template_id', OverlayTemplate::where('owner_id', $streamer->id)->where('html', 'like', '%[[[chat_art]]]%')->select('id'))
+            ->pluck('value')
+            ->all();
+
+        foreach ($values as $value) {
+            if (in_array($value, ['difference', 'screen'], true)) {
+                return $value;
+            }
+        }
+
+        return $values[0] ?? null;
     }
 
     /**
