@@ -79,7 +79,7 @@ it('bounces the broadcaster querying their own follow date', function () {
         'chatter_display_name' => 'Streamer_B',
     ])->assertOk()->json('reply');
 
-    expect($reply)->toContain('own')->toContain('this channel');
+    expect($reply)->toBe("you own the streamer_b channel, so the follow date isn't all that meaningful");
 });
 
 it('reports follow age when the chatter follows the channel', function () {
@@ -108,7 +108,33 @@ it('reports follow age when the chatter follows the channel', function () {
     // Exact, not toContain: a frozen clock makes the span exactly 2y3m, so
     // there is nothing to be approximate about, and the whole sentence is what
     // chat actually sees.
-    expect($reply)->toBe('you have been following for 2 years, 3 months');
+    expect($reply)->toBe('you have been following streamer_b for 2 years, 3 months');
+});
+
+it('names the streamer by display name when Twitch gave one', function () {
+    $owner = followageOwner('ticanuk', '99999999');
+    $owner->update(['twitch_data' => ['login' => 'ticanuk', 'display_name' => 'TicanUK']]);
+
+    Http::fake([
+        'id.twitch.tv/oauth2/validate' => Http::response(['client_id' => 'test-client-id'], 200),
+        'api.twitch.tv/helix/channels/followers*' => Http::response([
+            'total' => 1,
+            'data' => [[
+                'user_id' => '11111',
+                'user_login' => 'viewer',
+                'user_name' => 'Viewer',
+                'followed_at' => now()->subYears(4)->toIso8601String(),
+            ]],
+        ]),
+    ]);
+
+    $reply = postFollowage([
+        'channel_login' => 'ticanuk',
+        'chatter_id' => '11111',
+        'chatter_login' => 'viewer',
+    ])->assertOk()->json('reply');
+
+    expect($reply)->toBe('you have been following TicanUK for 4 years');
 });
 
 it('reports not-following when Helix returns an empty data array', function () {
@@ -126,7 +152,7 @@ it('reports not-following when Helix returns an empty data array', function () {
         'chatter_display_name' => 'Viewer',
     ])->assertOk()->json('reply');
 
-    expect($reply)->toBe("you don't follow this channel yet");
+    expect($reply)->toBe("you don't follow streamer_b yet");
 });
 
 it('resolves target_login via Helix users when provided', function () {
@@ -157,7 +183,7 @@ it('resolves target_login via Helix users when provided', function () {
         'target_login' => 'targetuser',
     ])->assertOk()->json('reply');
 
-    expect($reply)->toBe('@TargetUser has been following for 5 days');
+    expect($reply)->toBe('@TargetUser has been following streamer_b for 5 days');
 });
 
 it('returns "no twitch user" when target_login does not resolve', function () {

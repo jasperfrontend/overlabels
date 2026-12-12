@@ -256,7 +256,7 @@ command that uses it is refused with a reason.
 
 ```
 chat: !followage
-@overlabels: @viewer you have been following for 4 years, 4 months, 11 days, 11 hours, 55 minutes
+@overlabels: @viewer you have been following JasperDiscovers for 4 years, 4 months, 11 days, 11 hours, 55 minutes
 
 chat: !accountage
 @overlabels: @viewer your account was created 11 years, 7 months, 1 day, 12 minutes, 26 seconds ago
@@ -265,8 +265,9 @@ chat: !ping
 @overlabels: @viewer pong
 ```
 
-Target a different user with `!followage @someone`. It returns "you don't follow this channel yet" if
-there's no follow relationship. The broadcaster querying their own follow date gets a friendly bounce -
+Target a different user with `!followage @someone`. It returns "you don't follow JasperDiscovers yet" if
+there's no follow relationship. Every reply names the streamer, so it stays clear in Shared Chat, where
+each channel's bot answers the same `!followage`. The broadcaster querying their own follow date gets a friendly bounce -
 Twitch auto-follows broadcasters to themselves on signup. Account creation dates are public Twitch data,
 so `!accountage` needs no broadcaster permission.
 

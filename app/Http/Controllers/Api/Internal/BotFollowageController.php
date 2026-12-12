@@ -82,6 +82,11 @@ class BotFollowageController extends Controller
             $isSelfQuery = strtolower($targetUser['login']) === strtolower($data['chatter_login']);
         }
 
+        // Name the streamer, without an @, in every reply, so it means something
+        // in Shared Chat, where every channel's bot answers the same !followage
+        // and "this channel" could be any of them.
+        $streamer = $owner->twitch_data['display_name'] ?? $owner->twitch_data['login'] ?? $data['channel_login'];
+
         // The broadcaster following their own channel is technically Twitch-
         // valid (creators auto-follow themselves on account creation) but
         // chat-wise it's the kind of trivia nobody wanted. Bounce it.
@@ -90,7 +95,7 @@ class BotFollowageController extends Controller
             $owns = $isSelfQuery ? 'own' : 'owns';
 
             return response()->json([
-                'reply' => "$you $owns this channel, so the follow date isn't all that meaningful",
+                'reply' => "$you $owns the $streamer channel, so the follow date isn't all that meaningful",
             ]);
         }
 
@@ -111,8 +116,8 @@ class BotFollowageController extends Controller
 
         if (! $follow || empty($follow['followed_at'])) {
             $reply = $isSelfQuery
-                ? "you don't follow this channel yet"
-                : "@$targetDisplay doesn't follow this channel yet";
+                ? "you don't follow $streamer yet"
+                : "@$targetDisplay doesn't follow $streamer yet";
 
             return response()->json(['reply' => $reply]);
         }
@@ -123,7 +128,7 @@ class BotFollowageController extends Controller
         $subject = $isSelfQuery ? 'you have' : "@$targetDisplay has";
 
         return response()->json([
-            'reply' => "$subject been following for $duration",
+            'reply' => "$subject been following $streamer for $duration",
         ]);
     }
 
