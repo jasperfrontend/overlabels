@@ -4,6 +4,11 @@ import { Head, router } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import Heading from '@/components/Heading.vue';
 import RekaToast from '@/components/RekaToast.vue';
+import Pagination from '@/components/Pagination.vue';
+import FilterBar from '@/components/FilterBar.vue';
+import FilterSearchInput from '@/components/FilterSearchInput.vue';
+import FilterSelect from '@/components/FilterSelect.vue';
+import { useSearchFilters } from '@/composables/useSearchFilters';
 import { Badge } from '@/components/ui/badge';
 import { MapPin, Clock, Gauge, Mountain, Battery, Radio, Map, Trash2, ExternalLink } from '@lucide/vue';
 import type { BreadcrumbItem } from '@/types';
@@ -28,8 +33,26 @@ interface GpsSession {
   distance_km: number;
 }
 
+interface Paginated<T> {
+  data: T[];
+  links: Array<{ url: string | null; label: string; active: boolean; page: number | null }>;
+  from: number;
+  to: number;
+  total: number;
+  last_page: number;
+}
+
+interface FiltersShape {
+  search?: string;
+  from?: string;
+  to?: string;
+  sort?: string;
+}
+
 const props = defineProps<{
-  sessions: GpsSession[];
+  sessions: Paginated<GpsSession>;
+  filters?: FiltersShape;
+  place: { label: string; radius_km: number } | null;
   speedUnit: string;
   mapSharingEnabled: boolean;
   mapSlug: string;
@@ -42,6 +65,49 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 const { userLocale, formatDate, formatTime, formatDuration, formatSpeed, formatAltitude, formatDistance, batteryDelta, batteryColor } =
   useSessionDataFormatter({ speedUnit: toRef(props, 'speedUnit') });
+
+function normalizeFilters(input?: FiltersShape) {
+  return {
+    search: input?.search || '',
+    from: input?.from || '',
+    to: input?.to || '',
+    sort: input?.sort || 'newest',
+  };
+}
+
+function buildQuery(): Record<string, string> {
+  const params: Record<string, string> = {};
+  if (filters.value.search) params.search = filters.value.search;
+  if (filters.value.from) params.from = filters.value.from;
+  if (filters.value.to) params.to = filters.value.to;
+  if (filters.value.sort !== 'newest') params.sort = filters.value.sort;
+  return params;
+}
+
+const { filters, applyFilter, debounceSearch } = useSearchFilters({
+  serverFilters: () => props.filters,
+  normalize: normalizeFilters,
+  apply: () => router.get(route('dashboard.gps-sessions'), buildQuery(), { preserveState: true, preserveScroll: true }),
+  debounceMs: 500,
+});
+
+const sortOptions = [
+  { value: 'newest', label: 'Newest first' },
+  { value: 'oldest', label: 'Oldest first' },
+  { value: 'distance', label: 'Longest distance' },
+  { value: 'duration', label: 'Longest duration' },
+];
+
+const sessionList = computed(() => props.sessions.data);
+// Any filter in the URL. With none, an empty list means the account has no
+// sessions at all, and the page explains the app instead of the filters.
+const filtering = computed(() => Boolean(props.filters?.search || props.filters?.from || props.filters?.to));
+
+function clearFilters() {
+  debounceSearch.cancel();
+  filters.value = normalizeFilters({ sort: filters.value.sort });
+  applyFilter();
+}
 
 const speedLabel = computed(() => (props.speedUnit === 'mph' ? 'mph' : 'km/h'));
 const toastMessage = ref<string | null>(null);
@@ -98,7 +164,40 @@ function toggleMap(sessionId: string) {
         <Heading title="GPS Sessions" />
       </div>
 
-      <div v-if="sessions.length === 0" class="flex max-w-2xl flex-col gap-2 text-sm text-foreground">
+      <template v-if="sessions.total > 0 || filtering">
+        <FilterBar>
+          <FilterSearchInput
+            v-model="filters.search"
+            label="Search place"
+            placeholder="Full town or city name, e.g. Amsterdam"
+            @search="debounceSearch"
+          />
+          <div class="flex flex-col gap-1">
+            <label for="filter-from">From</label>
+            <input id="filter-from" v-model="filters.from" type="date" class="input-border h-10 w-full" @change="applyFilter" />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="filter-to">To</label>
+            <input id="filter-to" v-model="filters.to" type="date" class="input-border h-10 w-full" @change="applyFilter" />
+          </div>
+          <FilterSelect v-model="filters.sort" label="Order" select-id="filter-sort" :options="sortOptions" @change="applyFilter" />
+        </FilterBar>
+
+        <p v-if="place" class="-mt-3 text-sm text-foreground">
+          Sessions that came within {{ place.radius_km }} km of <span class="font-medium">{{ place.label }}</span
+          >.
+        </p>
+        <p v-else-if="props.filters?.search" class="-mt-3 text-sm text-foreground">
+          No town or city called "{{ props.filters.search }}" found. Search is by town or city name.
+        </p>
+
+        <div v-if="sessions.total === 0" class="flex flex-col items-center gap-3 border border-sidebar-border bg-card p-8 text-sm text-foreground">
+          <p>No sessions match these filters.</p>
+          <button type="button" class="btn btn-secondary btn-sm" @click="clearFilters">Clear filters</button>
+        </div>
+      </template>
+
+      <div v-if="sessions.total === 0 && !filtering" class="flex max-w-2xl flex-col gap-2 text-sm text-foreground">
         <p>No GPS sessions yet. Connect the Overlabels GPS app and start tracking to see your sessions here.</p>
         <h3 class="mt-4 text-xl font-bold">How to connect the app</h3>
         <ul>
@@ -118,7 +217,7 @@ function toggleMap(sessionId: string) {
       </div>
 
       <div class="space-y-4" data-tab-start>
-        <div v-for="session in sessions" :key="session.session_id" class="space-y-3 border border-sidebar-border bg-card p-4">
+        <div v-for="session in sessionList" :key="session.session_id" class="space-y-3 border border-sidebar-border bg-card p-4">
           <!-- Header: date + status -->
           <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-center gap-2">
@@ -128,7 +227,9 @@ function toggleMap(sessionId: string) {
               <span class="text-sm text-foreground">{{ formatTime(session.ended_at) }}</span>
             </div>
             <div class="flex items-center gap-2">
-              <Badge v-if="session.completed" variant="default" class="bg-green-400 hover:bg-green-400">Completed</Badge>
+              <Badge v-if="session.completed" variant="default" class="bg-green-400 hover:bg-green-400 dark:bg-green-700 dark:hover:bg-green-700"
+                >Completed</Badge
+              >
               <Badge v-else variant="secondary" class="bg-amber-400 text-primary-foreground hover:bg-amber-400">In progress</Badge>
             </div>
           </div>
@@ -218,6 +319,8 @@ function toggleMap(sessionId: string) {
           <SessionMapInline v-if="expandedSessions.has(session.session_id)" :session-id="session.session_id" />
         </div>
       </div>
+
+      <Pagination v-if="sessions.last_page > 1" :links="sessions.links" :from="sessions.from" :to="sessions.to" :total="sessions.total" />
     </div>
 
     <RekaToast v-if="toastMessage" :message="toastMessage" :type="toastType" @dismiss="toastMessage = null" />

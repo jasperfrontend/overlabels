@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Services\Geo\ResolvedPlace;
 use App\Services\Location\GeoMath;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -15,19 +17,112 @@ use Illuminate\Support\Facades\DB;
  */
 class GpsSessionAggregator
 {
+    /** The orders the dashboard offers. The first is the default. */
+    public const array SORTS = ['newest', 'oldest', 'distance', 'duration'];
+
+    /** A place search matches a session with any ping within this many km of the place. */
+    public const float PLACE_RADIUS_KM = 10.0;
+
     /**
-     * Recent sessions for a user, newest first.
+     * One page of a user's sessions, filtered and ordered in SQL so the count
+     * and the pages agree. `from` / `to` are Y-m-d dates, both inclusive,
+     * compared against the session's start in UTC.
      *
-     * @return array<int, array<string, mixed>>
+     * @param  array{place?: ResolvedPlace|null, from?: string|null, to?: string|null, sort?: string}  $filters
      */
-    public function forUser(int $userId, int $limit = 50): array
+    public function page(int $userId, array $filters, int $perPage, int $page): LengthAwarePaginator
     {
-        $rows = DB::select($this->aggregateSql().' LIMIT '.(int) $limit, [$userId]);
+        $where = '';
+        $whereBindings = [];
+        $place = $filters['place'] ?? null;
+
+        if ($place !== null) {
+            // A box around the place, not a circle: close enough for "near
+            // Amsterdam", and the box is what keeps it a plain range check.
+            $dLat = self::PLACE_RADIUS_KM / 111.0;
+            $dLng = self::PLACE_RADIUS_KM / (111.0 * max(cos(deg2rad($place->lat)), 0.01));
+            $where = "
+                AND raw_payload->>'session_id' IN (
+                    SELECT raw_payload->>'session_id'
+                    FROM external_events
+                    WHERE service = 'gps'
+                        AND user_id = ?
+                        AND event_type = 'location_update'
+                        AND (raw_payload->>'lat')::float BETWEEN ? AND ?
+                        AND (raw_payload->>'lon')::float BETWEEN ? AND ?
+                )";
+            $whereBindings = [$userId, $place->lat - $dLat, $place->lat + $dLat, $place->lng - $dLng, $place->lng + $dLng];
+        }
+
+        $having = [];
+        $havingBindings = [];
+        if (! empty($filters['from'])) {
+            $having[] = 'MIN(created_at) >= ?';
+            $havingBindings[] = $filters['from'].' 00:00:00';
+        }
+        if (! empty($filters['to'])) {
+            $having[] = 'MIN(created_at) < ?::date + 1';
+            $havingBindings[] = $filters['to'];
+        }
+
+        $aggregate = $this->aggregateSql($where, $having === [] ? '' : 'HAVING '.implode(' AND ', $having));
+        $bindings = array_merge([$userId], $whereBindings, $havingBindings);
+
+        $total = (int) DB::scalar("SELECT COUNT(*) FROM ($aggregate) s", $bindings);
+
+        $sort = in_array($filters['sort'] ?? null, self::SORTS, true) ? $filters['sort'] : self::SORTS[0];
+        $offset = max(0, ($page - 1) * $perPage);
+
+        if ($sort === 'distance') {
+            // Same sum computeDistances() makes, done in SQL so it can order
+            // the whole list rather than one page of it.
+            $rows = DB::select("
+                WITH legs AS (
+                    SELECT
+                        raw_payload->>'session_id' AS sid,
+                        (raw_payload->>'lat')::float AS lat,
+                        (raw_payload->>'lon')::float AS lng,
+                        LAG((raw_payload->>'lat')::float) OVER w AS plat,
+                        LAG((raw_payload->>'lon')::float) OVER w AS plng
+                    FROM external_events
+                    WHERE service = 'gps'
+                        AND user_id = ?
+                        AND event_type = 'location_update'
+                        AND raw_payload->>'session_id' IS NOT NULL
+                    WINDOW w AS (PARTITION BY raw_payload->>'session_id' ORDER BY created_at)
+                ),
+                hops AS (
+                    SELECT sid, 2 * 6371.0 * ASIN(SQRT(
+                        POWER(SIN(RADIANS(lat - plat) / 2), 2)
+                        + COS(RADIANS(plat)) * COS(RADIANS(lat)) * POWER(SIN(RADIANS(lng - plng) / 2), 2)
+                    )) AS km
+                    FROM legs
+                    WHERE plat IS NOT NULL
+                ),
+                dist AS (
+                    SELECT sid, SUM(km) AS km FROM hops WHERE km > 0.001 GROUP BY sid
+                )
+                SELECT s.* FROM ($aggregate) s
+                LEFT JOIN dist ON dist.sid = s.session_id
+                ORDER BY COALESCE(dist.km, 0) DESC, s.first_event_at DESC
+                LIMIT ? OFFSET ?
+            ", array_merge([$userId], $bindings, [$perPage, $offset]));
+        } else {
+            $order = match ($sort) {
+                'oldest' => 'first_event_at ASC',
+                'duration' => 'last_event_at - first_event_at DESC, first_event_at DESC',
+                default => 'first_event_at DESC',
+            };
+            $rows = DB::select("SELECT * FROM ($aggregate) s ORDER BY $order LIMIT ? OFFSET ?", array_merge($bindings, [$perPage, $offset]));
+        }
 
         $sessionIds = array_map(fn ($r) => $r->session_id, $rows);
         $distances = $sessionIds === [] ? [] : $this->computeDistances($userId, $sessionIds);
+        $items = array_map(fn ($row) => $this->shape($row, $distances[$row->session_id] ?? 0), $rows);
 
-        return array_map(fn ($row) => $this->shape($row, $distances[$row->session_id] ?? 0), $rows);
+        return new LengthAwarePaginator($items, $total, $perPage, $page, [
+            'path' => LengthAwarePaginator::resolveCurrentPath(),
+        ]);
     }
 
     /**
@@ -87,7 +182,7 @@ class GpsSessionAggregator
         return $coords;
     }
 
-    private function aggregateSql(string $extraWhere = ''): string
+    private function aggregateSql(string $extraWhere = '', string $having = ''): string
     {
         return "
             SELECT
@@ -114,7 +209,7 @@ class GpsSessionAggregator
                 AND raw_payload->>'session_id' IS NOT NULL
                 $extraWhere
             GROUP BY raw_payload->>'session_id'
-            ORDER BY MIN(created_at) DESC
+            $having
         ";
     }
 
