@@ -56,9 +56,11 @@ it('serves the demo frame page, noindex', function () {
 
 it('waits for a click on the homepage and starts by itself on the product page', function () {
     $home = $this->get('/')->assertOk()->getContent();
-    expect(substr_count($home, 'data-overlay-demo-autostart="0"'))->toBe(2)
+    // Chat Tower, Follower Bowling and Chat Makes Art.
+    expect(substr_count($home, 'data-overlay-demo-autostart="0"'))->toBe(3)
         ->and($home)->toContain('Play the live demo');
 
     $this->get('/products/chat-tower')->assertOk()->assertSee('data-overlay-demo-autostart="1"', false);
     $this->get('/products/follower-bowling')->assertOk()->assertSee('data-overlay-demo-autostart="1"', false);
+    $this->get('/products/chat-makes-art')->assertOk()->assertSee('data-overlay-demo-autostart="1"', false);
 });
