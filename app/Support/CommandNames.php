@@ -5,15 +5,18 @@ namespace App\Support;
 use App\Models\BotAlias;
 use App\Models\BotBuiltin;
 use App\Models\BotCommand;
+use App\Models\ExternalIntegration;
 use App\Models\ListAppender;
 use App\Models\ListMetaCommand;
 use App\Models\RecipeChatTrigger;
+use App\Services\ChatArt\ChatArtService;
 
 /**
  * The one answer to "what already answers to !<name> in this channel?".
  *
- * Built-ins, Bot Commands, aliases, recipe triggers, list append commands and
- * the !list meta-command all share one namespace in chat. The command map
+ * Built-ins, Bot Commands, aliases, recipe triggers, list append commands,
+ * the !list meta-command and Chat Makes Art's word all share one namespace in
+ * chat. The command map
  * (BotCommandMapController) resolves a clash silently in that order, so a Bot
  * Command named `apple` used to save fine and quietly take `!apple` away from
  * an apple appender. Every save path asks here instead of checking its own
@@ -35,6 +38,8 @@ final class CommandNames
     public const string APPENDER = 'appender';
 
     public const string META = 'meta';
+
+    public const string CHAT_ART = 'chat_art';
 
     /**
      * What already answers to $command for this user, as the end of a sentence
@@ -82,6 +87,14 @@ final class CommandNames
 
         if ($ignoreKind !== self::META && ListMetaCommand::where('user_id', $userId)->where('command', $command)->exists()) {
             return 'the command for your list actions';
+        }
+
+        // Chat Makes Art's word lives in its integration settings (D9).
+        if ($ignoreKind !== self::CHAT_ART && ExternalIntegration::where('user_id', $userId)
+            ->where('service', ChatArtService::SERVICE)
+            ->where('settings->command', $command)
+            ->exists()) {
+            return 'your Chat Makes Art command';
         }
 
         return null;

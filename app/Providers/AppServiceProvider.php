@@ -9,12 +9,14 @@ use App\Models\BotAlias;
 use App\Models\BotBuiltin;
 use App\Models\BotChatOutbox;
 use App\Models\BotCommand;
+use App\Models\ExternalIntegration;
 use App\Models\ListAppender;
 use App\Models\ListMetaCommand;
 use App\Models\RecipeChatTrigger;
 use App\Models\User;
 use App\Observers\BotChatOutboxObserver;
 use App\Observers\BotCommandMapObserver;
+use App\Observers\ChatArtCommandObserver;
 use App\Observers\UserObserver;
 use App\Services\Bot\BotPushAnnouncer;
 use App\Services\BroadcastMeter;
@@ -279,6 +281,8 @@ class AppServiceProvider extends ServiceProvider
         ] as $model) {
             $model::observe(BotCommandMapObserver::class);
         }
+        // Chat Makes Art's word lives on its integration row; only that row moves the map.
+        ExternalIntegration::observe(ChatArtCommandObserver::class);
 
         // Queued chat messages: nudge the bot to drain the outbox immediately
         // rather than waiting up to 2s for its next poll.

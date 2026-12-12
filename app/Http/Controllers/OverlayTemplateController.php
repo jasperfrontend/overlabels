@@ -16,6 +16,7 @@ use App\Models\TowerBlock;
 use App\Models\User;
 use App\Models\UserFreesoundSound;
 use App\Services\Alerts\AlertsOverlay;
+use App\Services\ChatArt\ChatArtService;
 use App\Services\Ducks\DuckService;
 use App\Services\HtmlSanitizationService;
 use App\Services\ImageUploadService;
@@ -939,6 +940,13 @@ class OverlayTemplateController extends Controller
                 ? app(DuckService::class)->pond($user)
                 : null;
 
+            // The Chat Makes Art round, the same way: only for a template that
+            // draws it ([[[chat_art]]]), top-level, the whole round. Live
+            // changes arrive as chat_art.updated broadcasts.
+            $chatArt = in_array('chat_art', $allowlist, true)
+                ? app(ChatArtService::class)->forOverlay($user)
+                : null;
+
             // Preload every alert template owned by this user that could fire on
             // this static overlay (no targeting = fires everywhere, or explicitly
             // targets this overlay): its source (head, html, css + a content-hash
@@ -1064,6 +1072,9 @@ class OverlayTemplateController extends Controller
                 // arrival, so every millisecond between this stamp and the
                 // response leaving puts the ducks that far behind the referee.
                 'duck_pond' => $duckPond === null ? null : ['server_now' => microtime(true)] + $duckPond,
+                // null unless the template draws Chat Makes Art; its clock is
+                // re-stamped as late as the pond's, for the same reason.
+                'chat_art' => $chatArt === null ? null : ['server_now' => microtime(true)] + $chatArt,
             ]);
 
         } catch (Exception $e) {

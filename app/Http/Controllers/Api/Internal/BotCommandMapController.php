@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\BotAlias;
 use App\Models\BotBuiltin;
 use App\Models\BotCommand;
+use App\Models\ExternalIntegration;
 use App\Models\ListAppender;
 use App\Models\ListMetaCommand;
 use App\Models\RecipeChatTrigger;
 use App\Models\User;
+use App\Services\ChatArt\ChatArtService;
 use Illuminate\Http\JsonResponse;
 
 class BotCommandMapController extends Controller
@@ -29,12 +31,13 @@ class BotCommandMapController extends Controller
      *       { "command": "w",        "permission_level": "moderator",  "type": "alias",         "target_template": "increment wins {1}" },
      *       { "command": "flip",     "permission_level": "everyone",   "type": "recipe_trigger" },
      *       { "command": "raffle",   "permission_level": "everyone",   "type": "list_append"    },
-     *       { "command": "list",     "permission_level": "moderator",  "type": "list_meta"      }
+     *       { "command": "list",     "permission_level": "moderator",  "type": "list_meta"      },
+     *       { "command": "shape",    "permission_level": "everyone",   "type": "chat_art"       }
      *     ]
      *   }
      *
      * Resolution order on command-name collision:
-     *   builtin > custom > alias > recipe_trigger > list_append > list_meta.
+     *   builtin > custom > alias > recipe_trigger > list_append > list_meta > chat_art.
      * Validation at save / install time should refuse colliding rows, but enforcing
      * the order here keeps the bot deterministic if a stale row sneaks through.
      *
@@ -70,6 +73,12 @@ class BotCommandMapController extends Controller
             ->groupBy('user_id');
 
         $metaCommandsByUser = ListMetaCommand::where('enabled', true)
+            ->whereIn('user_id', $users->pluck('id'))
+            ->get()
+            ->keyBy('user_id');
+
+        $artByUser = ExternalIntegration::where('service', ChatArtService::SERVICE)
+            ->where('enabled', true)
             ->whereIn('user_id', $users->pluck('id'))
             ->get()
             ->keyBy('user_id');
@@ -158,6 +167,20 @@ class BotCommandMapController extends Controller
                     'command' => $meta->command,
                     'permission_level' => 'everyone',
                     'type' => 'list_meta',
+                ];
+                $claimed[] = $meta->command;
+            }
+
+            // Chat Makes Art: the streamer's own word (D9). The bot relays
+            // the chatter and the words after it to the chat-art door, without
+            // its channel cooldown; the server parses and referees.
+            $art = $artByUser->get($user->id);
+            $artWord = $art?->settings['command'] ?? null;
+            if (is_string($artWord) && $artWord !== '' && ! in_array($artWord, $claimed, true)) {
+                $entries[] = [
+                    'command' => $artWord,
+                    'permission_level' => 'everyone',
+                    'type' => 'chat_art',
                 ];
             }
 

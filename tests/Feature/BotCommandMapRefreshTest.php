@@ -226,7 +226,9 @@ it('observes every model the command map endpoint is built from', function () {
     // User is how the endpoint finds opted-in channels, not a command source.
     $modelsFeedingTheMap = array_values(array_diff($matches[1], ['User']));
 
-    expect($modelsFeedingTheMap)->toHaveCount(6);
+    // Seven since Chat Makes Art: its word lives on an ExternalIntegration row,
+    // observed by ChatArtCommandObserver (only the chat_art row moves the map).
+    expect($modelsFeedingTheMap)->toHaveCount(7);
 
     $dispatcher = Model::getEventDispatcher();
 

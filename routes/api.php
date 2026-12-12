@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\GpsSessionMapController;
 use App\Http\Controllers\Api\Internal\BotAccountageController;
 use App\Http\Controllers\Api\Internal\BotChannelController;
 use App\Http\Controllers\Api\Internal\BotChatAdminController;
+use App\Http\Controllers\Api\Internal\BotChatArtController;
 use App\Http\Controllers\Api\Internal\BotChatStatsController;
 use App\Http\Controllers\Api\Internal\BotCheckinController;
 use App\Http\Controllers\Api\Internal\BotCommandController;
@@ -322,6 +323,8 @@ Route::prefix('/internal/bot')
             Route::post('/tower/{login}', [BotTowerController::class, 'store'])
                 ->where('login', '[a-z0-9_]+');
             Route::post('/duck/{login}', [BotDuckController::class, 'store'])
+                ->where('login', '[a-z0-9_]+');
+            Route::post('/chat-art/{login}', [BotChatArtController::class, 'store'])
                 ->where('login', '[a-z0-9_]+');
             Route::get('/outbox', [BotOutboxController::class, 'index']);
             Route::post('/settings/{login}/controls-access', [BotSettingsController::class, 'setControlsAccess'])

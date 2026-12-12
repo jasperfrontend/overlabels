@@ -21,6 +21,7 @@ use Illuminate\Http\Request;
  *   - `private-twitch-events.<owner_twitch_id>`
  *   - `private-lists.<owner_twitch_id>.<slug>`  (any of the owner's lists)
  *   - `private-duck-pond.<owner_twitch_id>`  (a presence signal, carries nothing)
+ *   - `private-chat-art.<owner_twitch_id>`  (the same, for Chat Makes Art)
  *
  * The list channel lets external consumers (a custom wheel page) subscribe
  * to a single List's live updates with just an overlay token. The
@@ -61,6 +62,9 @@ class OverlayBroadcastingAuthController extends Controller
             // server can ask Reverb whether a pond is on screen (DuckPondGate).
             // Nothing is ever broadcast on it.
             'private-duck-pond.'.$twitchId,
+            // Chat Makes Art's presence signal, the same arrangement
+            // (ChatArtGate). Nothing is ever broadcast on it either.
+            'private-chat-art.'.$twitchId,
         ];
 
         // List-scoped channels: private-lists.<owner_twitch_id>.<slug>. The

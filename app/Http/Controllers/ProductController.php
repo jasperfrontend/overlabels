@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Models\UserChatPreset;
 use App\Services\Alerts\AlertsOverlay;
 use App\Services\BotModeratedChannels;
+use App\Services\ChatArt\ChatArtProduct;
 use App\Services\Ducks\DuckProduct;
 use App\Services\Kits\FeaturedKits;
 use App\Services\Recipes\ProductSetupNotices;
@@ -459,6 +460,11 @@ class ProductController extends Controller
             DuckProduct::installed($user);
         }
 
+        // Chat Makes Art's settings row and command word, the same way (see ChatArtProduct).
+        if ($slug === ChatArtProduct::SLUG) {
+            ChatArtProduct::installed($user);
+        }
+
         WelcomeFunnel::installed($request, $slug);
 
         // From here every app page carries the setup banner until the
@@ -718,6 +724,9 @@ class ProductController extends Controller
 
         if ($slug === DuckProduct::SLUG) {
             DuckProduct::uninstalled($request->user());
+        }
+        if ($slug === ChatArtProduct::SLUG) {
+            ChatArtProduct::uninstalled($request->user());
         }
 
         if (ProductSetup::activeSlug($request->user()) === $slug) {
