@@ -14,10 +14,10 @@
     { "id": "kaleidoscope", "name": "Kaleidoscope", "rarity": "common" },
     { "id": "bloom", "name": "Bloom", "rarity": "common" },
     { "id": "starburst", "name": "Starburst", "rarity": "common" },
-    { "id": "snowflake", "name": "Snowflake", "rarity": "candidate" },
+    { "id": "snowflake", "name": "Snowflake", "rarity": "common" },
     { "id": "vortex", "name": "Vortex", "rarity": "candidate" },
     { "id": "galaxy", "name": "Galaxy", "rarity": "rare", "odds": 30 },
-    { "id": "compass_rose", "name": "Compass Rose", "rarity": "candidate" },
+    { "id": "compass_rose", "name": "Compass Rose", "rarity": "common" },
     { "id": "heart", "name": "Heart", "rarity": "rare", "odds": 60 }
   ]
 }

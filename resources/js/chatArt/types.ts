@@ -35,7 +35,7 @@ export interface ArtLook {
   order: TriangleOrder;
 }
 
-export const DEFAULT_LOOK: ArtLook = { blend: 'difference', direction: 'random', speed: 1, order: 'color' };
+export const DEFAULT_LOOK: ArtLook = { blend: 'difference', direction: 'random', speed: 1, order: 'shuffle' };
 
 /**
  * What a formation is told about one triangle. Formations are pure: the same

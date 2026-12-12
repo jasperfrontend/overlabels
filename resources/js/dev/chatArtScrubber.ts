@@ -27,11 +27,19 @@ for (const f of FORMATION_CATALOGUE) {
 for (const p of palettes.palettes) paletteSelect.add(new Option(p.name, p.id));
 scrub.max = String(TIMELINE.end);
 
-// `?seed=123` replays one round exactly; without it every visit rolls a new one.
-let seed = Number(new URLSearchParams(location.search).get('seed')) || 1 + Math.floor(Math.random() * 1_000_000);
+// URL options, so a browser source in OBS can run a test without clicking:
+// `seed=123` replays one round exactly (without it every visit rolls a new one),
+// `formation=kaleidoscope`, `worst=1` for 20 shapes of 30 points,
+// `batched=1` for batched drawing, `all=1` for all formations at once.
+const params = new URLSearchParams(location.search);
+let seed = Number(params.get('seed')) || 1 + Math.floor(Math.random() * 1_000_000);
 let shapes: ArtShape[] = [];
-let worstCase = false;
-let showAll = false;
+let worstCase = params.get('worst') === '1';
+let showAll = params.get('all') === '1';
+if (params.get('formation') && FORMATION_CATALOGUE.some((f) => f.id === params.get('formation'))) formationSelect.value = params.get('formation')!;
+$<HTMLInputElement>('batched').checked = params.get('batched') === '1';
+viewButton.setAttribute('aria-pressed', String(showAll));
+if (showAll) viewButton.textContent = 'Show one formation';
 
 interface View {
   canvas: HTMLCanvasElement;
