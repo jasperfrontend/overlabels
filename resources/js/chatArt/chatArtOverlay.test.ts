@@ -90,3 +90,10 @@ describe('the sample rounds', () => {
     expect(seen.size).toBe(FORMATION_CATALOGUE.length);
   });
 });
+
+describe('the rare line on the overlay', () => {
+  it('is the sentence the bot posts (ChatArtFormations::announcement, pinned in ChatArtFormationTest)', async () => {
+    const { rareLine } = await import('./chatArtStage');
+    expect(rareLine('Heart', 60)).toBe("Chat just found the Heart! That's a 1 in 60 chance, well done!");
+  });
+});

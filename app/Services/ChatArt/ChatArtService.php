@@ -4,11 +4,13 @@ namespace App\Services\ChatArt;
 
 use App\Events\ChatArtUpdated;
 use App\Jobs\EvaluateChatArt;
+use App\Models\BotChatOutbox;
 use App\Models\ChatArtRound;
 use App\Models\ExternalIntegration;
 use App\Models\OverlayControl;
 use App\Models\OverlayTemplate;
 use App\Models\User;
+use App\Services\BotModeratedChannels;
 use App\Support\CommandNames;
 use Illuminate\Queue\SyncQueue;
 use Illuminate\Support\Carbon;
@@ -279,15 +281,19 @@ final class ChatArtService
     }
 
     /**
-     * The formation for a stack that is done. A common formation at random
-     * here; formation picking proper (rare rolls, the shuffle bag, the
-     * streamer's enabled formations) is MS5.
+     * The formation for a stack that is done: a rare roll, else the next one
+     * from the shuffle bag (ChatArtFormations::pick).
      */
     private function pickFormation(User $streamer, ChatArtRound $round): string
     {
-        $commons = array_values(array_filter(ChatArtCatalogue::formations(), fn (array $f) => $f['rarity'] === 'common'));
+        [$formation, $bag] = ChatArtFormations::pick(
+            $this->settings($streamer),
+            $round->formation_bag,
+            fn (int $min, int $max) => $this->random->getInt($min, $max),
+        );
+        $round->formation_bag = $bag;
 
-        return $commons[$this->random->getInt(0, count($commons) - 1)]['id'];
+        return $formation;
     }
 
     /**
@@ -310,14 +316,50 @@ final class ChatArtService
         return $palette;
     }
 
-    /** Whether the formation name goes to chat. Announcements are MS5. */
+    /**
+     * Whether the formation name goes to chat: the streamer's setting, the
+     * bot switched on, and the bot a moderator in the channel. An unknown mod
+     * status posts nothing, like the Overload Report.
+     */
     private function announces(User $streamer): bool
     {
-        return false;
+        return ChatArtFormations::announces($this->settings($streamer))
+            && $streamer->bot_enabled
+            && app(BotModeratedChannels::class)->moderates((string) $streamer->twitch_id) === true;
     }
 
-    /** Post the formation name to chat. Announcements are MS5. */
-    private function announce(User $streamer, ChatArtRound $round): void {}
+    /**
+     * Post the formation name as it shows on the overlay (the hold). Asked
+     * again here: the reveal started up to six seconds ago.
+     */
+    private function announce(User $streamer, ChatArtRound $round): void
+    {
+        $formation = $round->formation === null ? null : ChatArtCatalogue::formation($round->formation);
+        if ($formation === null || ! $this->announces($streamer)) {
+            return;
+        }
+
+        BotChatOutbox::create([
+            'user_id' => $streamer->id,
+            'message' => ChatArtFormations::announcement($formation),
+        ]);
+    }
+
+    /**
+     * Switch formations on and off. Applies from the next reveal.
+     *
+     * @param  list<mixed>  $ids
+     *
+     * @throws ValidationException
+     */
+    public function saveFormations(User $streamer, array $ids): void
+    {
+        $integration = $this->integration($streamer);
+        if ($integration) {
+            $integration->settings = ChatArtFormations::withEnabled($integration->settings ?? [], $ids);
+            $integration->save();
+        }
+    }
 
     /**
      * Save the round, tell every overlay if anything changed, and schedule

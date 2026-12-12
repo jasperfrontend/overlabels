@@ -10,7 +10,7 @@
  */
 import { DEFAULT_STAGE_LOOK, parseLook, type StageLook } from './chatArtLook';
 import { pointsLeftIn, type ChatArtState, type OverlayRound } from './chatArtState';
-import { formationName } from './formations';
+import { FORMATION_CATALOGUE, formationName } from './formations';
 import { clamp01, easeOut, polygonVertex, TAU } from './geometry';
 import { BLEND_OPS, createArtRenderer, stackShapes, stageFor, type ArtRenderer } from './renderer';
 import { TIMELINE } from './timeline';
@@ -24,6 +24,11 @@ const UI_FADE_MS = 400;
 const LABEL_FADE_MS = 400;
 /** The look is read from CSS this often, ms (Plinko's LOOK_INTERVAL_MS). */
 const LOOK_INTERVAL_MS = 500;
+
+/** The rare announcement, the same sentence ChatArtFormations::announcement() posts to chat. */
+export function rareLine(name: string, odds: number): string {
+  return `Chat just found the ${name}! That's a 1 in ${odds} chance, well done!`;
+}
 
 export interface ChatArtInstance {
   setState(state: ChatArtState): void;
@@ -168,12 +173,19 @@ export function mountChatArt(el: HTMLElement): ChatArtInstance {
     const alpha = Math.min(clamp01((t - TIMELINE.holdStart) / LABEL_FADE_MS), clamp01((TIMELINE.exitStart - t) / LABEL_FADE_MS));
     if (alpha <= 0) return;
     const u = height / 1080;
+    const entry = FORMATION_CATALOGUE.find((f) => f.id === round.formation);
+    const rare = entry?.rarity === 'rare' && entry.odds !== undefined;
     g.globalAlpha = alpha;
     g.fillStyle = look.text;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = `700 ${Math.round(44 * u)}px ${look.font}`;
-    g.fillText(formationName(round.formation), width / 2, height - 70 * u);
+    g.fillText(formationName(round.formation), width / 2, height - (rare ? 110 : 70) * u);
+    // A rare find says so on the overlay too, in the words the bot uses.
+    if (rare) {
+      g.font = `600 ${Math.round(26 * u)}px ${look.font}`;
+      g.fillText(rareLine(entry.name, entry.odds!), width / 2, height - 60 * u);
+    }
     g.textAlign = 'start';
     g.globalAlpha = 1;
   }
