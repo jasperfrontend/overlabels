@@ -1,3 +1,4 @@
+import { exitTriangle } from './exits';
 import { formationFor } from './formations';
 import {
   clamp01,
@@ -26,8 +27,8 @@ import type { ArtLook, ArtRound, BlendMode, Formation, MirrorCopy } from './type
  * scrubber work, and what lets an overlay that loads mid-reveal join at the
  * right moment. Every random number comes from the round's seed.
  *
- * The acts and their times are in TIMELINE (formations.json). The exit here is
- * a placeholder (push outward and fade); MS6 replaces it with the presets.
+ * The acts and their times are in TIMELINE (formations.json). The exit is the
+ * look's preset (exits.ts), inside the same fixed window whichever it is.
  */
 
 /** The subset of a 2D canvas context the renderer uses, so tests can record a frame. */
@@ -349,33 +350,34 @@ export function createArtRenderer(round: ArtRound, { batched = false }: ArtRende
         };
       }
 
-      let alpha = s.opacity;
-      if (exit > 0) {
-        const dx = pose.x - center.x;
-        const dy = pose.y - center.y;
-        const d = Math.hypot(dx, dy) || 1;
-        const push = exit * exit * Math.max(width, height) * 0.8;
-        pose = { ...pose, x: pose.x + (dx / d) * push, y: pose.y + (dy / d) * push, angle: pose.angle + exit * 3 * tri.tumble };
-        alpha *= 1 - exit;
-      }
-      if (alpha <= MIN_ALPHA) return;
-
+      const alpha = s.opacity;
       const corners = triangleCorners(pose, fanHalfAngle(s.points));
-      paint(s.color, alpha, corners);
 
       // Mirror copies unfold over the last part of a triangle's flight, once it
       // has shrunk: drawn from the start they were thousands of full-size
       // triangles at once, the most expensive frames of the whole round.
       const unfolded = clamp01((landed - COPIES_FROM) / (1 - COPIES_FROM));
+      const pieces: { corners: Point[]; alpha: number }[] = [{ corners, alpha }];
       if (unfolded > 0 && copies.length) {
-        for (const copy of copies) {
-          paint(
-            s.color,
-            alpha * unfolded,
-            corners.map((p) => rotateAbout(copy.mirror ? { x: p.x, y: 2 * center.y - p.y } : p, center, copy.rotate)),
-          );
-        }
+        copies.forEach((copy) => {
+          pieces.push({
+            alpha: alpha * unfolded,
+            corners: corners.map((p) => rotateAbout(copy.mirror ? { x: p.x, y: 2 * center.y - p.y } : p, center, copy.rotate)),
+          });
+        });
       }
+
+      // The exit moves every piece on its own, copies included, so a preset
+      // like gravity sends a mirrored copy down too, not up.
+      pieces.forEach((piece, k) => {
+        if (exit > 0) {
+          const wobble = k === 0 ? tri.tumble : rand(i * 64 + k) * 2 - 1;
+          const moved = exitTriangle(look.exit, piece.corners, exit, { wobble, kick: (wobble + 1) / 2 }, { center, width, height });
+          if (piece.alpha * moved.alpha > MIN_ALPHA) paint(s.color, piece.alpha * moved.alpha, moved.corners);
+          return;
+        }
+        if (piece.alpha > MIN_ALPHA) paint(s.color, piece.alpha, piece.corners);
+      });
     });
 
     for (const bucket of buckets.values()) {

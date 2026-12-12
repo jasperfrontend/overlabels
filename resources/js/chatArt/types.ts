@@ -1,3 +1,4 @@
+import { DEFAULT_EXIT, type ExitPreset } from './exits';
 import type { Point, Pose } from './geometry';
 
 /** One shape a chatter added, as the server sends it. */
@@ -33,9 +34,11 @@ export interface ArtLook {
   /** Multiplies the spin of act 1 and the turn of the hold. 1 = as designed. */
   speed: number;
   order: TriangleOrder;
+  /** How the formation leaves in act 5. Every preset fits the same window. */
+  exit: ExitPreset;
 }
 
-export const DEFAULT_LOOK: ArtLook = { blend: 'difference', direction: 'random', speed: 1, order: 'shuffle' };
+export const DEFAULT_LOOK: ArtLook = { blend: 'difference', direction: 'random', speed: 1, order: 'shuffle', exit: DEFAULT_EXIT };
 
 /**
  * What a formation is told about one triangle. Formations are pure: the same

@@ -2,6 +2,7 @@ import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { fitToBudget, pointsLeft } from './budget';
+import { EXIT_PRESETS, exitTriangle, fallY } from './exits';
 import { fakeStack, worstCaseStack } from './fakeStack';
 import { FORMATION_CATALOGUE, formationFor, FORMATIONS } from './formations';
 import { fanHalfAngle, fanHeading, polygonVertex, TAU, triangleCorners, type Pose } from './geometry';
@@ -302,5 +303,70 @@ describe('renderer', () => {
     const round: ArtRound = { seed: 2, formation: 'nope', palette: PALETTE, shapes: [{ points: 5, color: 99, opacity: 1, chatter: 'a' }] };
     expect(frame(round, 9000).fills).toBe(5);
     expect(frame(round, 9000).log.some((l) => l.startsWith('l NaN'))).toBe(false);
+  });
+});
+
+describe('exit presets', () => {
+  const stage = { center: { x: 640, y: 360 }, width: 1280, height: 720 };
+  const corners = [
+    { x: 700, y: 300 },
+    { x: 760, y: 320 },
+    { x: 720, y: 380 },
+  ];
+  const piece = { wobble: 0.4, kick: 0.7 };
+
+  function framed(round: ArtRound, t: number, exit: (typeof EXIT_PRESETS)[number]): string[] {
+    const ctx = new RecordingCanvas();
+    createArtRenderer(round).draw(ctx, t, { ...DEFAULT_LOOK, exit }, 1280, 720);
+    return ctx.log;
+  }
+
+  it('every preset starts in place and is gone by the end of the fixed window', () => {
+    for (const preset of EXIT_PRESETS) {
+      const start = exitTriangle(preset, corners, 0, piece, stage);
+      expect(start.alpha, preset).toBe(1);
+      start.corners.forEach((p, i) => {
+        expect(p.x, preset).toBeCloseTo(corners[i].x, 6);
+        expect(p.y, preset).toBeCloseTo(corners[i].y, 6);
+      });
+      expect(exitTriangle(preset, corners, 1, piece, stage).alpha, preset).toBeLessThanOrEqual(0);
+    }
+  });
+
+  it('changes nothing before act 5, and does change it after', () => {
+    const round = roundOf(41, 'kaleidoscope');
+    for (const preset of EXIT_PRESETS) {
+      expect(framed(round, TIMELINE.exitStart - 1, preset)).toEqual(framed(round, TIMELINE.exitStart - 1, 'fall_apart'));
+    }
+    const mid = TIMELINE.exitStart + 600;
+    const drawn = EXIT_PRESETS.map((preset) => framed(round, mid, preset).join('|'));
+    expect(new Set(drawn).size).toBe(EXIT_PRESETS.length);
+  });
+
+  it('nothing draws no triangle once the exit starts', () => {
+    const log = framed(roundOf(41, 'bloom'), TIMELINE.exitStart + 1, 'nothing');
+    expect(log.filter((l) => l === 'fill')).toHaveLength(0);
+  });
+
+  it('gravity drops, bounces once and never goes through the floor', () => {
+    const floor = 700;
+    let landed = false;
+    for (let t = 0; t <= 1.5; t += 0.01) {
+      const y = fallY(300, -150, 2600, floor, t);
+      expect(y).toBeLessThanOrEqual(floor + 1e-9);
+      if (y > floor - 0.5) landed = true;
+    }
+    expect(landed).toBe(true);
+    expect(fallY(300, -150, 2600, floor, 0.05)).toBeLessThan(300);
+    expect(fallY(800, 0, 2600, floor, 0.2)).toBe(floor);
+  });
+
+  it('gravity sends a mirrored copy down too', () => {
+    const top = exitTriangle('gravity', corners, 0.5, piece, stage);
+    const flipped = corners.map((p) => ({ x: p.x, y: 2 * stage.center.y - p.y }));
+    const copy = exitTriangle('gravity', flipped, 0.5, piece, stage);
+    const middle = (c: { y: number }[]) => (c[0].y + c[1].y + c[2].y) / 3;
+    expect(middle(top.corners)).toBeGreaterThan(middle(corners));
+    expect(middle(copy.corners)).toBeGreaterThan(middle(flipped));
   });
 });

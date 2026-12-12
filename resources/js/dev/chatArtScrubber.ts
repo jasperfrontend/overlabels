@@ -4,6 +4,7 @@
  * chatArtScrubber.html.
  */
 import { fitToBudget, pointsLeft } from '../chatArt/budget';
+import { EXIT_PRESETS, type ExitPreset } from '../chatArt/exits';
 import { fakeStack, worstCaseStack } from '../chatArt/fakeStack';
 import { FORMATION_CATALOGUE } from '../chatArt/formations';
 import palettes from '../chatArt/palettes.json';
@@ -39,6 +40,7 @@ let seed = Number(params.get('seed')) || 1 + Math.floor(Math.random() * 1_000_00
 let shapes: ArtShape[] = [];
 let worstCase = params.get('worst') === '1';
 let showAll = params.get('all') === '1';
+if (params.get('exit') && (EXIT_PRESETS as readonly string[]).includes(params.get('exit')!)) $<HTMLSelectElement>('exit').value = params.get('exit')!;
 if (params.get('formation') && FORMATION_CATALOGUE.some((f) => f.id === params.get('formation'))) formationSelect.value = params.get('formation')!;
 $<HTMLInputElement>('batched').checked = params.get('batched') === '1';
 viewButton.setAttribute('aria-pressed', String(showAll));
@@ -58,6 +60,7 @@ function look(): ArtLook {
     direction: $<HTMLSelectElement>('direction').value as SpinDirection,
     order: $<HTMLSelectElement>('order').value as TriangleOrder,
     speed: Number($<HTMLInputElement>('speed').value),
+    exit: $<HTMLSelectElement>('exit').value as ExitPreset,
   };
 }
 

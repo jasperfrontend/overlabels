@@ -1,3 +1,4 @@
+import { EXIT_PRESETS } from './exits';
 import { DEFAULT_LOOK, type ArtLook, type BlendMode, type SpinDirection, type TriangleOrder } from './types';
 
 /**
@@ -43,6 +44,7 @@ export function parseLook(get: (name: string) => string): StageLook {
       direction: pick(get('--art-direction'), DIRECTIONS, DEFAULT_LOOK.direction),
       order: pick(get('--art-order'), ORDERS, DEFAULT_LOOK.order),
       speed: Number.isFinite(speed) && speed > 0 ? Math.min(4, speed) : DEFAULT_LOOK.speed,
+      exit: pick(get('--art-exit'), EXIT_PRESETS, DEFAULT_LOOK.exit),
     },
     showName: showName === '' ? DEFAULT_STAGE_LOOK.showName : showName !== '0' && showName !== 'false',
     text: get('--art-text') || DEFAULT_STAGE_LOOK.text,

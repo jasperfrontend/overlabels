@@ -62,11 +62,11 @@ it('ships a manifest the catalogue accepts', function () {
         ->and(app(RecipeCatalog::class)->find(ChatArtProduct::SLUG))->not->toBeNull();
 });
 
-it('ships an overlay that draws the canvas and reads its seven look controls', function () {
+it('ships an overlay that draws the canvas and reads its eight look controls', function () {
     $doc = OverlayMarkdown::parse(file_get_contents(base_path('resources/recipes/chat-makes-art/art.md')));
 
     expect($doc['html'])->toContain('[[[chat_art]]]')
-        ->and(array_column($doc['controls'], 'key'))->toBe(['blend', 'direction', 'speed', 'order', 'show_name', 'text_color', 'accent_color']);
+        ->and(array_column($doc['controls'], 'key'))->toBe(['blend', 'direction', 'speed', 'order', 'exit', 'show_name', 'text_color', 'accent_color']);
 
     foreach (array_column($doc['controls'], 'key') as $key) {
         expect($doc['css'])->toContain("[[[c:{$key}]]]");

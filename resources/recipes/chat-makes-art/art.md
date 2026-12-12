@@ -6,7 +6,7 @@ author: Overlabels
 
 # Chat Makes Art
 
-The canvas for Chat Makes Art, the Twitch chat game where every viewer adds one shape to a stack and the stack turns into art. Chat types !shape with a number of points and a color number from the palette on the left; when the stack is full, or nobody adds a shape for a while, the shapes spin, split into triangles and fly into a formation. The server referees every round and the canvas only draws it. Seven controls set the look: how the shapes blend, which way they spin and how fast, the order the triangles fly in, whether the formation's name shows, and the text and countdown colors.
+The canvas for Chat Makes Art, the Twitch chat game where every viewer adds one shape to a stack and the stack turns into art. Chat types !shape with a number of points and a color number from the palette on the left; when the stack is full, or nobody adds a shape for a while, the shapes spin, split into triangles and fly into a formation. The server referees every round and the canvas only draws it. Eight controls set the look: how the shapes blend, which way they spin and how fast, the order the triangles fly in, how the art leaves the screen, whether the formation's name shows, and the text and countdown colors.
 
 An Overlabels **static overlay** by Overlabels.
 
@@ -63,6 +63,8 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: trans
   --art-speed: [[[c:speed]]];
   /* The order the triangles fly into the formation: shuffle, color or chatter. */
   --art-order: [[[c:order]]];
+  /* How the art leaves: fall_apart, fall_inward, gravity, centrifuge, fade or nothing. */
+  --art-exit: [[[c:exit]]];
   /* 1 shows the formation's name while it holds, 0 hides it. */
   --art-show-name: [[[c:show_name]]];
   --art-text: [[[c:text_color]]];
@@ -72,7 +74,7 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: trans
 
 ## Controls
 
-Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`. These 7 are defined by the overlay itself and are recreated, with the default values shown, for anyone who copies it.
+Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`. These 8 are defined by the overlay itself and are recreated, with the default values shown, for anyone who copies it.
 
 | Tag | Type | Label | Default | Referenced in source |
 |---|---|---|---|---|
@@ -80,6 +82,7 @@ Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`
 | `[[[c:direction]]]` | text | Spin direction | `random` | yes |
 | `[[[c:speed]]]` | number | Spin speed | `1` | yes |
 | `[[[c:order]]]` | text | Triangle order | `shuffle` | yes |
+| `[[[c:exit]]]` | text | Exit | `fall_apart` | yes |
 | `[[[c:show_name]]]` | boolean | Show the formation name | `1` | yes |
 | `[[[c:text_color]]]` | color | Text | `#f4f1ff` | yes |
 | `[[[c:accent_color]]]` | color | Countdown | `#22d3ee` | yes |
@@ -94,6 +97,8 @@ Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`
   - min=0.25, max=3, step=0.05, reset_value=1, random=false, random_interval=null
 - `c:order` - The order the triangles fly into the formation.
   - choices=[{"value":"shuffle","label":"Shuffled","hint":"Colors mix all over the formation."},{"value":"color","label":"By color","hint":"Each color gets its own part of the formation."},{"value":"chatter","label":"By chatter","hint":"Triangles fly in the order chat added the shapes."}]
+- `c:exit` - How the art leaves the screen at the end of a round. Every exit takes the same second and a half.
+  - choices=[{"value":"fall_apart","label":"Fall apart","hint":"Every triangle flies outward, tumbling."},{"value":"fall_inward","label":"Fall inward","hint":"Everything shrinks into the middle."},{"value":"gravity","label":"Gravity drop","hint":"The triangles drop to the bottom and bounce once."},{"value":"centrifuge","label":"Centrifuge","hint":"The art spins faster and flings itself apart."},{"value":"fade","label":"Fade out","hint":"The art stays put and fades away."},{"value":"nothing","label":"Nothing","hint":"The art is gone at once."}]
 - `c:show_name` - Shows the formation's name at the bottom while it holds.
 - `c:text_color` - The palette numbers, the points left and the formation's name.
 - `c:accent_color` - The countdown bar along the left edge while it runs.
@@ -106,4 +111,4 @@ Every control also exposes a companion `[[[c:<key>_at]]]` holding the Unix times
 
 ## Copying this overlay
 
-Installed by the Chat Makes Art product at <https://overlabels.com/products/chat-makes-art>. The install creates your own editable copy of the source above, along with the seven controls listed under Controls.
+Installed by the Chat Makes Art product at <https://overlabels.com/products/chat-makes-art>. The install creates your own editable copy of the source above, along with the eight controls listed under Controls.
