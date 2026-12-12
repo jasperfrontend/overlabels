@@ -5,7 +5,6 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import Heading from '@/components/Heading.vue';
 import RekaToast from '@/components/RekaToast.vue';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { MapPin, Clock, Gauge, Mountain, Battery, Radio, Map, Trash2, ExternalLink } from '@lucide/vue';
 import type { BreadcrumbItem } from '@/types';
 import { useSessionDataFormatter } from '@/composables/useSessionDataFormatter';
@@ -124,9 +123,9 @@ function toggleMap(sessionId: string) {
           <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-center gap-2">
               <span class="font-medium text-foreground">{{ formatDate(session.started_at) }}</span>
-              <span class="text-sm text-muted-foreground">{{ formatTime(session.started_at) }}</span>
-              <span class="text-sm text-muted-foreground">-</span>
-              <span class="text-sm text-muted-foreground">{{ formatTime(session.ended_at) }}</span>
+              <span class="text-sm text-foreground">{{ formatTime(session.started_at) }}</span>
+              <span class="text-sm text-foreground">-</span>
+              <span class="text-sm text-foreground">{{ formatTime(session.ended_at) }}</span>
             </div>
             <div class="flex items-center gap-2">
               <Badge v-if="session.completed" variant="default" class="bg-green-400 hover:bg-green-400">Completed</Badge>
@@ -138,84 +137,81 @@ function toggleMap(sessionId: string) {
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <!-- Duration -->
             <div class="space-y-1">
-              <div class="flex items-center gap-1.5 text-xs text-muted-foreground"><Clock class="h-3 w-3" /> Duration</div>
+              <div class="flex items-center gap-1.5 text-xs text-foreground"><Clock class="h-3 w-3" /> Duration</div>
               <p class="text-sm font-medium text-foreground">{{ formatDuration(session.started_at, session.ended_at) }}</p>
             </div>
 
             <!-- Distance -->
             <div class="space-y-1">
-              <div class="flex items-center gap-1.5 text-xs text-muted-foreground"><MapPin class="h-3 w-3" /> Distance</div>
+              <div class="flex items-center gap-1.5 text-xs text-foreground"><MapPin class="h-3 w-3" /> Distance</div>
               <p class="text-sm font-medium text-foreground">{{ formatDistance(session.distance_km) }}</p>
             </div>
 
             <!-- Speed -->
             <div class="space-y-1">
-              <div class="flex items-center gap-1.5 text-xs text-muted-foreground"><Gauge class="h-3 w-3" /> Speed</div>
+              <div class="flex items-center gap-1.5 text-xs text-foreground"><Gauge class="h-3 w-3" /> Speed</div>
               <p class="text-sm font-medium text-foreground">
-                <span class="text-xs text-muted-foreground">avg</span> {{ formatSpeed(session.avg_speed_ms) }}
-                <span class="ml-1 text-xs text-muted-foreground">max</span> {{ formatSpeed(session.max_speed_ms) }}
-                <span class="ml-0.5 text-xs text-muted-foreground">{{ speedLabel }}</span>
+                <span class="text-xs text-foreground">avg</span> {{ formatSpeed(session.avg_speed_ms) }}
+                <span class="ml-1 text-xs text-foreground">max</span> {{ formatSpeed(session.max_speed_ms) }}
+                <span class="ml-0.5 text-xs text-foreground">{{ speedLabel }}</span>
               </p>
             </div>
 
             <!-- Elevation -->
             <div class="space-y-1">
-              <div class="flex items-center gap-1.5 text-xs text-muted-foreground"><Mountain class="h-3 w-3" /> Elevation</div>
+              <div class="flex items-center gap-1.5 text-xs text-foreground"><Mountain class="h-3 w-3" /> Elevation</div>
               <p class="text-sm font-medium text-foreground">
                 {{ formatAltitude(session.min_altitude) }}
-                <span v-if="session.min_altitude !== session.max_altitude" class="mx-0.5 text-xs text-muted-foreground">-</span>
+                <span v-if="session.min_altitude !== session.max_altitude" class="mx-0.5 text-xs text-foreground">-</span>
                 <span v-if="session.min_altitude !== session.max_altitude">{{ formatAltitude(session.max_altitude) }}</span>
               </p>
             </div>
 
             <!-- Battery -->
             <div class="space-y-1">
-              <div class="flex items-center gap-1.5 text-xs text-muted-foreground"><Battery class="h-3 w-3" /> Battery</div>
+              <div class="flex items-center gap-1.5 text-xs text-foreground"><Battery class="h-3 w-3" /> Battery</div>
               <p v-if="session.battery_start !== null" class="text-sm font-medium">
                 <span :class="batteryColor(session.battery_start)">{{ session.battery_start }}%</span>
-                <span class="mx-1 text-muted-foreground">&rarr;</span>
+                <span class="mx-1 text-foreground">&rarr;</span>
                 <span :class="batteryColor(session.battery_end)">{{ session.battery_end }}%</span>
-                <span class="ml-1 text-xs text-muted-foreground">({{ batteryDelta(session.battery_start, session.battery_end) }})</span>
+                <span class="ml-1 text-xs text-foreground">({{ batteryDelta(session.battery_start, session.battery_end) }})</span>
               </p>
-              <p v-else class="text-sm text-muted-foreground">-</p>
+              <p v-else class="text-sm text-foreground">-</p>
             </div>
 
             <!-- Pings -->
             <div class="space-y-1">
-              <div class="flex items-center gap-1.5 text-xs text-muted-foreground"><Radio class="h-3 w-3" /> Pings</div>
+              <div class="flex items-center gap-1.5 text-xs text-foreground"><Radio class="h-3 w-3" /> Pings</div>
               <p class="text-sm font-medium text-foreground">{{ session.ping_count.toLocaleString(userLocale) }}</p>
             </div>
           </div>
 
           <!-- Actions -->
-          <div class="flex items-center gap-2">
-            <Button variant="outline" size="sm" @click="toggleMap(session.session_id)">
-              <Map class="mr-1.5 h-3.5 w-3.5" />
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" class="btn btn-secondary btn-sm" @click="toggleMap(session.session_id)">
+              <Map class="h-3.5 w-3.5" />
               {{ expandedSessions.has(session.session_id) ? 'Hide map' : 'View map' }}
-            </Button>
-            <Button
+            </button>
+            <a
               v-if="mapSharingEnabled"
-              as="a"
               :href="`/map/${mapSlug}/${session.session_id}`"
               target="_blank"
               rel="noopener"
-              variant="outline"
-              size="sm"
+              class="btn btn-chill btn-sm"
               title="Open this session on the public full-view map in a new tab"
             >
-              <ExternalLink class="mr-1.5 h-3.5 w-3.5" />
+              <ExternalLink class="h-3.5 w-3.5" />
               Open full view
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              class="text-destructive hover:text-destructive"
+            </a>
+            <button
+              type="button"
+              class="btn btn-danger btn-sm"
               :disabled="deleting === session.session_id"
               @click="deleteSession(session.session_id)"
             >
-              <Trash2 class="mr-1.5 h-3.5 w-3.5" />
+              <Trash2 class="h-3.5 w-3.5" />
               {{ deleting === session.session_id ? 'Deleting...' : 'Delete' }}
-            </Button>
+            </button>
           </div>
 
           <!-- Inline map -->

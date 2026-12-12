@@ -126,9 +126,14 @@ function onMapReady() {
   <div class="map-container">
     <!-- Header -->
     <div class="map-header">
-      <span class="map-logo">Overlabels</span>
-      <span class="map-title">{{ streamerName }}'s session</span>
-      <span v-if="pointInfo" class="map-points">{{ pointInfo.original }} points</span>
+      <a class="map-logo-link" href="https://overlabels.com" target="_blank"
+        ><img class="map-logo" src="/powered-by-overlabels.svg" width="120" alt="Powered by Overlabels"
+      /></a>
+      <span class="map-title" :title="`${streamerName}'s session`">
+        <span class="map-title-name">{{ streamerName }}</span
+        ><span class="map-title-suffix">'s session</span>
+      </span>
+      <span v-if="pointInfo" class="map-points">{{ pointInfo.original.toLocaleString(metaLocale ?? undefined) }} points</span>
     </div>
 
     <div v-if="loading" class="map-loading">Loading session...</div>
@@ -171,7 +176,7 @@ function onMapReady() {
                 {{ formatAltitude(meta.max_altitude) }}
               </template>
             </dd>
-            <dd v-else class="map-stat-muted">-</dd>
+            <dd v-else>-</dd>
           </div>
           <div class="map-stat">
             <dt><Battery class="map-stat-icon" /> Battery</dt>
@@ -179,9 +184,9 @@ function onMapReady() {
               <span :class="batteryColor(meta.battery_start)">{{ meta.battery_start }}%</span>
               <span class="map-stat-mini map-stat-spaced">&rarr;</span>
               <span :class="batteryColor(meta.battery_end)">{{ meta.battery_end }}%</span>
-              <span class="map-stat-mini">({{ batteryDelta(meta.battery_start, meta.battery_end) }})</span>
+              <span class="map-stat-mini map-stat-spaced">({{ batteryDelta(meta.battery_start, meta.battery_end) }})</span>
             </dd>
-            <dd v-else class="map-stat-muted">-</dd>
+            <dd v-else>-</dd>
           </div>
           <div class="map-stat">
             <dt><Radio class="map-stat-icon" /> Pings</dt>
@@ -245,16 +250,43 @@ function onMapReady() {
   font-size: 14px;
   flex-shrink: 0;
 }
+/* One row that never wraps or grows. The logo and the point count keep their
+   size; the streamer's name is what gives way, truncated with an ellipsis
+   while "'s session" stays readable (the full text is in the title
+   attribute). */
+.map-logo-link {
+  display: block;
+  flex-shrink: 0;
+}
 .map-logo {
-  font-weight: 600;
-  color: #a78bfa;
+  display: block;
 }
 .map-title {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  white-space: nowrap;
+}
+.map-title-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.map-title-suffix {
+  flex-shrink: 0;
 }
 .map-points {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 12px;
   color: #737373;
+}
+/* Phones: the point count is the stats card's Pings figure, so it goes and
+   the name gets the room. */
+@media (max-width: 480px) {
+  .map-points {
+    display: none;
+  }
 }
 .map-loading {
   flex: 1;
@@ -273,94 +305,108 @@ function onMapReady() {
   flex: 1;
   display: flex;
 }
+/* Stats card. Top-right, because Leaflet keeps its zoom buttons top-left and
+   its attribution bottom-right. Overlabels' dark violet card with the primary
+   blue on the icons; every word in foreground, nothing muted. No Tailwind on
+   this page, so the battery colours from useSessionDataFormatter are mapped
+   here too. */
 .map-stats-card {
   position: absolute;
   top: 12px;
-  left: 12px;
+  right: 12px;
   z-index: 500; /* above leaflet panes (default ~400) */
-  background: rgba(23, 23, 23, 0.92);
+  background: hsl(261 60% 7% / 0.94);
   backdrop-filter: blur(6px);
-  border: 1px solid #262626;
-  border-radius: 8px;
-  padding: 12px 14px;
+  border: 1px solid hsl(262 50% 30%);
+  border-top: 3px solid #1daaff;
+  padding: 16px 20px 18px;
   font-family:
     system-ui,
     -apple-system,
     sans-serif;
-  color: #e5e5e5;
-  font-size: 13px;
-  min-width: 280px;
+  color: hsl(270 16% 98%);
+  font-size: 15px;
+  width: 360px;
   max-width: calc(100vw - 24px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   pointer-events: auto;
 }
 .map-stats-card-header {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin-bottom: 10px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid #262626;
+  gap: 4px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid hsl(262 50% 24%);
 }
 .map-stats-card-title {
-  font-weight: 600;
-  font-size: 14px;
+  font-weight: 700;
+  font-size: 18px;
 }
 .map-stats-card-time {
-  font-size: 12px;
-  color: #a3a3a3;
+  font-size: 14px;
 }
 .map-stats-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 14px;
+  gap: 14px 18px;
   margin: 0;
 }
 .map-stat {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
 }
 .map-stat dt {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  color: #a3a3a3;
+  gap: 6px;
+  font-size: 13px;
 }
 .map-stat dd {
   margin: 0;
-  font-size: 13px;
-  font-weight: 500;
-  color: #e5e5e5;
+  font-size: 16px;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .map-stat-icon {
-  width: 12px;
-  height: 12px;
+  width: 15px;
+  height: 15px;
+  color: #1daaff;
+  flex-shrink: 0;
 }
 .map-stat-mini {
-  font-size: 11px;
-  color: #a3a3a3;
+  font-size: 12px;
+  font-weight: 400;
 }
 .map-stat-spaced {
-  margin: 0 2px;
+  margin: 0 3px;
 }
-.map-stat-muted {
-  color: #737373;
+.text-green-500 {
+  color: #22c55e;
 }
+.text-amber-500 {
+  color: #fb923c;
+}
+.text-red-500 {
+  color: #ef4444;
+}
+/* Phones: the card would cover the whole top of the map, zoom buttons
+   included, so it moves to the bottom, clear of the attribution line. */
 @media (max-width: 640px) {
   .map-stats-card {
-    min-width: 0;
-    width: calc(100vw - 24px);
-    padding: 10px 12px;
+    top: auto;
+    right: 12px;
+    left: 12px;
+    bottom: 28px;
+    width: auto;
+    padding: 12px 14px 14px;
   }
   .map-stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 10px;
+    gap: 10px 12px;
   }
 }
 </style>

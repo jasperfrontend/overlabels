@@ -73,7 +73,7 @@ function onMapReady() {
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-lg border" style="height: 300px">
+  <div class="overflow-hidden border" style="height: 300px">
     <div v-if="loading" class="flex h-full items-center justify-center bg-muted/30 text-sm text-muted-foreground">Loading map...</div>
     <div v-else-if="error" class="flex h-full items-center justify-center bg-muted/30 text-sm text-muted-foreground">
       {{ error }}
