@@ -22,7 +22,7 @@
   "category": "product",
   "game": true,
   "hero": "/products/chat-makes-art-hero.jpg",
-  "hero_alt": "Chat Makes Art on stream: colorful triangles flying into a formation, with the words Your chat makes the art",
+  "hero_alt": "Chat Makes Art on stream: colorful triangles flying into a formation, with the words Chat Makes Art",
   "obs_hint": "Make the browser source your whole canvas, 1920 by 1080, and put it above your game and camera.",
   "ready_message": "Your chat can type !shape 5 3 right now. The art starts when the stack is full, or 30 seconds after the last shape.",
   "highlights": [
