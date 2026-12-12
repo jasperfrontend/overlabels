@@ -133,7 +133,9 @@ function onMapReady() {
         <span class="map-title-name">{{ streamerName }}</span
         ><span class="map-title-suffix">'s session</span>
       </span>
-      <span v-if="pointInfo" class="map-points">{{ pointInfo.original.toLocaleString(metaLocale ?? undefined) }} points</span>
+      <span v-if="pointInfo" class="map-points"
+        >{{ pointInfo.original.toLocaleString(metaLocale ?? undefined) }} {{ pointInfo.original === 1 ? 'ping' : 'pings' }}</span
+      >
     </div>
 
     <div v-if="loading" class="map-loading">Loading session...</div>
