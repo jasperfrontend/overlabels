@@ -154,6 +154,31 @@ it('saves the palette choice, the formations and the announcement switch', funct
         ->assertSessionHasErrors();
 });
 
+// A save leaves the form looking as it did, so it confirms with the toast
+// AppLayout shows for a success flash. Test mode is a switch that flips where
+// you clicked it, so it confirms itself and flashes nothing.
+it('confirms every save with a toast, and Test mode with none', function () {
+    installChatArtForSettings($this->user);
+    $base = '/settings/integrations/chat-makes-art';
+    $as = $this->actingAs($this->user);
+
+    $as->post("$base/command", ['command' => 'poly'])->assertSessionHas('success', 'Chat command saved.');
+    $as->post("$base/rules", ['max_stack' => 6, 'budget' => 300, 'idle_seconds' => 45, 'cooldown_seconds' => 10])
+        ->assertSessionHas('success', 'Rules saved.');
+    $as->post("$base/palette-choice", ['palette_mode' => 'random', 'palettes_enabled' => ['neon'], 'fixed_palette' => null])
+        ->assertSessionHas('success', 'Palettes saved.');
+    $as->post("$base/formations", ['formations_enabled' => ['sunflower'], 'announce' => true])->assertSessionHas('success', 'Formations saved.');
+    $as->post("$base/palettes", ['name' => 'Night', 'colors' => ['#111111', '#ff006e', '#00ffaa']])
+        ->assertSessionHas('success', 'Palette Night saved.');
+
+    $own = collect(app(ChatArtService::class)->palettesFor($this->user))->firstWhere('own', true);
+    $as->put("$base/palettes/{$own['id']}", ['name' => 'Midnight', 'colors' => ['#111111', '#ff006e', '#00ffaa']])
+        ->assertSessionHas('success', 'Palette Midnight saved.');
+    $as->delete("$base/palettes/{$own['id']}")->assertSessionHas('success', 'Palette deleted.');
+
+    $as->patch("$base/test-mode", ['test_mode' => true])->assertSessionMissing('success');
+});
+
 it('switches Test mode', function () {
     installChatArtForSettings($this->user);
 

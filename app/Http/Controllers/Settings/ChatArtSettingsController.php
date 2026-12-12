@@ -79,7 +79,7 @@ class ChatArtSettingsController extends Controller
         $data = $request->validate(['command' => ['required', 'string', 'max:30']]);
         $this->art->setCommand($request->user(), $data['command']);
 
-        return back();
+        return back()->with('success', 'Chat command saved.');
     }
 
     public function saveRules(Request $request): RedirectResponse
@@ -93,7 +93,7 @@ class ChatArtSettingsController extends Controller
         ]);
         $this->art->saveSettings($request->user(), $data);
 
-        return back();
+        return back()->with('success', 'Rules saved.');
     }
 
     public function savePaletteChoice(Request $request): RedirectResponse
@@ -107,7 +107,7 @@ class ChatArtSettingsController extends Controller
         ]);
         $this->art->savePaletteChoice($request->user(), $data['palette_mode'], $data['palettes_enabled'], $data['fixed_palette'] ?? null);
 
-        return back();
+        return back()->with('success', 'Palettes saved.');
     }
 
     public function storePalette(Request $request): RedirectResponse
@@ -125,7 +125,7 @@ class ChatArtSettingsController extends Controller
         $this->integration($request->user());
         $this->art->deletePalette($request->user(), $palette);
 
-        return back();
+        return back()->with('success', 'Palette deleted.');
     }
 
     public function saveFormations(Request $request): RedirectResponse
@@ -139,7 +139,7 @@ class ChatArtSettingsController extends Controller
         $this->art->saveFormations($request->user(), $data['formations_enabled']);
         $this->art->saveSettings($request->user(), ['announce' => (bool) $data['announce']]);
 
-        return back();
+        return back()->with('success', 'Formations saved.');
     }
 
     public function setTestMode(Request $request): RedirectResponse
@@ -165,7 +165,7 @@ class ChatArtSettingsController extends Controller
         // for every palette, so they show beside it whenever it is listed.
         $this->art->savePalette($request->user(), $id, $data);
 
-        return back();
+        return back()->with('success', "Palette {$data['name']} saved.");
     }
 
     /** 404 unless the product is installed: a setting for a product you do not have is noise. */

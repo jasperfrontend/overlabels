@@ -75,7 +75,7 @@ class DuckSettingsController extends Controller
 
         $this->ducks->saveSpawnOptions($user, $data['spawn_pops'], $data['auto_count'], $data['auto_interval']);
 
-        return back();
+        return back()->with('success', 'Fake duck settings saved.');
     }
 
     /** The streamer's own words for the three commands (DuckService::setCommandWords). */
@@ -90,7 +90,7 @@ class DuckSettingsController extends Controller
 
         $this->ducks->setCommandWords($request->user(), $data);
 
-        return back();
+        return back()->with('success', 'Command words saved.');
     }
 
     public function setTestMode(Request $request): RedirectResponse

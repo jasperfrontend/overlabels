@@ -135,9 +135,12 @@ it('saves Test mode and the spawn options from the settings page', function () {
     $user = duckProductUser();
     $this->actingAs($user)->post('/products/duckn-quack/install');
 
-    $this->patch('/settings/integrations/ducks/test-mode', ['test_mode' => true])->assertRedirect();
-    $this->post('/settings/integrations/ducks', ['spawn_pops' => 2, 'auto_count' => 3, 'auto_interval' => 20])->assertRedirect();
-    $this->post('/settings/integrations/ducks', ['spawn_pops' => 9, 'auto_count' => 3, 'auto_interval' => 5])->assertSessionHasErrors(['spawn_pops', 'auto_interval']);
+    // A save confirms with the toast; Test mode is a switch that confirms itself.
+    $this->patch('/settings/integrations/ducks/test-mode', ['test_mode' => true])->assertRedirect()->assertSessionMissing('success');
+    $this->post('/settings/integrations/ducks', ['spawn_pops' => 2, 'auto_count' => 3, 'auto_interval' => 20])
+        ->assertRedirect()->assertSessionHas('success', 'Fake duck settings saved.');
+    $this->post('/settings/integrations/ducks', ['spawn_pops' => 9, 'auto_count' => 3, 'auto_interval' => 5])
+        ->assertSessionHasErrors(['spawn_pops', 'auto_interval'])->assertSessionMissing('success');
 
     $settings = app(DuckService::class)->settings($user);
     expect(ExternalIntegration::where('user_id', $user->id)->where('service', 'ducks')->value('test_mode'))->toBeTrue()
@@ -149,7 +152,8 @@ it('gives the commands the streamer\'s own words as aliases, and the originals k
     $user = duckProductUser();
     $this->actingAs($user)->post('/products/duckn-quack/install');
 
-    $this->post('/settings/integrations/ducks/commands', ['duck' => '', 'pop' => '!Splash', 'quack' => 'honk'])->assertRedirect();
+    $this->post('/settings/integrations/ducks/commands', ['duck' => '', 'pop' => '!Splash', 'quack' => 'honk'])
+        ->assertRedirect()->assertSessionHas('success', 'Command words saved.');
 
     $aliases = BotAlias::where('user_id', $user->id)->orderBy('command')->get(['command', 'target_template', 'cooldown_seconds']);
     expect($aliases->map(fn ($a) => [$a->command, $a->target_template, $a->cooldown_seconds])->all())->toBe([
@@ -170,7 +174,7 @@ it('refuses a command word that is taken, and changes nothing', function () {
     BotCommand::create(['user_id' => $user->id, 'command' => 'honk', 'reply' => 'honk', 'permission_level' => 'everyone', 'enabled' => true]);
     $this->post('/settings/integrations/ducks/commands', ['pop' => 'splash']);
 
-    $this->post('/settings/integrations/ducks/commands', ['pop' => 'splosh', 'quack' => 'honk'])->assertSessionHasErrors('quack');
+    $this->post('/settings/integrations/ducks/commands', ['pop' => 'splosh', 'quack' => 'honk'])->assertSessionHasErrors('quack')->assertSessionMissing('success');
     $this->post('/settings/integrations/ducks/commands', ['pop' => 'set'])->assertSessionHasErrors('pop'); // a built-in
     $this->post('/settings/integrations/ducks/commands', ['pop' => 'quack'])->assertSessionHasErrors('pop'); // another duck verb
 
