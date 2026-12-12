@@ -6,7 +6,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import SettingSwitch from '@/components/SettingSwitch.vue';
-import { Input } from '@/components/ui/input';
+import { ColorPicker } from '@/components/ui/color-picker';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { type BreadcrumbItem } from '@/types';
@@ -210,7 +210,7 @@ const roundLine = computed(() => {
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-sm text-foreground">!</span>
-            <Input id="command" v-model="commandForm.command" class="w-48" maxlength="25" placeholder="shape" />
+            <input id="command" v-model="commandForm.command" class="input-border h-10 w-48 flex-none px-3" maxlength="25" placeholder="shape" />
             <button type="submit" class="btn btn-primary" :disabled="commandForm.processing">Save</button>
           </div>
           <p v-if="commandForm.errors.command" class="text-sm text-destructive">{{ commandForm.errors.command }}</p>
@@ -225,7 +225,14 @@ const roundLine = computed(() => {
           <div class="space-y-2">
             <Label for="max_stack">Shapes per round</Label>
             <p class="text-sm text-muted-foreground">The art starts as soon as the stack has this many shapes. One shape per viewer per round.</p>
-            <Input id="max_stack" v-model.number="rulesForm.max_stack" type="number" min="1" :max="art.limits.max_stack" class="w-32" />
+            <input
+              id="max_stack"
+              v-model.number="rulesForm.max_stack"
+              type="number"
+              min="1"
+              :max="art.limits.max_stack"
+              class="input-border h-10 w-32 px-3"
+            />
             <p v-if="rulesForm.errors.max_stack" class="text-sm text-destructive">{{ rulesForm.errors.max_stack }}</p>
           </div>
 
@@ -236,14 +243,14 @@ const roundLine = computed(() => {
               starts. A higher budget makes bigger art, but every point is a triangle OBS has to draw, so a higher budget can lower your overlay's
               frame rate. 200 is the default and still looks smooth.
             </p>
-            <Input
+            <input
               id="budget"
               v-model.number="rulesForm.budget"
               type="number"
               :min="art.limits.budget_min"
               :max="art.limits.budget_max"
               step="10"
-              class="w-32"
+              class="input-border h-10 w-32 px-3"
             />
             <p v-if="rulesForm.errors.budget" class="text-sm text-destructive">{{ rulesForm.errors.budget }}</p>
           </div>
@@ -253,13 +260,13 @@ const roundLine = computed(() => {
             <p class="text-sm text-muted-foreground">
               After the last shape, the art starts when nobody adds one for this long. Every new shape starts the wait again.
             </p>
-            <Input
+            <input
               id="idle_seconds"
               v-model.number="rulesForm.idle_seconds"
               type="number"
               :min="art.limits.idle_min"
               :max="art.limits.idle_max"
-              class="w-32"
+              class="input-border h-10 w-32 px-3"
             />
             <p v-if="rulesForm.errors.idle_seconds" class="text-sm text-destructive">{{ rulesForm.errors.idle_seconds }}</p>
           </div>
@@ -267,13 +274,13 @@ const roundLine = computed(() => {
           <div class="space-y-2">
             <Label for="cooldown_seconds">Seconds between rounds</Label>
             <p class="text-sm text-muted-foreground">A break after each round before chat can start the next one. 0 starts the next round at once.</p>
-            <Input
+            <input
               id="cooldown_seconds"
               v-model.number="rulesForm.cooldown_seconds"
               type="number"
               min="0"
               :max="art.limits.cooldown_max"
-              class="w-32"
+              class="input-border h-10 w-32 px-3"
             />
             <p v-if="rulesForm.errors.cooldown_seconds" class="text-sm text-destructive">{{ rulesForm.errors.cooldown_seconds }}</p>
           </div>
@@ -353,14 +360,14 @@ const roundLine = computed(() => {
             <p class="text-sm font-medium text-foreground">{{ editing === 'new' ? 'A palette of your own' : 'Edit your palette' }}</p>
             <div class="space-y-1">
               <Label for="palette_name">Name</Label>
-              <Input id="palette_name" v-model="paletteForm.name" class="w-64" maxlength="30" />
+              <input id="palette_name" v-model="paletteForm.name" class="input-border h-10 w-64 px-3" maxlength="30" />
             </div>
             <div class="space-y-1">
               <p class="text-sm text-foreground">Colors, numbered for chat in this order</p>
               <div class="flex flex-wrap items-center gap-2">
                 <span v-for="(_, i) in paletteForm.colors" :key="i" class="flex items-center gap-1 text-sm">
                   <span class="w-5 text-right text-muted-foreground">{{ i + 1 }}</span>
-                  <input v-model="paletteForm.colors[i]" type="color" class="h-8 w-10 cursor-pointer" :aria-label="`Color ${i + 1}`" />
+                  <ColorPicker v-model="paletteForm.colors[i]" opaque-hex :label="`Color ${i + 1}`" />
                   <button
                     v-if="paletteForm.colors.length > art.limits.colors_min"
                     type="button"
