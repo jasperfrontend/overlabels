@@ -1057,6 +1057,8 @@ Then: `php artisan help:build-index` (so local search sees it) and `php artisan 
   Every refusal is silent by design (D4): a wrong number, a second shape, a closed gate.
 - **The gate**: Reverb occupancy of `private-chat-art.<twitch_id>` AND (confidently live OR Test mode).
   A stack waiting on a closed gate keeps waiting with its idle timer standing still.
+  Test mode while NOT confidently live also lifts one-shape-per-chatter, so a streamer can fill a
+  stack alone; live, the rule holds even with Test mode left on.
   `EvaluateChatArt` runs on the streamer's lane (`ProcessTwitchEvent::queueFor()`, `twitch-events` or
   `twitch-events-N`), which the LOCAL queue worker does not serve (`alerts,default`): locally, call
   `ChatArtService::evaluate()` by hand.

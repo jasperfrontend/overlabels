@@ -26,6 +26,8 @@ button there.
 
 Chat can only add shapes while you are live and the overlay is open in OBS. To try it while you are
 offline, switch on **Test mode** in the [Chat Makes Art settings](/settings/integrations/chat-makes-art).
+While you are offline it also lets one viewer add as many shapes as they like, so you can fill a
+whole stack on your own.
 
 ## The command
 
@@ -89,7 +91,7 @@ On the [Chat Makes Art settings](/settings/integrations/chat-makes-art):
   to five palettes of your own, with 2 to 12 colors each. Saving one tells you when two colors look
   too much alike, or when your blend mode will hide the dark ones.
 - **Formations.** Which ones can show, and whether the bot names them in chat.
-- **Test mode.** Lets chat play while you are offline.
+- **Test mode.** Lets chat play while you are offline, with no limit of one shape per viewer.
 
 A change applies from the next round. The round chat is building keeps what it was shown.
 

@@ -9,6 +9,7 @@ use App\Models\ChatArtRound;
 use App\Models\ExternalIntegration;
 use App\Models\OverlayControl;
 use App\Models\OverlayTemplate;
+use App\Models\StreamState;
 use App\Models\User;
 use App\Services\BotModeratedChannels;
 use App\Support\CommandNames;
@@ -25,7 +26,8 @@ use Random\Randomizer;
  * broadcast. Nothing on screen decides.
  *
  * The round loop needs nobody at the keyboard:
- *   collecting - each `!shape` adds one shape (one per chatter) and restarts
+ *   collecting - each `!shape` adds one shape (one per chatter, any number
+ *                while Test mode plays offline) and restarts
  *                the idle timer. The reveal starts when the stack is full
  *                (max stack size), the point budget is spent, or the idle
  *                timer runs out after the last shape.
@@ -103,6 +105,10 @@ final class ChatArtService
      * happens (D4): a wrong command, a second shape from the same chatter, a
      * closed gate or a running reveal change nothing and return null.
      *
+     * While Test mode plays offline, one chatter may add any number of shapes,
+     * so a streamer can fill a stack alone. Live, the rule holds even with
+     * Test mode left on.
+     *
      * @return array{points: int, color: int, opacity: float, chatter: string, at: float}|null the shape added
      */
     public function addShape(User $streamer, string $login, string $args): ?array
@@ -112,7 +118,9 @@ final class ChatArtService
             return null;
         }
 
-        return DB::transaction(function () use ($streamer, $login, $args) {
+        $alone = $this->gate->testMode($streamer) && ! StreamState::forUser($streamer)->isConfidentlyLive();
+
+        return DB::transaction(function () use ($streamer, $login, $args, $alone) {
             $round = $this->roundFor($streamer, lock: true);
             $now = self::now();
             $settings = $this->settings($streamer);
@@ -123,7 +131,7 @@ final class ChatArtService
             $this->advance($streamer, $round, $settings, $now, gateOpen: true);
 
             $shapes = $round->shapes ?? [];
-            $shape = $round->state === ChatArtRound::COLLECTING && ! collect($shapes)->contains('chatter', $login)
+            $shape = $round->state === ChatArtRound::COLLECTING && ($alone || ! collect($shapes)->contains('chatter', $login))
                 ? self::parse($args, count($round->palette['colors'] ?? []))
                 : null;
             $left = self::pointsLeft($shapes, $settings['budget']);

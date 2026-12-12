@@ -6,6 +6,7 @@ use App\Models\BotCommand;
 use App\Models\ChatArtRound;
 use App\Models\ExternalIntegration;
 use App\Models\OverlayAccessToken;
+use App\Models\StreamState;
 use App\Models\User;
 use App\Services\ChatArt\ChatArtCatalogue;
 use App\Services\ChatArt\ChatArtGate;
@@ -104,6 +105,25 @@ test('a second shape from the same chatter in the same stack changes nothing', f
 
     expect(artRound($this->user)->shapes)->toHaveCount(1)
         ->and(artRound($this->user)->shapes[0]['points'])->toBe(5);
+});
+
+test('Test mode offline lets one chatter fill the stack alone', function () {
+    installArt($this->user, ['max_stack' => 3])->update(['test_mode' => true]);
+    shapeCommand('5 3');
+    shapeCommand('9 1');
+    shapeCommand('4 2');
+
+    expect(artRound($this->user)->shapes)->toHaveCount(3)
+        ->and(artRound($this->user)->state)->toBe(ChatArtRound::REVEALING);
+});
+
+test('live, one shape per chatter holds even with Test mode left on', function () {
+    installArt($this->user)->update(['test_mode' => true]);
+    StreamState::forUser($this->user)->update(['state' => 'live', 'confidence' => 1.0]);
+    shapeCommand('5 3');
+    shapeCommand('9 1');
+
+    expect(artRound($this->user)->shapes)->toHaveCount(1);
 });
 
 test('a wrong command is ignored silently', function (string $args) {

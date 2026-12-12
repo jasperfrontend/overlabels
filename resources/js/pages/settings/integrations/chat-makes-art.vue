@@ -192,8 +192,8 @@ const roundLine = computed(() => {
             </button>
           </div>
           <p class="text-sm text-foreground">
-            Chat can only add shapes while you are live and the overlay is open in OBS. Test mode lets them play while you are offline too, so you can
-            try a round with a few friends.
+            Chat can only add shapes while you are live and the overlay is open in OBS. Test mode lets them play while you are offline too, and lets
+            one viewer add as many shapes as they like, so you can fill a whole stack on your own.
           </p>
         </div>
 
