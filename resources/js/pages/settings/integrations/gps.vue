@@ -10,7 +10,6 @@ import SettingsLayout from '@/layouts/settings/Layout.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import RekaToast from '@/components/RekaToast.vue';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -218,7 +217,7 @@ function formatDate(iso: string | null): string {
               <div class="space-y-1">
                 <Label>Endpoint URL</Label>
                 <div class="flex gap-2">
-                  <Input :model-value="integration.webhook_url ?? ''" readonly class="font-mono text-sm" />
+                  <input :value="integration.webhook_url ?? ''" readonly class="input-border min-w-0 font-mono" />
                   <button type="button" class="btn btn-primary" @click="copyWebhookUrl">
                     {{ copiedUrl ? 'Copied!' : 'Copy' }}
                   </button>
@@ -227,7 +226,7 @@ function formatDate(iso: string | null): string {
               <div class="space-y-1">
                 <Label>Deep link</Label>
                 <div class="flex gap-2">
-                  <Input :model-value="integration.deep_link ?? ''" readonly class="font-mono text-sm" />
+                  <input :value="integration.deep_link ?? ''" readonly class="input-border min-w-0 font-mono" />
                   <button type="button" class="btn btn-primary" @click="copyDeepLink">
                     {{ copied ? 'Copied!' : 'Copy' }}
                   </button>
@@ -248,7 +247,7 @@ function formatDate(iso: string | null): string {
                 <p class="text-xs text-muted-foreground">
                   Type: <span class="font-mono">{{ preset.type }}</span>
                 </p>
-                <code class="rounded bg-black/10 px-1 text-sm dark:bg-white/10">[[[c:gps:{{ preset.key }}]]]</code>
+                <code class="bg-black/10 px-1 text-sm dark:bg-white/10">[[[c:gps:{{ preset.key }}]]]</code>
               </div>
             </div>
           </div>
@@ -261,8 +260,8 @@ function formatDate(iso: string | null): string {
             <Label for="speed_unit">Speed Unit</Label>
             <p class="text-sm text-muted-foreground">
               Default unit for the GPS Sessions dashboard. Overlay templates pick their own unit per tag, e.g.
-              <code class="rounded bg-black/10 px-1 dark:bg-white/10">[[[c:gps:speed|speed:kmh]]]</code>
-              or <code class="rounded bg-black/10 px-1 dark:bg-white/10">|speed:mph</code>.
+              <code class="bg-black/10 px-1 dark:bg-white/10">[[[c:gps:speed|speed:kmh]]]</code>
+              or <code class="bg-black/10 px-1 dark:bg-white/10">|speed:mph</code>.
             </p>
             <select
               id="speed_unit"
@@ -309,7 +308,7 @@ function formatDate(iso: string | null): string {
               <div v-if="integration.map_url" class="space-y-1">
                 <Label>Your public map URL</Label>
                 <div class="flex gap-2">
-                  <Input :model-value="integration.map_url" readonly class="font-mono text-sm" />
+                  <input :value="integration.map_url" readonly class="input-border min-w-0 font-mono" />
                   <button type="button" class="btn btn-primary" @click="copyMapUrl">
                     {{ copiedMap ? 'Copied!' : 'Copy' }}
                   </button>
@@ -365,7 +364,7 @@ function formatDate(iso: string | null): string {
           </div>
 
           <!-- Lifetime reset: destructive -->
-          <div class="space-y-2 rounded-md border border-destructive/40 p-4">
+          <div class="space-y-2 border border-destructive/40 p-4">
             <p class="text-sm font-medium text-destructive">Reset lifetime distance</p>
             <p class="text-sm text-foreground">
               This wipes your all-time cumulative distance back to 0 km. It is permanent and cannot be undone - every kilometre you have ever logged
@@ -420,7 +419,14 @@ function formatDate(iso: string | null): string {
 
         <div class="space-y-2">
           <Label for="lifetime-confirm" class="text-sm"> Type <span class="font-mono font-semibold">RESET</span> to confirm. </Label>
-          <Input id="lifetime-confirm" v-model="lifetimeConfirmText" autocomplete="off" placeholder="RESET" @keyup.enter="resetLifetime" />
+          <input
+            id="lifetime-confirm"
+            v-model="lifetimeConfirmText"
+            autocomplete="off"
+            placeholder="RESET"
+            class="input-border w-full"
+            @keyup.enter="resetLifetime"
+          />
         </div>
 
         <DialogFooter>

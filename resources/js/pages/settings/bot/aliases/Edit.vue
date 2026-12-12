@@ -6,7 +6,6 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
 import { type BreadcrumbItem } from '@/types';
 import { ChevronLeft, ArrowRight, Info } from '@lucide/vue';
 
@@ -124,7 +123,7 @@ const previewExample = computed(() => {
             <Label for="command">Alias command</Label>
             <div class="flex items-center gap-1">
               <span class="text-foreground/60">!</span>
-              <Input id="command" v-model="form.command" placeholder="w" maxlength="30" class="font-mono" />
+              <input id="command" v-model="form.command" placeholder="w" maxlength="30" class="input-border font-mono" />
             </div>
             <p v-if="form.errors.command" class="text-sm text-rose-400">{{ form.errors.command }}</p>
             <p v-else class="text-xs text-foreground/60">
@@ -137,7 +136,13 @@ const previewExample = computed(() => {
             <Label for="target_template">Expands to</Label>
             <div class="flex items-center gap-1">
               <span class="text-foreground/60">!</span>
-              <Input id="target_template" v-model="form.target_template" placeholder="increment wins {1}" maxlength="200" class="font-mono" />
+              <input
+                id="target_template"
+                v-model="form.target_template"
+                placeholder="increment wins {1}"
+                maxlength="200"
+                class="input-border w-full font-mono"
+              />
             </div>
             <p v-if="form.errors.target_template" class="text-sm text-rose-400">{{ form.errors.target_template }}</p>
             <p v-else class="text-xs text-foreground/60">
@@ -152,14 +157,14 @@ const previewExample = computed(() => {
                 v-for="ph in ['{1}', '{2}', '{3}', '{*}']"
                 :key="ph"
                 type="button"
-                class="cursor-pointer rounded bg-muted px-1.5 py-0.5 font-mono text-xs hover:bg-foreground/10"
+                class="cursor-pointer bg-muted px-1.5 py-0.5 font-mono text-xs hover:bg-foreground/10"
                 @click="insertPlaceholder(ph)"
               >
                 {{ ph }}
               </button>
             </div>
 
-            <details v-if="props.knownCommands.length > 0" class="rounded border border-sidebar-border p-3 text-sm">
+            <details v-if="props.knownCommands.length > 0" class="border border-sidebar-border p-3 text-sm">
               <summary class="cursor-pointer text-xs font-medium tracking-wide text-foreground/60 uppercase">Target a command</summary>
               <div class="mt-2 space-y-2">
                 <div>
@@ -169,7 +174,7 @@ const previewExample = computed(() => {
                       v-for="c in props.knownCommands.filter((c) => c.kind === 'builtin')"
                       :key="`b-${c.command}`"
                       type="button"
-                      class="cursor-pointer rounded bg-muted px-1.5 py-0.5 font-mono text-xs hover:bg-foreground/10"
+                      class="cursor-pointer bg-muted px-1.5 py-0.5 font-mono text-xs hover:bg-foreground/10"
                       @click="insertTargetCommand(c.command)"
                     >
                       !{{ c.command }}
@@ -183,7 +188,7 @@ const previewExample = computed(() => {
                       v-for="c in props.knownCommands.filter((c) => c.kind === 'custom')"
                       :key="`e-${c.command}`"
                       type="button"
-                      class="cursor-pointer rounded bg-muted px-1.5 py-0.5 font-mono text-xs hover:bg-foreground/10"
+                      class="cursor-pointer bg-muted px-1.5 py-0.5 font-mono text-xs hover:bg-foreground/10"
                       @click="insertTargetCommand(c.command)"
                     >
                       !{{ c.command }}
@@ -195,12 +200,12 @@ const previewExample = computed(() => {
           </div>
 
           <!-- Live example -->
-          <div class="rounded border border-sidebar-border bg-sidebar-accent/30 p-4">
+          <div class="border border-sidebar-border bg-sidebar-accent/30 p-4">
             <div class="mb-2 flex items-center gap-2 text-xs tracking-wide text-foreground/60 uppercase">Example</div>
             <div class="flex flex-wrap items-center gap-2 font-mono text-sm">
-              <code class="rounded bg-muted px-2 py-0.5">{{ previewExample.callsite }}</code>
+              <code class="bg-muted px-2 py-0.5">{{ previewExample.callsite }}</code>
               <ArrowRight class="size-3.5 text-foreground/50" />
-              <code class="rounded bg-muted px-2 py-0.5">{{ previewExample.resolved }}</code>
+              <code class="bg-muted px-2 py-0.5">{{ previewExample.resolved }}</code>
             </div>
           </div>
 
@@ -208,11 +213,7 @@ const previewExample = computed(() => {
           <div class="grid gap-4 sm:grid-cols-2">
             <div class="space-y-2">
               <Label for="permission_level">Who can fire it</Label>
-              <select
-                id="permission_level"
-                v-model="form.permission_level"
-                class="w-full cursor-pointer rounded border border-input bg-background px-3 py-2 text-sm"
-              >
+              <select id="permission_level" v-model="form.permission_level" class="input-border h-9 w-full">
                 <option v-for="lvl in props.permissionLevels" :key="lvl" :value="lvl">
                   {{ lvl }}
                 </option>
@@ -225,7 +226,7 @@ const previewExample = computed(() => {
 
             <div class="space-y-2">
               <Label for="cooldown_seconds">Cooldown (seconds)</Label>
-              <Input id="cooldown_seconds" v-model.number="form.cooldown_seconds" type="number" min="0" max="86400" />
+              <input id="cooldown_seconds" v-model.number="form.cooldown_seconds" type="number" min="0" max="86400" class="input-border h-9 w-full" />
               <p class="text-xs text-foreground/60">Per channel. Broadcaster bypasses cooldown.</p>
             </div>
           </div>
@@ -242,7 +243,7 @@ const previewExample = computed(() => {
           </div>
 
           <!-- Heads up: how the rewrite is dispatched -->
-          <div class="rounded border border-sidebar-border bg-sidebar-accent/30 p-4">
+          <div class="border border-sidebar-border bg-sidebar-accent/30 p-4">
             <div class="flex items-start gap-2">
               <Info class="mt-0.5 size-4 shrink-0 text-foreground/60" />
               <div class="space-y-1 text-xs text-foreground/70">

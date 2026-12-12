@@ -165,7 +165,7 @@ function formatDate(iso: string | null): string {
             <template v-if="donationsSeedSet">
               <p class="text-sm text-muted-foreground">
                 Starting total set to <strong>{{ donationsSeedValue?.toLocaleString(userLocale) }}</strong
-                >. Your <code class="rounded bg-black/10 px-1 dark:bg-white/10">[[[c:streamlabs:total_received]]]</code>
+                >. Your <code class="bg-black/10 px-1 dark:bg-white/10">[[[c:streamlabs:total_received]]]</code>
                 controls started from this value.
               </p>
               <div class="flex items-start gap-2">
@@ -193,7 +193,7 @@ function formatDate(iso: string | null): string {
             <template v-else>
               <p class="text-sm text-muted-foreground">
                 Had Streamlabs donations before joining? Set the total you already raised so your overlay doesn't begin at zero. Decimals are fine, in
-                whichever notation you write money. All your <code class="rounded bg-black/10 px-1 dark:bg-white/10">total_received</code>
+                whichever notation you write money. All your <code class="bg-black/10 px-1 dark:bg-white/10">total_received</code>
                 controls update immediately.
               </p>
               <div class="flex items-start gap-2">

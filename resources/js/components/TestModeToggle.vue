@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import axios from 'axios';
-import { ExternalLink, FlaskConical } from '@lucide/vue';
+import { ExternalLink } from '@lucide/vue';
+import TestModeSwitch from '@/components/TestModeSwitch.vue';
 
 /**
  * The one test-mode switch for every donation integration page.
@@ -48,26 +49,7 @@ async function toggle() {
 
 <template>
   <div class="space-y-3">
-    <div class="flex items-center gap-3">
-      <button
-        type="button"
-        role="switch"
-        :aria-checked="on"
-        :disabled="saving"
-        class="relative inline-flex h-6 w-10 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
-        :class="on ? 'bg-yellow-500' : 'bg-muted-foreground/30'"
-        @click="toggle"
-      >
-        <span
-          class="pointer-events-none block h-5 w-5 rounded-full bg-white shadow-sm ring-0 transition-transform"
-          :class="on ? 'translate-x-4.5' : 'translate-x-0.5'"
-        />
-      </button>
-      <button type="button" class="flex cursor-pointer items-center gap-1.5 text-sm font-medium text-foreground" :disabled="saving" @click="toggle">
-        <FlaskConical class="size-4 shrink-0" :class="on ? 'text-yellow-500' : 'text-muted-foreground'" aria-hidden="true" />
-        Test mode is {{ on ? 'on' : 'off' }}
-      </button>
-    </div>
+    <TestModeSwitch :on="on" :disabled="saving" @toggle="toggle" />
 
     <p class="text-sm text-foreground">
       Trying out your alerts? Turn this on, then {{ howToFire }} as often as you like. Every test arrives like a real one: alerts fire and controls

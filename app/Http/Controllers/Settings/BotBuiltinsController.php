@@ -60,6 +60,6 @@ class BotBuiltinsController extends Controller
             'permission_level' => $data['permission_level'],
         ]);
 
-        return back();
+        return back()->with('success', "!{$botBuiltin->command} saved.");
     }
 }

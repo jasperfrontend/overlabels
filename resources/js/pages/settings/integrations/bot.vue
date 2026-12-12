@@ -290,7 +290,7 @@ function toggleBot() {
             <div class="space-y-1">
               <p class="text-sm font-medium">{{ bot.command_count }} chat command{{ bot.command_count === 1 ? '' : 's' }}</p>
               <p class="text-sm text-muted-foreground">
-                Custom <code class="rounded bg-muted px-1 py-0.5 text-xs">!command</code> replies, templated against your controls and Twitch data.
+                Custom <code class="bg-muted px-1 py-0.5 text-xs">!command</code> replies, templated against your controls and Twitch data.
               </p>
             </div>
             <Link href="/settings/bot/commands" class="btn btn-sm btn-plain shrink-0 cursor-pointer">Commands</Link>
@@ -300,8 +300,8 @@ function toggleBot() {
             <div class="space-y-1">
               <p class="text-sm font-medium">{{ bot.alias_count }} alias{{ bot.alias_count === 1 ? '' : 'es' }}</p>
               <p class="text-sm text-muted-foreground">
-                Short names that rewrite to longer commands. <code class="rounded bg-muted px-1 py-0.5 text-xs">!w 2</code> -&gt;
-                <code class="rounded bg-muted px-1 py-0.5 text-xs">!increment wins 2</code>.
+                Short names that rewrite to longer commands. <code class="bg-muted px-1 py-0.5 text-xs">!w 2</code> -&gt;
+                <code class="bg-muted px-1 py-0.5 text-xs">!increment wins 2</code>.
               </p>
             </div>
             <Link href="/settings/bot/aliases" class="btn btn-sm btn-plain shrink-0 cursor-pointer">Aliases</Link>

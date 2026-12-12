@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { FlaskConical, Plus, Trash2, X } from '@lucide/vue';
+import { Plus, Trash2, X } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import SettingSwitch from '@/components/SettingSwitch.vue';
+import TestModeSwitch from '@/components/TestModeSwitch.vue';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
@@ -64,7 +65,7 @@ const breadcrumbItems: BreadcrumbItem[] = [
   { title: 'Chat Makes Art', href: base },
 ];
 
-const code = 'rounded bg-black/10 px-1 dark:bg-white/10';
+const code = 'bg-black/10 px-1 dark:bg-white/10';
 
 // Test mode
 const testMode = ref(props.art.test_mode);
@@ -138,6 +139,12 @@ const paletteError = computed(() => {
 
 // Formations
 const formationsForm = useForm({ formations_enabled: [...props.art.formations_enabled], announce: props.art.announce });
+
+/** One switch per id in a list: on adds the id, off takes it out. */
+function withMember(list: string[], id: string, on: boolean): string[] {
+  const rest = list.filter((item) => item !== id);
+  return on ? [...rest, id] : rest;
+}
 const saveFormations = () => formationsForm.post(`${base}/formations`, { preserveScroll: true });
 
 const roundLine = computed(() => {
@@ -168,29 +175,7 @@ const roundLine = computed(() => {
 
         <!-- Test mode -->
         <div class="space-y-3">
-          <div class="flex items-center gap-3">
-            <button
-              type="button"
-              role="switch"
-              :aria-checked="testMode"
-              class="relative inline-flex h-6 w-10 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-              :class="testMode ? 'bg-yellow-500' : 'bg-muted-foreground/30'"
-              @click="setTestMode(!testMode)"
-            >
-              <span
-                class="pointer-events-none block h-5 w-5 rounded-full bg-white shadow-sm ring-0 transition-transform"
-                :class="testMode ? 'translate-x-4.5' : 'translate-x-0.5'"
-              />
-            </button>
-            <button
-              type="button"
-              class="flex cursor-pointer items-center gap-1.5 text-sm font-medium text-foreground"
-              @click="setTestMode(!testMode)"
-            >
-              <FlaskConical class="size-4 shrink-0" :class="testMode ? 'text-yellow-500' : 'text-muted-foreground'" aria-hidden="true" />
-              Test mode is {{ testMode ? 'on' : 'off' }}
-            </button>
-          </div>
+          <TestModeSwitch :on="testMode" @toggle="setTestMode(!testMode)" />
           <p class="text-sm text-foreground">
             Chat can only add shapes while you are live and the overlay is open in OBS. Test mode lets them play while you are offline too, and lets
             one viewer add as many shapes as they like, so you can fill a whole stack on your own.
@@ -320,7 +305,10 @@ const roundLine = computed(() => {
                   {{ palette.name }}
                 </label>
                 <label v-else class="flex cursor-pointer items-center gap-2 text-sm font-medium text-foreground">
-                  <input v-model="choiceForm.palettes_enabled" type="checkbox" :value="palette.id" class="cursor-pointer" />
+                  <SettingSwitch
+                    :model-value="choiceForm.palettes_enabled.includes(palette.id)"
+                    @update:model-value="choiceForm.palettes_enabled = withMember(choiceForm.palettes_enabled, palette.id, $event)"
+                  />
                   {{ palette.name }}
                 </label>
                 <span class="flex flex-wrap gap-1" aria-hidden="true">
@@ -413,7 +401,10 @@ const roundLine = computed(() => {
           </div>
           <div class="grid gap-2 sm:grid-cols-2">
             <label v-for="formation in art.formations" :key="formation.id" class="flex cursor-pointer items-center gap-2 text-sm text-foreground">
-              <input v-model="formationsForm.formations_enabled" type="checkbox" :value="formation.id" class="cursor-pointer" />
+              <SettingSwitch
+                :model-value="formationsForm.formations_enabled.includes(formation.id)"
+                @update:model-value="formationsForm.formations_enabled = withMember(formationsForm.formations_enabled, formation.id, $event)"
+              />
               {{ formation.name }}
               <span v-if="formation.rare" class="text-muted-foreground">rare, 1 in {{ formation.odds }}</span>
             </label>

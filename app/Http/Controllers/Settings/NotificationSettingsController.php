@@ -76,7 +76,7 @@ class NotificationSettingsController extends Controller
             'discord_webhook_failed_at' => null,
         ])->save();
 
-        return back()->with('success', 'Discord webhook saved. Tick what should go there below.');
+        return back()->with('success', 'Discord webhook saved. Switch on what should go there below.');
     }
 
     public function removeDiscord(Request $request): RedirectResponse

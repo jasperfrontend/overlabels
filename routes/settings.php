@@ -153,7 +153,7 @@ Route::middleware('auth.redirect')->group(function () {
         $request->validate(['locale' => 'required|string|max:10']);
         $request->user()->setPreference('locale', $request->input('locale'))->save();
 
-        return back();
+        return back()->with('success', 'Formatting locale saved.');
     })->name('settings.locale');
 
     Route::patch('/settings/foreach-caps', function (Request $request) {
@@ -176,7 +176,7 @@ Route::middleware('auth.redirect')->group(function () {
             return response()->json(['foreach_caps' => $user->foreachCaps()]);
         }
 
-        return back();
+        return back()->with('success', 'Foreach loop limits saved.');
     })->name('settings.foreach-caps');
 
     // Remember that a one-off NudgeBar has been clicked away. Not a settings

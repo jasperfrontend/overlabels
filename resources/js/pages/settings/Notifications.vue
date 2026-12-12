@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import NotificationToneIcon from '@/components/notifications/NotificationToneIcon.vue';
+import SettingSwitch from '@/components/SettingSwitch.vue';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
@@ -114,22 +115,20 @@ const failedOn = computed(() => (props.discord.failed_at ? new Date(props.discor
                     </span>
                   </td>
                   <td v-for="destination in destinations" :key="destination" class="px-3 py-2 text-center">
-                    <input
+                    <SettingSwitch
                       v-if="isLocked(row, destination)"
-                      type="checkbox"
-                      checked
+                      :model-value="true"
                       disabled
-                      class="size-4"
-                      :aria-label="`${row.label} in ${DESTINATION_LABELS[destination]}: always on`"
+                      class="align-middle disabled:cursor-not-allowed disabled:opacity-60"
+                      :label="`${row.label} in ${DESTINATION_LABELS[destination]}: always on`"
                       title="Always on: this is the proof the notice reached you"
                     />
-                    <input
+                    <SettingSwitch
                       v-else
                       v-model="routes[row.kind][destination]"
-                      type="checkbox"
-                      class="size-4 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                      class="align-middle disabled:cursor-not-allowed disabled:opacity-40"
                       :disabled="isUnavailable(destination)"
-                      :aria-label="`${row.label} to ${DESTINATION_LABELS[destination]}`"
+                      :label="`${row.label} to ${DESTINATION_LABELS[destination]}`"
                     />
                   </td>
                 </tr>
@@ -162,7 +161,7 @@ const failedOn = computed(() => (props.discord.failed_at ? new Date(props.discor
           <p v-if="discord.failed_at" class="text-sm text-orange-500">
             On {{ failedOn }} Discord said this webhook no longer exists, so nothing is sent there. Save a new webhook URL to start again.
           </p>
-          <p v-else-if="discord.saved" class="text-sm text-foreground">A webhook is saved. Only the kinds ticked above go there.</p>
+          <p v-else-if="discord.saved" class="text-sm text-foreground">A webhook is saved. Only the kinds switched on above go there.</p>
 
           <div class="space-y-2">
             <Label for="discord-url">{{ discord.saved ? 'Replace the webhook URL' : 'Webhook URL' }}</Label>

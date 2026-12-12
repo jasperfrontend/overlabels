@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, useForm, Link, usePage, router } from '@inertiajs/vue3';
-import { FlaskConical } from '@lucide/vue';
 import { TOWER_PRESETS } from '@/components/controls/controlPresets';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
+import TestModeSwitch from '@/components/TestModeSwitch.vue';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { type BreadcrumbItem } from '@/types';
@@ -114,15 +113,15 @@ function formatDate(iso: string | null): string {
           <ol class="list-decimal space-y-1 pl-4">
             <li>Click <strong>Connect Chat Tower</strong> below. The Overlabels bot must be enabled in your channel.</li>
             <li>
-              Viewers type <code class="rounded bg-black/10 px-1 dark:bg-white/10">!stack</code> to put a block on top, or
-              <code class="rounded bg-black/10 px-1 dark:bg-white/10">!stack left</code> and
-              <code class="rounded bg-black/10 px-1 dark:bg-white/10">!stack right</code> to aim it.
-              <code class="rounded bg-black/10 px-1 dark:bg-white/10">!tower</code> says how it is going.
+              Viewers type <code class="bg-black/10 px-1 dark:bg-white/10">!stack</code> to put a block on top, or
+              <code class="bg-black/10 px-1 dark:bg-white/10">!stack left</code> and
+              <code class="bg-black/10 px-1 dark:bg-white/10">!stack right</code> to aim it.
+              <code class="bg-black/10 px-1 dark:bg-white/10">!tower</code> says how it is going.
             </li>
             <li>
               Render it with the tower tags and
-              <code class="rounded bg-black/10 px-1 dark:bg-white/10">[[[foreach:tower as block]]]</code> in your overlays, or install the Chat Tower
-              product and get the overlay ready-made.
+              <code class="bg-black/10 px-1 dark:bg-white/10">[[[foreach:tower as block]]]</code> in your overlays, or install the Chat Tower product
+              and get the overlay ready-made.
             </li>
           </ol>
         </div>
@@ -138,7 +137,7 @@ function formatDate(iso: string | null): string {
                 <p class="text-xs text-muted-foreground">
                   Type: <span class="font-mono">{{ preset.type }}</span>
                 </p>
-                <code class="rounded bg-black/10 px-1 text-sm dark:bg-white/10">[[[c:tower:{{ preset.key }}]]]</code>
+                <code class="bg-black/10 px-1 text-sm dark:bg-white/10">[[[c:tower:{{ preset.key }}]]]</code>
               </div>
             </div>
           </div>
@@ -172,7 +171,7 @@ function formatDate(iso: string | null): string {
             <p class="text-sm text-muted-foreground">
               How long a viewer waits before !stack works for them again. One person cannot build or topple it alone.
             </p>
-            <Input id="cooldown_seconds" v-model.number="form.cooldown_seconds" type="number" min="1" max="600" class="w-32" />
+            <input id="cooldown_seconds" v-model.number="form.cooldown_seconds" type="number" min="1" max="600" class="input-border w-32 flex-none" />
             <p v-if="form.errors.cooldown_seconds" class="text-sm text-destructive">{{ form.errors.cooldown_seconds }}</p>
           </div>
 
@@ -191,35 +190,7 @@ function formatDate(iso: string | null): string {
         <template v-if="integration.connected">
           <Separator />
           <div class="space-y-3">
-            <div class="flex items-center gap-3">
-              <button
-                type="button"
-                role="switch"
-                :aria-checked="integration.test_mode"
-                :disabled="testModeSaving"
-                class="relative inline-flex h-6 w-10 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
-                :class="integration.test_mode ? 'bg-yellow-500' : 'bg-muted-foreground/30'"
-                @click="toggleTestMode"
-              >
-                <span
-                  class="pointer-events-none block h-5 w-5 rounded-full bg-white shadow-sm ring-0 transition-transform"
-                  :class="integration.test_mode ? 'translate-x-4.5' : 'translate-x-0.5'"
-                />
-              </button>
-              <button
-                type="button"
-                class="flex cursor-pointer items-center gap-1.5 text-sm font-medium text-foreground"
-                :disabled="testModeSaving"
-                @click="toggleTestMode"
-              >
-                <FlaskConical
-                  class="size-4 shrink-0"
-                  :class="integration.test_mode ? 'text-yellow-500' : 'text-muted-foreground'"
-                  aria-hidden="true"
-                />
-                Test mode is {{ integration.test_mode ? 'on' : 'off' }}
-              </button>
-            </div>
+            <TestModeSwitch :on="integration.test_mode" :disabled="testModeSaving" @toggle="toggleTestMode" />
             <p class="text-sm text-foreground">
               Want to try the tower before you go live? Turn this on and !stack works while you are offline, with a one-second cooldown so you can
               stack as fast as you like. Blocks land and the tower falls on your overlay like the real thing, but nothing counts: no blocks stacked,

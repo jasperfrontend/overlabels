@@ -197,13 +197,13 @@ function formatDate(iso: string | null): string {
             <p class="text-sm font-medium">Starting gift total</p>
             <p v-if="donationsSeedSet" class="text-sm text-muted-foreground">
               Starting total set to <strong>{{ donationsSeedValue?.toLocaleString(userLocale) }}</strong
-              >. Your <code class="rounded bg-black/10 px-1 dark:bg-white/10">[[[c:throne:total_received]]]</code>
+              >. Your <code class="bg-black/10 px-1 dark:bg-white/10">[[[c:throne:total_received]]]</code>
               controls started from this value.
             </p>
             <p v-else class="text-sm text-muted-foreground">
               Had Throne gifts before joining? Set the total you already received so your overlay doesn't begin at zero. Decimals are fine, in
               whichever notation you write money. All your
-              <code class="rounded bg-black/10 px-1 dark:bg-white/10">total_received</code> controls update immediately.
+              <code class="bg-black/10 px-1 dark:bg-white/10">total_received</code> controls update immediately.
             </p>
             <div class="flex items-start gap-2">
               <div class="flex-1 space-y-1">

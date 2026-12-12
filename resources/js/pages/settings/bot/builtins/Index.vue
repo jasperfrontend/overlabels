@@ -6,7 +6,7 @@ import SettingsLayout from '@/layouts/settings/Layout.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import CollectionFilter from '@/components/CollectionFilter.vue';
 import ProviderIcon from '@/components/ProviderIcon.vue';
-import { Switch } from '@/components/ui/switch';
+import SettingSwitch from '@/components/SettingSwitch.vue';
 import { useCollectionFilter } from '@/composables/useCollectionFilter';
 import { serviceLabel } from '@/utils/services';
 import { type BreadcrumbItem } from '@/types';
@@ -123,7 +123,11 @@ function onTier(builtin: BotBuiltin, event: Event) {
                   </select>
                 </label>
 
-                <Switch :checked="builtin.enabled" :aria-label="`Enable !${builtin.command}`" @update:checked="save(builtin, { enabled: $event })" />
+                <SettingSwitch
+                  :model-value="builtin.enabled"
+                  :label="`Enable !${builtin.command}`"
+                  @update:model-value="save(builtin, { enabled: $event })"
+                />
               </div>
             </div>
           </div>

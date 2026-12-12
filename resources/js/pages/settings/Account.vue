@@ -38,10 +38,9 @@ const foreachCaps = reactive<ForeachCaps>({
   ...FOREACH_CAP_DEFAULTS,
   ...(page.props.auth.user.foreach_caps ?? {}),
 });
-const showConfirmation = ref(false);
-const confirmationTitle = ref('');
+const localeError = ref('');
 const foreachSaving = ref(false);
-const foreachConfirmation = ref('');
+const foreachError = ref('');
 
 const deleteInput = ref('');
 const deleteSubmitting = ref(false);
@@ -87,27 +86,20 @@ const LOCALES = [
   { value: 'ko-KR', label: 'Korean' },
 ] as const;
 
+// Success is the session flash the route sets, shown by AppLayout's toast.
 function updateLocale(newLocale: string) {
   locale.value = newLocale;
-  showConfirmation.value = false; // close any previous confirmation first
-  try {
-    router.patch(
-      route('settings.locale'),
-      { locale: newLocale },
-      {
-        preserveScroll: true,
+  localeError.value = '';
+  router.patch(
+    route('settings.locale'),
+    { locale: newLocale },
+    {
+      preserveScroll: true,
+      onError: () => {
+        localeError.value = 'Saving failed. Please try again.';
       },
-    );
-  } catch (error) {
-    showConfirmation.value = true;
-    confirmationTitle.value = `Locale updated failed. Please try again. If the error: ${error} persists, log out and back in again.`;
-  } finally {
-    showConfirmation.value = true;
-    confirmationTitle.value = `locale updated to ${newLocale}`;
-    setTimeout(() => {
-      showConfirmation.value = false;
-    }, 5000);
-  }
+    },
+  );
 }
 
 // Format examples based on current locale
@@ -163,21 +155,15 @@ function saveForeachCaps() {
   }
 
   foreachSaving.value = true;
-  foreachConfirmation.value = '';
+  foreachError.value = '';
 
   router.patch(
     route('settings.foreach-caps'),
     { ...foreachCaps },
     {
       preserveScroll: true,
-      onSuccess: () => {
-        foreachConfirmation.value = 'Foreach loop limits updated.';
-        setTimeout(() => {
-          foreachConfirmation.value = '';
-        }, 5000);
-      },
       onError: () => {
-        foreachConfirmation.value = 'Saving failed. Values must be 1 to 50.';
+        foreachError.value = 'Saving failed. Values must be 1 to 50.';
       },
       onFinish: () => {
         foreachSaving.value = false;
@@ -218,9 +204,7 @@ function saveForeachCaps() {
             >
           </div>
         </div>
-        <div v-if="showConfirmation" class="inline-flex w-auto items-center gap-2 p-1">
-          <p class="text-sm text-green-600 dark:text-green-300">{{ confirmationTitle }}</p>
-        </div>
+        <p v-if="localeError" class="text-sm text-destructive">{{ localeError }}</p>
       </div>
 
       <div class="space-y-6">
@@ -257,9 +241,7 @@ function saveForeachCaps() {
             <Save class="mr-2 size-4" />
             {{ foreachSaving ? 'Saving...' : 'Save loop limits' }}
           </button>
-          <p v-if="foreachConfirmation" class="text-sm text-green-600 dark:text-green-300">
-            {{ foreachConfirmation }}
-          </p>
+          <p v-if="foreachError" class="text-sm text-destructive">{{ foreachError }}</p>
         </div>
       </div>
 

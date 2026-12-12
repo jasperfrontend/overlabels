@@ -6,7 +6,6 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { type BreadcrumbItem } from '@/types';
@@ -90,10 +89,10 @@ function formatDate(iso: string | null): string {
           <p class="font-medium">How it works</p>
           <ol class="list-decimal space-y-1 pl-4">
             <li>Click <strong>Connect Chat Checkin</strong> below. The Overlabels bot must be enabled in your channel.</li>
-            <li>Viewers type <code class="rounded bg-black/10 px-1 dark:bg-white/10">!checkin City, CC</code> in chat.</li>
+            <li>Viewers type <code class="bg-black/10 px-1 dark:bg-white/10">!checkin City, CC</code> in chat.</li>
             <li>
               Each viewer gets one pin - checking in again moves it. Use the checkin tags and
-              <code class="rounded bg-black/10 px-1 dark:bg-white/10">[[[foreach:checkins as pin]]]</code> in your overlays.
+              <code class="bg-black/10 px-1 dark:bg-white/10">[[[foreach:checkins as pin]]]</code> in your overlays.
             </li>
           </ol>
         </div>
@@ -109,7 +108,7 @@ function formatDate(iso: string | null): string {
                 <p class="text-xs text-muted-foreground">
                   Type: <span class="font-mono">{{ preset.type }}</span>
                 </p>
-                <code class="rounded bg-black/10 px-1 text-sm dark:bg-white/10">[[[c:checkin:{{ preset.key }}]]]</code>
+                <code class="bg-black/10 px-1 text-sm dark:bg-white/10">[[[c:checkin:{{ preset.key }}]]]</code>
               </div>
             </div>
           </div>
@@ -148,11 +147,11 @@ function formatDate(iso: string | null): string {
             <Label for="home_place">Home location</Label>
             <p class="text-sm text-muted-foreground">
               Your own city, so checkins get a distance. Powers
-              <code class="rounded bg-black/10 px-1 dark:bg-white/10">latest_checkin_distance</code> and
-              <code class="rounded bg-black/10 px-1 dark:bg-white/10">farthest_checkin_this_stream</code> - render them in km or miles with the
-              <code class="rounded bg-black/10 px-1 dark:bg-white/10">|distance:km</code> pipe. Leave empty to skip distances.
+              <code class="bg-black/10 px-1 dark:bg-white/10">latest_checkin_distance</code> and
+              <code class="bg-black/10 px-1 dark:bg-white/10">farthest_checkin_this_stream</code> - render them in km or miles with the
+              <code class="bg-black/10 px-1 dark:bg-white/10">|distance:km</code> pipe. Leave empty to skip distances.
             </p>
-            <Input id="home_place" v-model="form.home_place" placeholder="Rotterdam, NL" autocomplete="off" />
+            <input id="home_place" v-model="form.home_place" placeholder="Rotterdam, NL" autocomplete="off" class="input-border w-full" />
             <p v-if="form.errors.home_place" class="text-sm text-destructive">{{ form.errors.home_place }}</p>
           </div>
 
@@ -161,7 +160,7 @@ function formatDate(iso: string | null): string {
             <p class="text-sm text-muted-foreground">
               How long a viewer waits before !checkin works for them again. Keeps a spammy chat from flooding the map.
             </p>
-            <Input id="cooldown_seconds" v-model.number="form.cooldown_seconds" type="number" min="5" max="600" class="w-32" />
+            <input id="cooldown_seconds" v-model.number="form.cooldown_seconds" type="number" min="5" max="600" class="input-border w-32 flex-none" />
             <p v-if="form.errors.cooldown_seconds" class="text-sm text-destructive">{{ form.errors.cooldown_seconds }}</p>
           </div>
 
