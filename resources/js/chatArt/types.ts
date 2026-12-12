@@ -50,6 +50,14 @@ export interface FormationInput {
   start: Pose;
   /** The triangle's apex angle in radians (2 * PI / points of its shape): fat for a triangle, a sliver for a 30-gon. */
   apex: number;
+  /**
+   * Where this triangle falls, from 0 to 1, if the triangles share a circle in
+   * order with room in proportion to their width (the middle of its share).
+   * A shape's triangles always add up to a full turn, so shared this way every
+   * shape gets an equal slice, however many points it has. `j / count` shares
+   * the circle evenly per triangle instead.
+   */
+  share: number;
   center: Point;
   /** The size of the formation area, in pixels. */
   radius: number;

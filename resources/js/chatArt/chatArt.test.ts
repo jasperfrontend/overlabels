@@ -106,14 +106,23 @@ describe.each(FORMATION_CATALOGUE.map((f) => f.id))('formation %s', (id) => {
   it.each([3, 4, 7, 12, 60, 241, 600])('places all %i triangles on finite poses inside the stage', (count) => {
     for (let j = 0; j < count; j++) {
       const start = { x: 600 + (j % 17) * 5, y: 340 + (j % 11) * 4, angle: j * 0.3, length: 180 };
-      const pose = formation.target({ j, count, start, apex: TAU / 5, center, radius: 316, rand });
+      const pose = formation.target({ j, count, start, apex: TAU / 5, share: j / count, center, radius: 316, rand });
       expect(isFinitePose(pose), `triangle ${j} of ${count}`).toBe(true);
       expect(Math.hypot(pose.x - center.x, pose.y - center.y)).toBeLessThan(316 * 1.6);
     }
   });
 
   it('is pure: the same input gives the same pose, whatever was asked before', () => {
-    const input = (j: number) => ({ j, count: 50, start: { x: 700, y: 300, angle: 1, length: 150 }, apex: TAU / 6, center, radius: 300, rand });
+    const input = (j: number) => ({
+      j,
+      count: 50,
+      start: { x: 700, y: 300, angle: 1, length: 150 },
+      apex: TAU / 6,
+      share: j / 50,
+      center,
+      radius: 300,
+      rand,
+    });
     const first = formation.target(input(17));
     for (let j = 0; j < 50; j++) formation.target(input(j));
     expect(formation.target(input(17))).toEqual(first);
@@ -123,6 +132,22 @@ describe.each(FORMATION_CATALOGUE.map((f) => f.id))('formation %s', (id) => {
     for (const copy of formation.copies?.({ count: 40, rand }) ?? []) {
       expect(Number.isFinite(copy.rotate)).toBe(true);
     }
+  });
+});
+
+describe('vortex', () => {
+  it.each([7, 25, 64, 100, 241, 600])('never leaves a nearly empty outer ring (%i triangles)', (count) => {
+    const center = { x: 0, y: 0 };
+    const start = { x: 0, y: 0, angle: 0, length: 100 };
+    const perRing = new Map<number, number>();
+    for (let j = 0; j < count; j++) {
+      const p = FORMATIONS.vortex.target({ j, count, start, apex: TAU / 5, share: j / count, center, radius: 300, rand: () => 0 });
+      // Three decimals, not Math.round: floating-point noise can put one ring on both sides of a .5.
+      const ring = Number(Math.hypot(p.x, p.y).toFixed(3));
+      perRing.set(ring, (perRing.get(ring) ?? 0) + 1);
+    }
+    const sizes = [...perRing.entries()].sort((a, b) => a[0] - b[0]).map(([, n]) => n);
+    for (let i = 1; i < sizes.length; i++) expect(sizes[i]).toBeGreaterThanOrEqual(sizes[i - 1]);
   });
 });
 

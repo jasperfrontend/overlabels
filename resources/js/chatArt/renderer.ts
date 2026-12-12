@@ -217,12 +217,24 @@ export function createArtRenderer(round: ArtRound, { batched = false }: ArtRende
     if (key === targetKey) return;
     targetKey = key;
     starts = triangles.map((tri) => stackPose(tri, T.flyStart, look, stage));
+
+    // Each triangle's share of the circle by width, walking the triangles in order.
+    const byOrder = triangles.map((_, i) => i).sort((a, b) => order[a] - order[b]);
+    const share = new Array<number>(triangles.length);
+    let before = 0;
+    for (const i of byOrder) {
+      const width = 1 / shapes[triangles[i].shape].points;
+      share[i] = (before + width / 2) / shapes.length;
+      before += width;
+    }
+
     targets = triangles.map((tri, i) =>
       formation.target({
         j: order[i],
         count: triangles.length,
         start: starts[i],
         apex: TAU / shapes[tri.shape].points,
+        share: share[i],
         center: stage.center,
         radius: stage.formationRadius,
         rand,

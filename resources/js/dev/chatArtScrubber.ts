@@ -21,7 +21,8 @@ const gallery = $<HTMLDivElement>('gallery');
 const single = $<HTMLDivElement>('single');
 
 for (const f of FORMATION_CATALOGUE) {
-  formationSelect.add(new Option(f.rarity === 'candidate' ? `${f.name} (candidate)` : f.name, f.id));
+  const note = f.rarity === 'candidate' ? ' (candidate)' : f.rarity === 'rare' ? ` (rare, 1 in ${f.odds})` : '';
+  formationSelect.add(new Option(f.name + note, f.id));
 }
 for (const p of palettes.palettes) paletteSelect.add(new Option(p.name, p.id));
 scrub.max = String(TIMELINE.end);

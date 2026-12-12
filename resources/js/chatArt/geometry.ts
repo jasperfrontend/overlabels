@@ -75,6 +75,14 @@ export function rotateAbout(p: Point, center: Point, angle: number): Point {
 }
 
 /**
+ * How long a triangle may be, by how fat it is: 1 from a 12-gon's slice
+ * down, shrinking to a quarter for a triangle's 120-degree slice. For
+ * formations that point every triangle the same way at the same length (Bloom,
+ * Starburst), where a few fat wedges would otherwise cover a whole sector.
+ */
+export const slenderScale = (apex: number): number => Math.min(1, TAU / apex / 12);
+
+/**
  * How much smaller triangles get as a formation fills up, so a stack of
  * hundreds of triangles does not turn into one solid blob. 1 up to about 60
  * triangles, then shrinking with the square root, never below a third.
