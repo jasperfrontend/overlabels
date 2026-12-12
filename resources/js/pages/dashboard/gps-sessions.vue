@@ -185,7 +185,7 @@ function toggleMap(sessionId: string) {
 
         <p v-if="place" class="-mt-3 text-sm text-foreground">
           Sessions that came within {{ place.radius_km }} km of <span class="font-medium">{{ place.label }}</span
-          >.
+          >. Place data by <a href="https://www.geonames.org/" target="_blank" rel="noopener" class="underline">GeoNames</a> (CC BY 4.0).
         </p>
         <p v-else-if="props.filters?.search" class="-mt-3 text-sm text-foreground">
           No town or city called "{{ props.filters.search }}" found. Search is by town or city name.

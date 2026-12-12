@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * One city from the GeoNames cities500 dump. Static shared data, written only
- * by `geo:import` - see PlaceResolverService for how it is queried.
+ * by `geo:import` - see PlaceResolverService for how it is queried and for
+ * who depends on it (Chat Checkin and the GPS sessions place search).
  */
 class GeoPlace extends Model
 {

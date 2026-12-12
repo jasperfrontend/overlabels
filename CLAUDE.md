@@ -1256,6 +1256,15 @@ Then: `php artisan help:build-index` (so local search sees it) and `php artisan 
 - `latest_chat_message` is stored RAW, like `latest_cheer_message`. Do NOT "sanitize" it with `strip_tags()`: that eats from `<` to the next `>` or end of string, so "i <3 you" becomes "i ". Render-side encoding plus `defuseBrackets()` is what makes it safe.
 - Pinned by `tests/Feature/BotChatStatsTest.php` (18 tests); the go-live cache clear and the upward-only guard were both verified to fail when removed.
 
+## Shared GeoNames gazetteer (Dec 2026)
+
+- `geo_places` / `GeoPlace`, `geo:import` and `PlaceResolverService` were built for Chat Checkin and
+  are now SHARED with the GPS sessions place search (`/dashboard/gps-sessions?search=`). Removing
+  either product must keep all three for the other. The place search is pinned by
+  `GpsSessionsPageTest`.
+- GeoNames is CC BY 4.0: every page that uses it shows the credit itself (Checkin settings and help,
+  GPS sessions while a place search is on). A new user of the resolver owes the same line.
+
 ## Development Workflow
 
 ### Setting Up Twitch Integration

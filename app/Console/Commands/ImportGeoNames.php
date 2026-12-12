@@ -8,9 +8,10 @@ use Throwable;
 
 /**
  * Imports the GeoNames cities500 dump into the local gazetteer that backs
- * !checkin place resolution. Idempotent - re-run any time to refresh. The
- * dataset is CC-BY 4.0; attribution lives on the checkin help and settings
- * pages, not here.
+ * place resolution for !checkin AND the GPS sessions place search. Idempotent
+ * - re-run any time to refresh. The dataset is CC-BY 4.0; attribution lives on
+ * every page that uses it (checkin help and settings, GPS sessions while a
+ * place search is on), not here. Removing Chat Checkin must keep this.
  */
 class ImportGeoNames extends Command
 {

@@ -16,6 +16,12 @@ use Locale;
  *
  * Pure lookup, no side effects, nothing leaves the building. City-level only.
  *
+ * SHARED, not Checkin's: Chat Checkin (`!checkin`, its resolve endpoint and
+ * settings page) and the GPS sessions place search (GpsSessionController)
+ * both resolve through here. Removing either product must keep this class,
+ * GeoPlace / geo_places and `geo:import` for the other. A new user of it also
+ * owes the GeoNames CC-BY credit on its own page.
+ *
  * The ladder is deterministic and pinned by PlaceResolverTest:
  * 1. an explicit resolvable country hint scopes exact + fuzzy to that country
  *    and does NOT fall back to other countries ("rotterdam, us" is a miss,
