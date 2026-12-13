@@ -38,6 +38,7 @@ use App\Http\Controllers\SavedChatPresetController;
 use App\Http\Controllers\Settings\FourthwallIntegrationController;
 use App\Http\Controllers\Settings\IntegrationController;
 use App\Http\Controllers\Settings\StreamLabsIntegrationController;
+use App\Http\Controllers\SignupJourneyController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StreamSessionController;
 use App\Http\Controllers\TemplateTagController;
@@ -304,6 +305,13 @@ Route::delete('/dashboard/whats-new/seen', [WhatsNewController::class, 'undo'])
 Route::delete('/dashboard/whats-new/{update}', [WhatsNewController::class, 'dismiss'])
     ->middleware(['auth.redirect'])
     ->name('dashboard.whats-new.dismiss');
+
+// A new account's own dashboard reporting what it does before its first
+// install (App\Support\SignupJourneys). Sent with navigator.sendBeacon, which
+// carries the session cookie; answers 204 whether or not anything was kept.
+Route::post('/journey', [SignupJourneyController::class, 'store'])
+    ->middleware(['auth', 'throttle:120,1'])
+    ->name('journey.store');
 
 // Token-authed events feed shell (phone-friendly /dashboard/events sibling).
 // Served without auth on purpose: the overlay token lives in the URL fragment

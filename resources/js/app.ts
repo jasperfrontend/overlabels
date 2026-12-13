@@ -10,6 +10,7 @@ import type { DefineComponent } from 'vue';
 import { createApp, h } from 'vue';
 import { ZiggyVue } from 'ziggy-js';
 import { initializeTheme } from './composables/useAppearance';
+import { installSignupJourney } from './utils/signupJourneyTracker';
 
 // Global axios defaults: send the session cookie and mark requests as XHR so
 // Laravel treats them as stateful. (Previously set ad-hoc inside a component.)
@@ -94,6 +95,10 @@ createInertiaApp({
       .use(ZiggyVue)
       .use(pinia)
       .mount(el);
+
+    // Void-user tracking. Inert unless the server's `journey` prop says this
+    // is a new account that has not installed anything yet.
+    installSignupJourney(props.initialPage);
   },
   progress: {
     color: '#1ac7b6',

@@ -19,6 +19,7 @@ use App\Notifications\NotificationPrune;
 use App\Services\ImageUploadService;
 use App\Services\LockdownService;
 use App\Services\StreamSessionService;
+use App\Support\SignupJourneys;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -223,6 +224,10 @@ Schedule::call(fn () => OverlayReport::where('status', OverlayReport::STATUS_REA
 // Overlabels Overload Reports are kept 90 days, and the page says so (#345).
 Schedule::call(fn () => OverloadReport::where('created_at', '<', now()->subDays(OverloadReport::KEEP_DAYS))->delete())
     ->daily()->name('prune:overload-reports')->withoutOverlapping();
+
+// Void-user tracking: events 90 days, the journey row a year (SignupJourneys).
+Schedule::call(fn () => SignupJourneys::prune())
+    ->daily()->name('prune:signup-journeys')->withoutOverlapping();
 
 // Auto-prune check-in pins after 90 days of not being touched. This table had
 // no sweep at all: a viewer who typed !checkin once had their self-declared

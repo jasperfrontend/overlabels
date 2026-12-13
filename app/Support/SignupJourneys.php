@@ -1,0 +1,249 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\SignupJourney;
+use App\Models\SignupJourneyEvent;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * What a new account does in the dashboard before it installs anything, so
+ * a "void" signup - in, look around, gone - is measured instead of only
+ * being erased by the idle sweep two days later.
+ *
+ * Scope, deliberately narrow (Jasper, 2026-12-13): logged-in accounts only,
+ * the app only (never an overlay), the first WINDOW_HOURS after signup only,
+ * and only until the first install. First-party: the browser reports to our
+ * own endpoint and nowhere else. Coarse events, never a recording: a page
+ * view, a click on something clickable, how far a page was scrolled, the tab
+ * hidden or back, the page closed. No mouse movement, no typing.
+ *
+ * Independent of IdleAccountSweep on purpose. The journey row is keyed to
+ * the account but nulled on delete, so an erased account leaves its journey
+ * behind with nothing on it that says whose it was. Nothing here waits for
+ * the sweep: a journey is "void" as soon as it has gone quiet.
+ */
+final class SignupJourneys
+{
+    /** How long after signup an account is followed at all. */
+    public const int WINDOW_HOURS = 48;
+
+    /** No page load and no event for this long, and no install = left. */
+    public const int QUIET_MINUTES = 30;
+
+    /** Hard ceiling per journey, so a tab left open cannot grow a table. */
+    public const int MAX_EVENTS = 1000;
+
+    public const int MAX_BATCH = 100;
+
+    public const array KINDS = ['view', 'click', 'scroll', 'hidden', 'visible', 'leave'];
+
+    /** Funnel steps in order; a journey only ever moves forward. */
+    public const array STEPS = ['listing', 'product'];
+
+    /** Events older than this are deleted; the journey row stays (see KEEP_JOURNEY_DAYS). */
+    public const int KEEP_EVENTS_DAYS = 90;
+
+    public const int KEEP_JOURNEY_DAYS = 365;
+
+    /**
+     * The open journey for this request's account, created on first sight,
+     * or null when the account is not one we follow: a visitor, an admin
+     * looking through someone else's account, a Duck Designer viewer, an
+     * account past its window, or one that has installed.
+     */
+    public static function trackingFor(Request $request): ?SignupJourney
+    {
+        $user = $request->user();
+
+        if (! $user instanceof User || $request->session()->has('impersonating_user_id')) {
+            return null;
+        }
+
+        $journey = self::forUser($user);
+
+        return $journey !== null && $journey->installed_at === null ? $journey : null;
+    }
+
+    /**
+     * The account's journey, created on first sight while it is inside its
+     * window. Older accounts cost nothing: the window is checked before any
+     * query runs.
+     */
+    public static function forUser(User $user): ?SignupJourney
+    {
+        if (! self::followed($user)) {
+            return null;
+        }
+
+        return SignupJourney::query()->firstOrCreate(
+            ['user_id' => $user->id],
+            [
+                'signed_up_at' => $user->created_at,
+                // Installed before we first saw them (an install made on
+                // the very first request): nothing to follow.
+                'installed_at' => self::funnelInstalledAt($user),
+            ],
+        );
+    }
+
+    /** A WelcomeFunnel step reached: moves the journey forward, never back. */
+    public static function reached(User $user, string $step, ?string $slug = null): void
+    {
+        $journey = self::forUser($user);
+
+        if ($journey === null || $journey->installed_at !== null) {
+            return;
+        }
+
+        if ($step === 'installed') {
+            $journey->installed_at = now();
+            $journey->product_slug = $slug ?? $journey->product_slug;
+            $journey->save();
+
+            return;
+        }
+
+        $current = array_search($journey->furthest_step, self::STEPS, true);
+        $next = array_search($step, self::STEPS, true);
+
+        if ($next === false || ($current !== false && $next <= $current)) {
+            return;
+        }
+
+        $journey->furthest_step = $step;
+        if ($slug !== null) {
+            $journey->product_slug = $slug;
+        }
+        $journey->save();
+    }
+
+    /**
+     * Store one batch from the browser.
+     *
+     * Each event carries how long ago it happened (`ago_ms`) rather than a
+     * clock time, so a wrong clock on the viewer's machine cannot misplace
+     * it. Events past MAX_EVENTS are counted as seen but not stored.
+     *
+     * @param  array<int, array{kind:string, ago_ms?:int|null, route?:string|null, target?:string|null, href?:string|null, value?:int|null}>  $events
+     */
+    public static function record(SignupJourney $journey, array $events, int $activeMs): void
+    {
+        $now = now();
+        $room = max(0, self::MAX_EVENTS - $journey->event_count);
+        // The account menu shows the streamer's own name, and the row outlives
+        // the account: their name never goes into a label.
+        $own = trim((string) $journey->user?->name);
+
+        $rows = [];
+        $lastKind = null;
+        $lastAt = null;
+
+        foreach ($events as $event) {
+            $ago = max(0, min((int) ($event['ago_ms'] ?? 0), 10 * 60 * 1000));
+            $at = $now->copy()->subMilliseconds($ago);
+            $lastKind = $event['kind'];
+            $lastAt = $at;
+
+            if (count($rows) < $room) {
+                $rows[] = [
+                    'signup_journey_id' => $journey->id,
+                    'at' => $at,
+                    'kind' => $event['kind'],
+                    'route' => self::clip($event['route'] ?? null, 120),
+                    'target' => self::clip(self::withoutName($event['target'] ?? null, $own), 80),
+                    'href' => self::clip(self::withoutName($event['href'] ?? null, $own), 160),
+                    'value' => isset($event['value']) ? (int) $event['value'] : null,
+                ];
+            }
+        }
+
+        DB::transaction(function () use ($journey, $rows, $activeMs, $now, $lastKind, $lastAt) {
+            if ($rows !== []) {
+                SignupJourneyEvent::query()->insert($rows);
+            }
+
+            $journey->first_seen_at ??= $now;
+            $journey->last_seen_at = $now;
+            $journey->active_ms += max(0, min($activeMs, 10 * 60 * 1000));
+            $journey->event_count += count($rows);
+
+            if ($lastKind !== null) {
+                // Ending on hidden or leave = they walked away at that moment.
+                // Anything after it means they came back.
+                $journey->left_at = in_array($lastKind, ['hidden', 'leave'], true) ? $lastAt : null;
+            }
+
+            $journey->save();
+        });
+    }
+
+    /**
+     * The status the admin page reads: installed, still here, or void.
+     */
+    public static function status(SignupJourney $journey, ?Carbon $now = null): string
+    {
+        $now ??= now();
+
+        if ($journey->installed_at !== null) {
+            return 'installed';
+        }
+
+        $lastSeen = $journey->last_seen_at ?? $journey->signed_up_at;
+
+        return $journey->user_id !== null && $lastSeen->gt($now->copy()->subMinutes(self::QUIET_MINUTES))
+            ? 'active'
+            : 'void';
+    }
+
+    /** SQL for the same status, for the admin table's filter and sort. */
+    public static function statusSql(): string
+    {
+        $quiet = self::QUIET_MINUTES;
+
+        return "CASE WHEN signup_journeys.installed_at IS NOT NULL THEN 'installed' "
+            ."WHEN signup_journeys.user_id IS NOT NULL AND COALESCE(signup_journeys.last_seen_at, signup_journeys.signed_up_at) > NOW() - INTERVAL '{$quiet} minutes' THEN 'active' "
+            ."ELSE 'void' END";
+    }
+
+    public static function prune(): void
+    {
+        SignupJourneyEvent::query()->where('at', '<', now()->subDays(self::KEEP_EVENTS_DAYS))->delete();
+        SignupJourney::query()->where('signed_up_at', '<', now()->subDays(self::KEEP_JOURNEY_DAYS))->delete();
+    }
+
+    private static function followed(User $user): bool
+    {
+        return $user->created_at !== null
+            && $user->created_at->gt(now()->subHours(self::WINDOW_HOURS))
+            && ! $user->is_system_user
+            && $user->role !== User::ROLE_DUCK_DESIGNER
+            && ! $user->isAdmin();
+    }
+
+    private static function funnelInstalledAt(User $user): ?Carbon
+    {
+        $stamp = $user->preference(WelcomeFunnel::PREFERENCE.'.installed_at');
+
+        return is_numeric($stamp) ? Carbon::createFromTimestamp((int) $stamp) : null;
+    }
+
+    private static function withoutName(?string $value, string $name): ?string
+    {
+        return $value === null || $name === '' ? $value : str_ireplace($name, '[you]', $value);
+    }
+
+    private static function clip(?string $value, int $max): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $value = trim(preg_replace('/\s+/', ' ', $value) ?? '');
+
+        return $value === '' ? null : mb_substr($value, 0, $max);
+    }
+}

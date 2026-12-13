@@ -1,0 +1,208 @@
+<?php
+
+use App\Models\SignupJourney;
+use App\Models\SignupJourneyEvent;
+use App\Models\User;
+use App\Services\UserDeletionService;
+use App\Support\SignupJourneys;
+use App\Support\WelcomeFunnel;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+// Void-user tracking (App\Support\SignupJourneys): what a new account does
+// before its first install, kept apart from the idle sweep so it is counted
+// the moment it goes quiet and survives the account being erased.
+
+function journeyUser(array $attributes = []): User
+{
+    return User::factory()->create(array_merge([
+        'twitch_id' => (string) fake()->unique()->randomNumber(9),
+    ], $attributes));
+}
+
+function beacon(array $events, int $activeMs = 0): array
+{
+    return ['events' => json_encode($events), 'active_ms' => $activeMs];
+}
+
+it('follows a new account and tells its browser to report', function () {
+    $user = journeyUser();
+
+    $this->actingAs($user)->get('/dashboard')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('journey', true));
+
+    $journey = SignupJourney::where('user_id', $user->id)->sole();
+    expect($journey->signed_up_at->timestamp)->toBe($user->created_at->timestamp);
+});
+
+it('leaves older accounts, admins, duck designers and impersonated visits alone', function () {
+    $old = journeyUser(['created_at' => now()->subHours(SignupJourneys::WINDOW_HOURS + 1)]);
+    $admin = journeyUser(['role' => 'admin']);
+    $viewer = journeyUser(['role' => User::ROLE_DUCK_DESIGNER]);
+
+    $this->actingAs($old)->get('/dashboard')->assertInertia(fn ($page) => $page->where('journey', false));
+    $this->actingAs($admin)->get('/dashboard')->assertInertia(fn ($page) => $page->where('journey', false));
+
+    expect(SignupJourneys::forUser($viewer))->toBeNull();
+
+    $target = journeyUser();
+    $this->actingAs($target)->withSession(['impersonating_user_id' => $target->id])->get('/dashboard')
+        ->assertInertia(fn ($page) => $page->where('journey', false));
+
+    expect(SignupJourney::count())->toBe(0);
+});
+
+it('stores a beacon and works out when the tab was left', function () {
+    $user = journeyUser();
+
+    $this->actingAs($user)->post('/journey', beacon([
+        ['kind' => 'view', 'route' => 'dashboard.index', 'ago_ms' => 9000],
+        ['kind' => 'click', 'route' => 'dashboard.index', 'target' => 'Browse products', 'href' => '/products', 'ago_ms' => 4000],
+        ['kind' => 'scroll', 'route' => 'dashboard.index', 'value' => 64, 'ago_ms' => 1000],
+        ['kind' => 'leave', 'route' => 'dashboard.index', 'ago_ms' => 0],
+    ], 8500))->assertNoContent();
+
+    $journey = SignupJourney::where('user_id', $user->id)->sole();
+
+    expect($journey->event_count)->toBe(4)
+        ->and($journey->active_ms)->toBe(8500)
+        ->and($journey->first_seen_at)->not->toBeNull()
+        ->and($journey->left_at)->not->toBeNull()
+        ->and(SignupJourneyEvent::pluck('kind')->all())->toBe(['view', 'click', 'scroll', 'leave'])
+        ->and(SignupJourneyEvent::where('kind', 'click')->sole()->only(['target', 'href']))
+        ->toBe(['target' => 'Browse products', 'href' => '/products']);
+
+    // Coming back clears it.
+    $this->actingAs($user)->post('/journey', beacon([['kind' => 'visible', 'ago_ms' => 0]]))->assertNoContent();
+
+    expect($journey->fresh()->left_at)->toBeNull();
+});
+
+it('places events by their age, not by the viewer\'s clock', function () {
+    $user = journeyUser();
+
+    $this->travelTo(now()->startOfMinute());
+    $this->actingAs($user)->post('/journey', beacon([['kind' => 'view', 'ago_ms' => 30000]]));
+
+    expect(SignupJourneyEvent::sole()->at->timestamp)->toBe(now()->subSeconds(30)->timestamp);
+});
+
+it('never stores the account\'s own name in a label', function () {
+    $user = journeyUser(['name' => 'SomeStreamer']);
+
+    $this->actingAs($user)->post('/journey', beacon([['kind' => 'click', 'target' => 'SomeStreamer Settings']]));
+
+    expect(SignupJourneyEvent::sole()->target)->toBe('[you] Settings');
+});
+
+it('refuses unknown event kinds and stores nothing', function () {
+    $user = journeyUser();
+
+    $this->actingAs($user)->post('/journey', beacon([['kind' => 'mousemove']]))->assertSessionHasErrors();
+
+    expect(SignupJourneyEvent::count())->toBe(0);
+});
+
+it('stops storing events at the ceiling', function () {
+    $user = journeyUser();
+    $journey = SignupJourneys::forUser($user);
+    $journey->update(['event_count' => SignupJourneys::MAX_EVENTS - 1]);
+
+    $this->actingAs($user)->post('/journey', beacon([['kind' => 'view'], ['kind' => 'click', 'target' => 'x']]))->assertNoContent();
+
+    expect(SignupJourneyEvent::count())->toBe(1)
+        ->and($journey->fresh()->event_count)->toBe(SignupJourneys::MAX_EVENTS);
+});
+
+it('ignores a beacon once the account has installed something', function () {
+    $user = journeyUser();
+    $this->actingAs($user);
+
+    SignupJourneys::reached($user, 'installed', 'chat-tower');
+
+    $this->post('/journey', beacon([['kind' => 'view']]))->assertNoContent();
+
+    expect(SignupJourneyEvent::count())->toBe(0)
+        ->and(SignupJourney::sole()->only(['product_slug']))->toBe(['product_slug' => 'chat-tower']);
+
+    $this->get('/dashboard')->assertInertia(fn ($page) => $page->where('journey', false));
+});
+
+it('moves forward with the welcome funnel and never back', function () {
+    $user = journeyUser();
+    $request = request();
+    $request->setUserResolver(fn () => $user);
+    $request->setLaravelSession(app('session.store'));
+
+    WelcomeFunnel::openedProduct($request, 'chat-plinko');
+    WelcomeFunnel::reachedListing($request);
+
+    expect(SignupJourney::sole()->only(['furthest_step', 'product_slug']))
+        ->toBe(['furthest_step' => 'product', 'product_slug' => 'chat-plinko']);
+});
+
+it('outlives the account it followed, with nothing left that says whose it was', function () {
+    $user = journeyUser();
+    $this->actingAs($user)->post('/journey', beacon([['kind' => 'view', 'route' => 'dashboard.index']]));
+
+    app(UserDeletionService::class)->eraseAccount($user);
+
+    $journey = SignupJourney::sole();
+
+    expect($journey->user_id)->toBeNull()
+        ->and(SignupJourneyEvent::count())->toBe(1)
+        ->and(SignupJourneys::status($journey))->toBe('void');
+});
+
+it('calls a journey void once it has gone quiet, without waiting for the sweep', function () {
+    $user = journeyUser();
+    $journey = SignupJourneys::forUser($user);
+    $journey->update(['last_seen_at' => now()]);
+
+    expect(SignupJourneys::status($journey))->toBe('active');
+
+    $this->travel(SignupJourneys::QUIET_MINUTES + 1)->minutes();
+
+    expect(SignupJourneys::status($journey->fresh()))->toBe('void');
+});
+
+it('prunes old events and old journeys', function () {
+    $user = journeyUser();
+    $journey = SignupJourneys::forUser($user);
+    SignupJourneyEvent::create(['signup_journey_id' => $journey->id, 'at' => now()->subDays(SignupJourneys::KEEP_EVENTS_DAYS + 1), 'kind' => 'view']);
+    SignupJourneyEvent::create(['signup_journey_id' => $journey->id, 'at' => now(), 'kind' => 'view']);
+    $old = SignupJourney::create(['signed_up_at' => now()->subDays(SignupJourneys::KEEP_JOURNEY_DAYS + 1)]);
+
+    SignupJourneys::prune();
+
+    expect(SignupJourneyEvent::count())->toBe(1)
+        ->and(SignupJourney::find($old->id))->toBeNull()
+        ->and(SignupJourney::find($journey->id))->not->toBeNull();
+});
+
+it('shows admins what void users did last, and no one else', function () {
+    $admin = journeyUser(['role' => 'admin']);
+    $gone = SignupJourney::create(['signed_up_at' => now()->subHour(), 'first_seen_at' => now()->subHour(), 'last_seen_at' => now()->subHour(), 'event_count' => 2]);
+    SignupJourneyEvent::create(['signup_journey_id' => $gone->id, 'at' => now()->subHour(), 'kind' => 'view', 'route' => 'dashboard.index']);
+    SignupJourneyEvent::create(['signup_journey_id' => $gone->id, 'at' => now()->subMinutes(59), 'kind' => 'click', 'route' => 'dashboard.index', 'target' => 'Docs']);
+
+    $this->actingAs($admin)->get(route('admin.void-users.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('admin/void-users/index')
+            ->where('summary.void', 1)
+            ->where('summary.void_by_step.dashboard', 1)
+            ->where('summary.last_actions.0.label', 'Clicked "Docs" on dashboard.index')
+            ->where('rows.data.0.id', $gone->id)
+        );
+
+    $this->actingAs($admin)->get(route('admin.void-users.show', $gone))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('admin/void-users/show')->has('events', 2));
+
+    $this->actingAs(journeyUser(['created_at' => now()->subDays(5)]))
+        ->get(route('admin.void-users.index'))
+        ->assertNotFound();
+});

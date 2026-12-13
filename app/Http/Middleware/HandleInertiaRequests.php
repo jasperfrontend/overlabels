@@ -12,6 +12,7 @@ use App\Services\Recipes\RecipeCatalog;
 use App\Services\TwitchScopeService;
 use App\Support\HelpContext;
 use App\Support\ProductSetup;
+use App\Support\SignupJourneys;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -80,6 +81,10 @@ class HandleInertiaRequests extends Middleware
             // this stays empty until a page claims the route.
             'help' => fn () => HelpContext::forRequest($request),
             'isAdmin' => fn () => $request->user()?->isAdmin() ?? false,
+            // Whether this browser should report what it does (the void-user
+            // tracker, utils/signupJourney.ts). True only for a new account in
+            // its first 48 hours that has not installed anything.
+            'journey' => fn () => SignupJourneys::trackingFor($request) !== null,
             // Our /discord page, for the "Got questions?" links. Only that page links
             // the invite itself (config/services.php), so a stray click never opens Discord.
             'discordUrl' => route('discord'),

@@ -23,6 +23,9 @@ use Illuminate\Http\Request;
  * because an uninstall deletes that row, and someone who installed and
  * removed a product still made it through the funnel.
  *
+ * Each step also moves the account's SignupJourney forward (the void-user
+ * tracking), which is kept apart from these stamps so it survives the sweep.
+ *
  * Read by `Admin\AdminFunnelController`. An admin impersonating someone
  * stamps nothing: that visit is not theirs.
  */
@@ -56,6 +59,8 @@ final class WelcomeFunnel
         if ($changed) {
             $user->save();
         }
+
+        SignupJourneys::reached($user, 'listing');
     }
 
     public static function openedProduct(Request $request, string $slug): void
@@ -65,6 +70,10 @@ final class WelcomeFunnel
         if ($user !== null && self::stamp($user, 'product_at', ['product_slug' => $slug])) {
             $user->save();
         }
+
+        if ($user !== null) {
+            SignupJourneys::reached($user, 'product', $slug);
+        }
     }
 
     public static function installed(Request $request, string $slug): void
@@ -73,6 +82,10 @@ final class WelcomeFunnel
 
         if ($user !== null && self::stamp($user, 'installed_at', ['installed_slug' => $slug])) {
             $user->save();
+        }
+
+        if ($user !== null) {
+            SignupJourneys::reached($user, 'installed', $slug);
         }
     }
 

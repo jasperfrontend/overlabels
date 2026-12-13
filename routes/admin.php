@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\AdminTwitchBotController;
 use App\Http\Controllers\Admin\AdminTwitchEventController;
 use App\Http\Controllers\Admin\AdminUpdateController;
 use App\Http\Controllers\Admin\AdminUserController;
+use App\Http\Controllers\Admin\AdminVoidUserController;
 use App\Http\Controllers\Admin\ImpersonationController;
 use Illuminate\Support\Facades\Route;
 
@@ -41,6 +42,10 @@ Route::prefix('admin')
 
         // Welcome funnel: signup -> products -> install
         Route::get('/funnel', [AdminFunnelController::class, 'index'])->name('funnel.index');
+
+        // Void users: new accounts that looked around and left (SignupJourneys)
+        Route::get('/void-users', [AdminVoidUserController::class, 'index'])->name('void-users.index');
+        Route::get('/void-users/{journey}', [AdminVoidUserController::class, 'show'])->name('void-users.show');
 
         // Sign-ups over time
         Route::get('/growth', [AdminGrowthController::class, 'index'])->name('growth.index');

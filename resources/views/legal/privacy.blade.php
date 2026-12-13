@@ -12,7 +12,7 @@
 
 @section('content')
     <h1 class="mb-3 text-3xl leading-[1.1] font-bold tracking-tight sm:text-4xl">Privacy Policy</h1>
-    <p class="text-base text-muted-foreground">Last updated: December 8, 2026</p>
+    <p class="text-base text-muted-foreground">Last updated: December 13, 2026</p>
 
     <h2>1. Introduction</h2>
     <p>
@@ -50,6 +50,13 @@
         the address of a page without anything after a "#" or "?", so your overlay access token never reaches it. There is no Google Analytics,
         no Plausible, no Fathom, no PostHog, no Mixpanel, no Hotjar, no Matomo and no advertising pixel, and we do not use tracking cookies. The
         only cookie we set is the one that keeps you logged in. We do not geolocate your IP address or send it to any third party.
+    </p>
+    <p>
+        New accounts help us improve the first few minutes on Overlabels. For your first 48 hours, or until you install your first
+        product (whichever comes first), we note which dashboard pages you open, what you click and how long you stay. That shows us
+        where new streamers get stuck. We never record what you type or where your mouse goes, and your overlays are never part of it.
+        It stays on our own server and is shared with no one. Click details are deleted after 90 days, and a short summary after a year.
+        If you delete your account, that summary stays, but nothing in it says it was yours.
     </p>
     <p>
         For a complete, plain-language inventory of every table and how long each thing is kept, see

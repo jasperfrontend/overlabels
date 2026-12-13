@@ -221,12 +221,17 @@ code behind it.
 
 ## What we do not collect
 
-- **One page counter, and no tracking.** Overlabels uses Cloudflare Web Analytics, on the site and on
-  the pages that serve your overlays, to count page views and measure how fast pages load. It sets no
-  cookies and does not build a profile of you. It only ever sees a page's address without the part
-  after `#` or `?`, so your overlay token never reaches it. Beyond that there is no Google Analytics,
-  no Plausible, no Fathom, no PostHog, no Mixpanel, no Hotjar, no Matomo, no Facebook pixel. The
-  application page loads two external things: a webfont and that counter.
+- **One page counter, and no third-party tracking.** Overlabels uses Cloudflare Web Analytics, on the
+  site and on the pages that serve your overlays, to count page views and measure how fast pages
+  load. It sets no cookies and does not build a profile of you. It only ever sees a page's address
+  without the part after `#` or `?`, so your overlay token never reaches it. Beyond that there is no
+  Google Analytics, no Plausible, no Fathom, no PostHog, no Mixpanel, no Hotjar, no Matomo, no
+  Facebook pixel. The application page loads two external things: a webfont and that counter.
+- **Your first 48 hours are the one exception, and it stays with us.** New accounts help us improve
+  the first few minutes on Overlabels. For your first 48 hours, or until you install your first
+  product (whichever comes first), we note which dashboard pages you open, what you click and how
+  long you stay. That shows us where new streamers get stuck. We never record what you type or where
+  your mouse goes, your overlays are never part of it, and it is shared with no one.
 - **No error reporting service.** No Sentry, no Bugsnag. Errors go to the server's own log.
 - **No debug capture in production.** Telescope, which records request contents, is switched off in
   production and is not even loaded outside local development.
@@ -291,6 +296,8 @@ Every high-volume table expires on a schedule:
 | Handled overlay reports | 180 days |
 | Check-in pins | 90 days after that viewer last checked in |
 | List append history | 90 days |
+| What you clicked in your first 48 hours | 90 days |
+| The summary of your first 48 hours | 1 year |
 | Admin action log | 2 years |
 | Database backups | 30 days |
 
@@ -360,6 +367,8 @@ Your login sessions go, and your event history is deleted rather than merely unl
   of it, and the entry itself is deleted after two years.
 - **Anything you put somewhere public**, such as an overlay you shared or a kit someone copied. A copy
   belongs to whoever made it.
+- **The record of your first 48 hours**, without anything that says it was yours: when an account
+  signed up, how far it got and what it clicked, kept for the numbers until it ages out (see above).
 
 ### Disconnecting Twitch is not deleting your account
 

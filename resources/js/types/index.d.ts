@@ -61,6 +61,8 @@ export type AppPageProps<T extends Record<string, unknown> = Record<string, unkn
   help: HelpLink[];
   flash: FlashMessage;
   isAdmin: boolean;
+  /** True while this account is a new signup the void-user tracker follows (utils/signupJourneyTracker.ts). */
+  journey: boolean;
   /** Our /discord page. Only that page links the invite (config services.discord.invite). */
   discordUrl: string;
   /** Origin the "Add to OBS" dialog mints hosted-overlay URLs on; null = the current origin. */
