@@ -331,3 +331,46 @@ it('reports the key, not the pipe, as what a piped condition reads', function ()
     expect(Conditionals::keys('[[[if:bot:args.0|login = x]]]a[[[elseif:c:wins|round]]]b[[[endif]]]'))
         ->toBe(['bot:args.0', 'c:wins']);
 });
+
+// ──────────────────────────────────────────────────────────────────────────────
+// bot:args.<n>_is_sender - did they pick themselves?
+// ──────────────────────────────────────────────────────────────────────────────
+
+it('knows when the chatter names themselves', function (string $arg) {
+    $user = condUser();
+    $reply = '[[[if:bot:args.0_is_sender]]]nice try[[[else]]]passes it to [[[bot:args.0|mention]]][[[endif]]]';
+    $context = ['from_user' => 'Jasper', 'from_user_login' => 'jasper', 'args' => $arg, 'args.0' => $arg];
+
+    expect(condResolve($user, $reply, $context))->toBe('nice try');
+})->with(['jasper', '@jasper', 'Jasper', '@JASPER']);
+
+it('is not the sender when they name someone else or no one', function () {
+    $user = condUser();
+    $reply = '[[[if:bot:args.0_is_sender]]]nice try[[[else]]]ok[[[endif]]]';
+    $base = ['from_user' => 'Jasper', 'from_user_login' => 'jasper'];
+
+    expect(condResolve($user, $reply, [...$base, 'args.0' => 'overlabels']))->toBe('ok');
+    expect(condResolve($user, $reply, $base))->toBe('ok');
+    expect(condResolve($user, $reply, ['args.0' => 'jasper']))->toBe('ok');
+});
+
+it('checks any word, not only the first', function () {
+    $user = condUser();
+    $context = ['from_user_login' => 'jasper', 'args.0' => '50', 'args.1' => '@jasper'];
+
+    expect(condResolve($user, '[[[if:bot:args.1_is_sender]]]self[[[else]]]other[[[endif]]]', $context))->toBe('self');
+    expect(condResolve($user, '[[[if:bot:args.0_is_sender]]]self[[[else]]]other[[[endif]]]', $context))->toBe('other');
+});
+
+it('falls back to the display name when the bot sent no login', function () {
+    $user = condUser();
+
+    expect(condResolve($user, '[[[if:bot:args.0_is_sender]]]self[[[endif]]]', ['from_user' => 'Jasper', 'args.0' => 'jasper']))->toBe('self');
+});
+
+it('renders 1 or nothing as a plain tag', function () {
+    $user = condUser();
+    $context = ['from_user_login' => 'jasper', 'args.0' => 'jasper', 'args.1' => 'bob'];
+
+    expect(condResolve($user, '[[[bot:args.0_is_sender]]]|[[[bot:args.1_is_sender]]]', $context))->toBe('1|');
+});

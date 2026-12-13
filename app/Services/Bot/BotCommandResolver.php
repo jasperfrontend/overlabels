@@ -216,12 +216,40 @@ class BotCommandResolver
             // which would try to index into the "args" string.
             $value = $botContext[$rest] ?? null;
 
+            if ($value === null && preg_match('/^args\.(\d+)_is_sender$/', $rest, $m)) {
+                return self::argIsSender($botContext, (int) $m[1]) ? '1' : '';
+            }
+
             return $value === null ? '' : (string) $value;
         }
 
         $value = $twitchTags[$key] ?? null;
 
         return $value === null ? '' : (string) $value;
+    }
+
+    /**
+     * `bot:args.<n>_is_sender`: whether the n-th word the chatter typed names
+     * the chatter, so a "give it to someone" command (!pass, !hug, !share)
+     * can answer differently when they pick themselves. Both sides go through
+     * `|login` (no leading @, lowercase), so `@Jasper` matches `jasper`. The
+     * sender is their login, falling back to their display name when the bot
+     * sent no login. A missing word or a missing sender is never a match.
+     *
+     * @param  array<string,mixed>  $botContext
+     */
+    private static function argIsSender(array $botContext, int $index): bool
+    {
+        $arg = PipeFormatter::apply((string) ($botContext['args.'.$index] ?? ''), 'login', 'en-US');
+        $sender = (string) ($botContext['from_user_login'] ?? '');
+
+        if ($sender === '') {
+            $sender = (string) ($botContext['from_user'] ?? '');
+        }
+
+        $sender = PipeFormatter::apply($sender, 'login', 'en-US');
+
+        return $arg !== '' && $sender !== '' && $arg === $sender;
     }
 
     /**

@@ -214,6 +214,7 @@ export const BOT_TAGS: Array<{ label: string; info: string }> = [
   { label: 'bot:args.0', info: 'The first word they typed after the command.' },
   { label: 'bot:args.1', info: 'The second word they typed after the command.' },
   { label: 'bot:args.2', info: 'The third word they typed after the command.' },
+  { label: 'bot:args.0_is_sender', info: 'Set when the first word they typed is themselves, @ or not. Use args.1_is_sender for the second word.' },
   { label: 'bot:command', info: 'The command as typed, with its !.' },
   { label: 'bot:channel', info: 'Your channel login.' },
 ];

@@ -244,6 +244,14 @@ other tag:
 A formatter on the left of a condition tidies up what a chatter typed before it is compared, so
 `[[[if:bot:args.0|login = overlabels]]]` matches `overlabels`, `@overlabels` and `Overlabels` alike.
 
+For a command that gives something to someone, `[[[if:bot:args.0_is_sender]]]` is true when the
+chatter named themselves, with or without the `@` and in any capitals. Swap the `0` for another number
+to check a later word, like `bot:args.1_is_sender` for `!give 50 name`:
+
+```
+[[[if:bot:args.0_is_sender]]][[[bot:from_user|mention]]] tries to pass it to... themselves. Pick someone else![[[elseif:bot:args]]][[[bot:from_user|mention]]] passes it to [[[bot:args.0|mention]]][[[else]]]Usage: !pass name[[[endif]]]
+```
+
 The [Conditionals](/help/conditionals) page lists every comparison. `[[[foreach]]]` is the one block
 that doesn't work in chat - a reply is one line, so there's nothing to repeat into - and saving a
 command that uses it is refused with a reason.

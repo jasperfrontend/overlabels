@@ -309,6 +309,7 @@ const startsWithSlash = computed(() => (form.reply ?? '').trimStart().startsWith
                       'bot:args',
                       'bot:args.0',
                       'bot:args.1',
+                      'bot:args.0_is_sender',
                       'bot:channel',
                     ]"
                     :key="tag"
