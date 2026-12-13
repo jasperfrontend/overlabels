@@ -6,8 +6,7 @@ use App\Models\Update;
 use App\Models\UpdateInteraction;
 use App\Services\OgImageService;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class UpdateController extends Controller
 {
@@ -15,8 +14,21 @@ class UpdateController extends Controller
         private readonly OgImageService $og,
     ) {}
 
-    public function index(Request $request): Response
+    /** Posts per page. Page 1 opens with one featured post, leaving an even 14 for the grid. */
+    private const int PER_PAGE = 15;
+
+    /** How many other posts the end of a post offers. */
+    private const int MORE_POSTS = 2;
+
+    public function index(Request $request): SymfonyResponse
     {
+        // Not an Inertia response: the sidebar, the What's New card and the
+        // command palette link here with <Link>, so tell Inertia's client to
+        // hard-load the page rather than parse HTML as a payload (as /help does).
+        if ($request->header('X-Inertia')) {
+            return response('', 409)->header('X-Inertia-Location', $request->fullUrl());
+        }
+
         $updates = Update::query()
             ->published()
             ->when($request->input('search'), function ($query, $search) {
@@ -37,19 +49,51 @@ class UpdateController extends Controller
                 $query->where('published_at', '<=', $to.' 23:59:59');
             })
             ->orderByDesc('published_at')
-            ->paginate(15)
+            ->paginate(self::PER_PAGE)
             ->withQueryString();
 
-        $this->shareIndexMeta($request);
+        $filtered = $request->hasAny(['search', 'tag', 'from', 'to']);
+        $cards = collect($updates->items())->map(fn (Update $update) => $this->card($update));
 
-        return Inertia::render('updates/index', [
-            'updates' => $updates,
-            'filters' => $request->only(['search', 'tag', 'from', 'to']),
+        // The newest post gets the full-width row, but only on the plain
+        // listing: a search result has no "latest" worth promoting.
+        $featured = ! $filtered && $updates->onFirstPage() ? $cards->shift() : null;
+
+        $canonical = route('updates.index');
+        $description = 'What is new on Overlabels - features, fixes, tips and kits, written up as they ship.';
+
+        return response()->view('updates.index', [
+            'metaTitle' => 'Updates - Overlabels',
+            'metaDescription' => $description,
+            'canonical' => $canonical,
+            // Filtered and paginated views are the same collection in a
+            // different order, so they all point at the clean listing rather
+            // than competing with it.
+            'robots' => $request->hasAny(['search', 'tag', 'from', 'to', 'page']) ? 'noindex, follow' : null,
+            'og' => [
+                'image_alt' => 'Twitch Chat Games for Downtime and BRB Breaks, with Chat Tower, Follower Bowling, Twitch Chat Overlay, Chat Checkin and Chat Emote Bubbles',
+            ],
+            'jsonLd' => [
+                '@context' => 'https://schema.org',
+                '@type' => 'Blog',
+                'name' => 'Overlabels Updates',
+                'description' => $description,
+                'url' => $canonical,
+                'publisher' => $this->publisher(),
+            ],
+            'featured' => $featured,
+            'cards' => $cards->all(),
+            'paginator' => $updates,
+            'filters' => [
+                'search' => (string) $request->input('search', ''),
+                'tag' => (string) $request->input('tag', ''),
+            ],
+            'filtered' => $filtered,
             'allTags' => $this->collectTags(),
         ]);
     }
 
-    public function show(Request $request, string $slug): Response
+    public function show(Request $request, string $slug): SymfonyResponse
     {
         $update = Update::query()
             ->where('slug', $slug)
@@ -58,19 +102,58 @@ class UpdateController extends Controller
 
         $this->markSeen($request, $update);
 
-        // The body is served without its CTA frontmatter, because show.vue
-        // hands it straight to marked and a leaked block renders as a large
-        // heading of `route: ...` lines. Stripped here rather than in the
-        // browser so there is one answer to "what is this post's body", and
-        // so the admin form - which loads the model directly - still edits
-        // the real thing.
-        $this->sharePostMeta($update);
+        if ($request->header('X-Inertia')) {
+            return response('', 409)->header('X-Inertia-Location', $request->fullUrl());
+        }
 
-        $update->setAttribute('body', $update->content());
+        $more = Update::query()
+            ->published()
+            ->whereKeyNot($update->id)
+            ->orderByDesc('published_at')
+            ->limit(self::MORE_POSTS)
+            ->get()
+            ->map(fn (Update $other) => $this->card($other))
+            ->all();
 
-        return Inertia::render('updates/show', [
-            'update' => $update,
+        return response()->view('updates.show', [
+            ...$this->postMeta($update),
+            ...self::postView($update),
+            'more' => $more,
+            'preview' => false,
         ]);
+    }
+
+    /**
+     * What the post template draws, shared with the admin Preview so an
+     * unsaved post is drawn by the very same page.
+     *
+     * @return array<string, mixed>
+     */
+    public static function postView(Update $update): array
+    {
+        return [
+            'update' => $update,
+            'bodyHtml' => $update->bodyHtml(),
+            'excerptHtml' => $update->excerptHtml(),
+            'tags' => $update->topicTags(),
+        ];
+    }
+
+    /**
+     * One post as the landing page's cards show it.
+     *
+     * @return array{title:string,url:string,date:string,iso:string,excerpt:string,tags:array<int,string>}
+     */
+    private function card(Update $update): array
+    {
+        return [
+            'title' => $update->title,
+            'url' => route('updates.show', $update->slug),
+            'date' => $update->published_at->format('F j, Y'),
+            'iso' => $update->published_at->toIso8601String(),
+            'excerpt' => $update->plainExcerpt(260),
+            'tags' => $update->topicTags(),
+        ];
     }
 
     /**
@@ -107,19 +190,15 @@ class UpdateController extends Controller
     }
 
     /**
-     * Server-render this post's social and search metadata.
+     * This post's social and search metadata, for layouts/article's head.
      *
-     * This page is Inertia, and its <Head> block only runs once Vue has
-     * mounted. No link scraper executes JavaScript, so before this existed
-     * every post shipped the site-wide default card - same title, same
-     * description, same image, and an og:url pointing at the homepage, which
-     * told every scraper the canonical thing behind the link was the front
-     * page rather than the post.
+     * Every scraper and crawler reads these from the server's HTML: before
+     * they existed every post shipped the site-wide default card, with an
+     * og:url pointing at the homepage.
      *
-     * app.blade.php already had the seam for this (see the $og block there);
-     * nothing new is needed beyond filling it in.
+     * @return array<string, mixed>
      */
-    private function sharePostMeta(Update $update): void
+    private function postMeta(Update $update): array
     {
         $canonical = route('updates.show', $update->slug);
         $description = $update->plainExcerpt();
@@ -129,26 +208,33 @@ class UpdateController extends Controller
         // absolute for every scraper that reads it.
         $image = url($this->og->urlForUpdate($update, $canonical));
 
-        view()->share('og', [
-            'type' => 'article',
-            'url' => $canonical,
-            'title' => $update->title,
-            'description' => $description,
-            'image' => $image,
-            'image_alt' => $update->title,
-            'image_width' => 1200,
-            'image_height' => 630,
-            'image_type' => 'image/png',
-            'twitter_card' => 'summary_large_image',
-            'published_time' => $update->published_at?->toIso8601String(),
-            'modified_time' => $update->updated_at?->toIso8601String(),
-            'tags' => $tags,
-        ]);
+        return [
+            'metaTitle' => "{$update->title} - Overlabels",
+            'metaDescription' => $description,
+            'canonical' => $canonical,
+            'og' => [
+                'type' => 'article',
+                'title' => $update->title,
+                'image' => $image,
+                'image_alt' => $update->title,
+                'image_width' => 1200,
+                'image_height' => 630,
+                'image_type' => 'image/png',
+                'published_time' => $update->published_at?->toIso8601String(),
+                'modified_time' => $update->updated_at?->toIso8601String(),
+                'tags' => $tags,
+            ],
+            'jsonLd' => $this->postJsonLd($update, $canonical, $description, $image, $tags),
+        ];
+    }
 
-        view()->share('canonical', $canonical);
-        view()->share('pageTitle', "{$update->title} - Overlabels");
-
-        view()->share('jsonLd', [
+    /**
+     * @param  array<int, string>  $tags
+     * @return array<string, mixed>
+     */
+    private function postJsonLd(Update $update, string $canonical, string $description, string $image, array $tags): array
+    {
+        return [
             '@context' => 'https://schema.org',
             '@type' => 'BlogPosting',
             // Google drops an Article rich result whose headline runs past
@@ -164,48 +250,7 @@ class UpdateController extends Controller
             'author' => $this->publisher(),
             'publisher' => $this->publisher(),
             'keywords' => $tags === [] ? null : implode(', ', $tags),
-        ]);
-    }
-
-    /**
-     * Metadata for the index. Without it the listing claimed to be the
-     * homepage in exactly the way a post did.
-     */
-    private function shareIndexMeta(Request $request): void
-    {
-        $canonical = route('updates.index');
-        $description = 'What is new on Overlabels - features, fixes, tips and kits, written up as they ship.';
-
-        view()->share('og', [
-            'type' => 'website',
-            'url' => $canonical,
-            'title' => 'Updates - Overlabels',
-            'description' => $description,
-            'image' => url('/ogimage.jpg'),
-            'image_alt' => 'Twitch Chat Games for Downtime and BRB Breaks, with Chat Tower, Follower Bowling, Twitch Chat Overlay, Chat Checkin and Chat Emote Bubbles',
-            'twitter_card' => 'summary_large_image',
-        ]);
-
-        view()->share('pageTitle', 'Updates - Overlabels');
-
-        // Filtered and paginated views are the same collection in a different
-        // order, so they all point at the clean listing rather than competing
-        // with it. Page 2 of a search result has no business being indexed
-        // separately.
-        view()->share('canonical', $canonical);
-
-        if ($request->hasAny(['search', 'tag', 'from', 'to', 'page'])) {
-            view()->share('robots', 'noindex, follow');
-        }
-
-        view()->share('jsonLd', [
-            '@context' => 'https://schema.org',
-            '@type' => 'Blog',
-            'name' => 'Overlabels Updates',
-            'description' => $description,
-            'url' => $canonical,
-            'publisher' => $this->publisher(),
-        ]);
+        ];
     }
 
     /**
@@ -238,6 +283,9 @@ class UpdateController extends Controller
             ->flatten()
             ->unique()
             ->filter()
+            // whatsnew says where a post is shown, not what it is about.
+            ->reject(fn ($tag) => $tag === Update::CARD_TAG)
+            ->sort()
             ->values()
             ->all();
     }

@@ -8,7 +8,8 @@ use Illuminate\Support\Facades\Queue;
 uses(DatabaseTransactions::class);
 
 // The admin form's Preview: the form parked in the cache, drawn by the public
-// post page, never written to `updates` and never notifying anyone.
+// post template (updates/show.blade.php), never written to `updates` and never
+// notifying anyone.
 
 function previewAdmin(): User
 {
@@ -40,17 +41,17 @@ test('a preview renders the public post page from the form without saving a post
     expect($stored['key'])->toMatch('/^[A-Za-z0-9]{40}$/')
         ->and($stored['url'])->toBe(route('admin.updates.preview', $stored['key']));
 
-    $response = $this->actingAs($admin)->get($stored['url'])->assertOk();
-    $props = $response->viewData('page')['props'];
+    $response = $this->actingAs($admin)->get($stored['url'])->assertOk()->assertViewIs('updates.show');
+    $html = $response->getContent();
 
-    expect($response->viewData('page')['component'])->toBe('updates/show')
-        ->and($props['preview'])->toBeTrue()
-        ->and($props['update']['title'])->toBe('Christmas Roundup preview')
-        ->and($props['update']['tags'])->toBe(['highlights', 'roundup'])
-        ->and($props['update']['compiled_css'])->toBe('.text-cyan-400{color:cyan}')
+    expect($response->viewData('preview'))->toBeTrue()
+        ->and($response->viewData('update')->title)->toBe('Christmas Roundup preview')
+        ->and($response->viewData('tags'))->toBe(['highlights', 'roundup'])
+        ->and($html)->toContain('Preview - not published.')
+        ->and($html)->toContain('.text-cyan-400{color:cyan}')
         // The CTA frontmatter is stripped, as on the public page.
-        ->and($props['update']['body'])->not->toContain('route: products.index')
-        ->and($props['update']['body'])->toContain('## Hello')
+        ->and($html)->not->toContain('route: products.index')
+        ->and($html)->toContain('<h2>Hello</h2>')
         ->and(Update::count())->toBe($before);
 
     $response->assertHeader('X-Robots-Tag', 'noindex, nofollow');
@@ -68,7 +69,7 @@ test('sending the key back updates the same preview link', function () {
 
     expect($second['key'])->toBe($first['key']);
 
-    $title = $this->actingAs($admin)->get($second['url'])->viewData('page')['props']['update']['title'];
+    $title = $this->actingAs($admin)->get($second['url'])->viewData('update')->title;
 
     expect($title)->toBe('Second draft');
 });

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\UpdateController;
 use App\Jobs\SendNotifications;
 use App\Models\Update;
 use App\Models\User;
@@ -150,16 +151,17 @@ class AdminUpdateController extends Controller
             'published_at' => $data['published_at'] ?? now(),
         ]);
 
-        // Same body the public page renders: CTA frontmatter removed.
-        $update->setAttribute('body', $update->content());
-
-        view()->share('pageTitle', "Preview: {$title} - Overlabels");
-        view()->share('robots', 'noindex, nofollow');
-
-        return Inertia::render('updates/show', [
-            'update' => $update,
+        // Drawn by the public post template, so the preview is the real page.
+        // An admin opens it in a new tab from the form, never with Inertia.
+        return response()->view('updates.show', [
+            ...UpdateController::postView($update),
+            'metaTitle' => "Preview: {$title} - Overlabels",
+            'metaDescription' => $update->plainExcerpt(),
+            'canonical' => route('admin.updates.preview', $key),
+            'robots' => 'noindex, nofollow',
+            'more' => [],
             'preview' => true,
-        ])->toResponse($request)->header('X-Robots-Tag', 'noindex, nofollow');
+        ])->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     public function edit(Update $update): Response

@@ -153,6 +153,32 @@ class Update extends Model
     }
 
     /**
+     * The body as HTML, rendered on the server so a crawler reads the post.
+     *
+     * Posts used to be marked'd in the browser, which left /updates/<slug> an
+     * empty shell to anything that runs no JavaScript. GFM with raw HTML
+     * allowed matches what marked did: posts are admin-written and some carry
+     * hand-written HTML with utility classes (see compiled_css).
+     */
+    public function bodyHtml(): string
+    {
+        return self::markdownToHtml($this->content());
+    }
+
+    /** The hand-written excerpt as HTML, or '' when there is none. */
+    public function excerptHtml(): string
+    {
+        $excerpt = trim((string) $this->excerpt);
+
+        return $excerpt === '' ? '' : self::markdownToHtml($excerpt);
+    }
+
+    private static function markdownToHtml(string $markdown): string
+    {
+        return Str::markdown($markdown, ['html_input' => 'allow']);
+    }
+
+    /**
      * The post's tags minus the plumbing ones.
      *
      * `whatsnew` says where a post is shown, not what it is about, so it has

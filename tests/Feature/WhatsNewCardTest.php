@@ -393,9 +393,9 @@ it('strips the frontmatter block off the public post body', function () {
 
     $body = $this->get("/updates/{$update->slug}")
         ->assertOk()
-        ->viewData('page')['props']['update']['body'];
+        ->viewData('bodyHtml');
 
-    expect($body)->toBe("Real body copy.\n")
+    expect($body)->toBe("<p>Real body copy.</p>\n")
         ->and($body)->not->toContain('route:')
         ->and($body)->not->toContain('label:');
 });
@@ -408,9 +408,9 @@ it('leaves a body that opens with a horizontal rule completely alone', function 
 
     $body = $this->get("/updates/{$update->slug}")
         ->assertOk()
-        ->viewData('page')['props']['update']['body'];
+        ->viewData('bodyHtml');
 
-    expect($body)->toBe($raw)
+    expect($body)->toBe("<hr />\n<p>Note: this paragraph matters.</p>\n<hr />\n<p>Rest of the post.</p>\n")
         ->and($body)->toContain('this paragraph matters');
 });
 

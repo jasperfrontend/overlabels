@@ -9,7 +9,7 @@
         <a href="/#products" class="text-sm hover:text-sky-500 cursor-pointer">Twitch Chat Games</a>
         <a href="{{ route('products.show', 'twitch-chat-overlay') }}" class="text-sm hover:text-sky-500 cursor-pointer">Twitch Chat Overlay</a>
         <a href="/#how-it-works" class="text-sm hover:text-sky-500 cursor-pointer">How it works</a>
-        <a href="/#alerts" class="text-sm hover:text-sky-500 cursor-pointer">Alerts</a>
+        <a href="{{ route('updates.index') }}" class="text-sm hover:text-sky-500 cursor-pointer">Updates</a>
         <a href="/help" class="text-sm hover:text-sky-500 cursor-pointer">Help</a>
         <a href="{{ route('about') }}" class="text-sm hover:text-sky-500 cursor-pointer">About</a>
         @include('welcome.theme-toggle')
@@ -55,7 +55,7 @@
           ['href' => '/#products', 'label' => 'Twitch Chat Games'],
           ['href' => route('products.show', 'twitch-chat-overlay'), 'label' => 'Twitch Chat Overlay'],
           ['href' => '/#how-it-works', 'label' => 'How it works'],
-          ['href' => '/#alerts', 'label' => 'Alerts'],
+          ['href' => route('updates.index'), 'label' => 'Updates'],
           ['href' => '/#build', 'label' => 'Build your own'],
       ] as $item)
         <a href="{{ $item['href'] }}" data-mobile-menu-link
