@@ -268,24 +268,6 @@ const breadcrumbs = [{ title: 'Dashboard', href: '/dashboard' }];
             </component>
           </component>
 
-          <!-- Nothing to finish, nothing left to try. -->
-          <div v-else class="next-up flex flex-col items-start gap-4 border-2 border-foreground/90 bg-sidebar-accent p-6 md:p-10">
-            <p class="inline-flex items-center gap-2 font-mono text-xs font-semibold tracking-widest text-green-700 uppercase dark:text-green-400">
-              <Check class="size-4" />
-              All set
-            </p>
-            <h2 id="next-up-heading" class="text-3xl leading-tight font-bold tracking-tight text-foreground md:text-4xl">Nothing left to set up</h2>
-            <!-- Read days later, so it states what is true about Overlabels, not
-                 what the streamer is about to do. A new product is not installed
-                 yet, so it really does take this card's place. -->
-            <p class="max-w-xl text-base text-foreground">
-              You have every Overlabels product installed and ready. When we release a new one, it shows up right here.
-            </p>
-            <Link :href="route('products.index', { category: 'installed' })" class="btn btn-secondary self-start">
-              View your installed products
-              <ArrowRight class="size-4" />
-            </Link>
-          </div>
         </section>
 
         <!-- 3. What is on the stream: the games chat plays, then everything
@@ -390,8 +372,8 @@ const breadcrumbs = [{ title: 'Dashboard', href: '/dashboard' }];
           </div>
           <ul class="flex flex-col gap-3">
             <li v-for="report in props.overloadReports" :key="report.url" class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <a :href="report.url" target="_blank" rel="noopener" class="text-sm font-medium text-foreground hover:underline">
-                {{ report.summary.charAt(0).toUpperCase() + report.summary.slice(1) }}
+              <a :href="report.url" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-sm font-medium text-[#0A78BE] hover:underline dark:text-[#1DAAFF]">
+                {{ report.summary.charAt(0).toUpperCase() + report.summary.slice(1) }} <ArrowRight class="size-3.5" />
               </a>
               <span class="text-xs text-muted-foreground">
                 {{ relativeDay(report.started_at) }}, kept until

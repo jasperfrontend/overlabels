@@ -858,7 +858,7 @@ const skinControl = computed(() => (props.skin_key ? (controls[props.skin_key] ?
             <template v-if="savedPresets.length">
               <select
                 id="saved-look"
-                class="w-full cursor-pointer rounded-sm border border-border bg-background px-2 py-1.5 text-sm text-foreground"
+                class="w-full cursor-pointer border border-border bg-background px-2 py-1.5 text-sm text-foreground"
                 :value="selectedSavedId ?? ''"
                 :disabled="savedBusy"
                 aria-label="Your saved looks"
@@ -967,7 +967,7 @@ const skinControl = computed(() => (props.skin_key ? (controls[props.skin_key] ?
                 v-for="skin in skins"
                 :key="skin.value"
                 type="button"
-                class="cursor-pointer rounded-sm border px-2.5 py-1.5 text-left text-sm"
+                class="cursor-pointer border px-2.5 py-1.5 text-left text-sm"
                 :class="
                   valueOf(skin_key) === skin.value
                     ? 'border-violet-500 bg-violet-500/10 text-foreground'
@@ -1250,7 +1250,7 @@ const skinControl = computed(() => (props.skin_key ? (controls[props.skin_key] ?
 
           <div
             ref="stageEl"
-            class="relative flex h-[min(72vh,820px)] items-center justify-center overflow-hidden rounded-sm border border-border bg-background p-2"
+            class="relative flex h-[min(72vh,820px)] items-center justify-center overflow-hidden border border-border bg-background p-2"
           >
             <div :style="{ width: `${sourceSize.w * scale}px`, height: `${sourceSize.h * scale}px` }" class="relative shrink-0">
               <iframe
