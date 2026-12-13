@@ -248,8 +248,13 @@ For a command that gives something to someone, `[[[if:bot:args.0_is_sender]]]` i
 chatter named themselves, with or without the `@` and in any capitals. Swap the `0` for another number
 to check a later word, like `bot:args.1_is_sender` for `!give 50 name`:
 
+`[[[if:bot:args.0_is_user]]]` is true when that word is a real Twitch account, so a made-up name can
+be ignored instead of being passed to. Anything longer than a Twitch login can be is refused straight
+away; a real-looking name is checked with Twitch once and remembered. An empty branch makes the bot
+say nothing:
+
 ```
-[[[if:bot:args.0_is_sender]]][[[bot:from_user|mention]]] tries to pass it to... themselves. Pick someone else![[[elseif:bot:args]]][[[bot:from_user|mention]]] passes it to [[[bot:args.0|mention]]][[[else]]]Usage: !pass name[[[endif]]]
+[[[if:bot:args.0_is_sender]]][[[bot:from_user|mention]]] tries to pass it to... themselves. Pick someone else![[[elseif:bot:args.0_is_user]]][[[bot:from_user|mention]]] passes it to [[[bot:args.0|mention]]][[[elseif:bot:args]]][[[else]]]Usage: !pass name[[[endif]]]
 ```
 
 The [Conditionals](/help/conditionals) page lists every comparison. `[[[foreach]]]` is the one block

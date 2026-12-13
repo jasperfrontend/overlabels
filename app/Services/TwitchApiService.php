@@ -420,6 +420,31 @@ class TwitchApiService
     }
 
     /**
+     * Whether a Twitch login belongs to an account: true or false when Helix
+     * answered, null when it did not (an error, a rate limit). Unlike
+     * getUserByLogin(), which returns null for both, so a caller can tell
+     * "no such user" from "could not ask". Suspended accounts are not
+     * returned by Helix and so read as false.
+     *
+     * @throws Exception
+     */
+    public function loginExists(string $accessToken, string $login): ?bool
+    {
+        $response = $this->makeApiRequest(
+            $accessToken,
+            'users',
+            ['login' => strtolower($login)],
+            'check login exists'
+        );
+
+        if (! is_array($response) || ! array_key_exists('data', $response)) {
+            return null;
+        }
+
+        return ! empty($response['data']);
+    }
+
+    /**
      * @throws Exception
      */
     public function getChannelSubscribers(string $accessToken, string $userId, int $first = User::FOREACH_CAP_MAX): ?array

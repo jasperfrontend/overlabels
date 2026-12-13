@@ -91,6 +91,7 @@ class BotCommandResolver
         private readonly TwitchTokenService $tokens,
         private readonly ExpressionControlHydrator $expressions,
         private readonly StreamRaiders $raiders,
+        private readonly TwitchLoginCheck $logins,
     ) {}
 
     /**
@@ -139,17 +140,17 @@ class BotCommandResolver
 
         $reply = Conditionals::render(
             $reply,
-            fn (string $key): string => $this->lookup($key, $controls, $lists, $twitchTags, $botContext),
+            fn (string $key): string => $this->lookup($key, $controls, $lists, $twitchTags, $botContext, $dryRun),
             locale: $locale,
         );
 
         $resolved = preg_replace_callback(
             self::tagRegex(),
-            function (array $matches) use ($controls, $lists, $twitchTags, $botContext, $locale): string {
+            function (array $matches) use ($controls, $lists, $twitchTags, $botContext, $locale, $dryRun): string {
                 $key = $matches[1];
                 $pipe = ($matches[2] ?? '') !== '' ? $matches[2] : null;
                 $default = isset($matches[3]) ? trim($matches[3]) : null;
-                $value = $this->lookup($key, $controls, $lists, $twitchTags, $botContext);
+                $value = $this->lookup($key, $controls, $lists, $twitchTags, $botContext, $dryRun);
 
                 // Absence backstop: an empty value renders the literal default
                 // (verbatim, no pipe). A present value never triggers it.
@@ -179,7 +180,7 @@ class BotCommandResolver
      * @param  array<string,mixed>  $twitchTags
      * @param  array<string,mixed>  $botContext
      */
-    private function lookup(string $key, array $controls, array $lists, array $twitchTags, array $botContext): string
+    private function lookup(string $key, array $controls, array $lists, array $twitchTags, array $botContext, bool $dryRun = false): string
     {
         // Inline roll. Rolled per occurrence, so two rand tags in one message
         // give two independent numbers. A malformed range resolves empty; the
@@ -220,6 +221,10 @@ class BotCommandResolver
                 return self::argIsSender($botContext, (int) $m[1]) ? '1' : '';
             }
 
+            if ($value === null && preg_match('/^args\.(\d+)_is_user$/', $rest, $m)) {
+                return $this->argIsUser($botContext, (int) $m[1], $dryRun) ? '1' : '';
+            }
+
             return $value === null ? '' : (string) $value;
         }
 
@@ -250,6 +255,26 @@ class BotCommandResolver
         $sender = PipeFormatter::apply($sender, 'login', 'en-US');
 
         return $arg !== '' && $sender !== '' && $arg === $sender;
+    }
+
+    /**
+     * `bot:args.<n>_is_user`: whether the n-th word the chatter typed is a
+     * real Twitch account, through `|login` (no leading @, lowercase). See
+     * TwitchLoginCheck for the shape check, the cache and the outage rule.
+     * A dry run (the editor preview, the validator) never asks Twitch and
+     * goes by the shape alone.
+     *
+     * @param  array<string,mixed>  $botContext
+     */
+    private function argIsUser(array $botContext, int $index, bool $dryRun): bool
+    {
+        $login = PipeFormatter::apply((string) ($botContext['args.'.$index] ?? ''), 'login', 'en-US');
+
+        if ($dryRun) {
+            return TwitchLoginCheck::looksLikeLogin($login);
+        }
+
+        return $this->logins->exists($login);
     }
 
     /**
