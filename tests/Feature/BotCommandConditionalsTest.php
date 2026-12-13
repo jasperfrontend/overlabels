@@ -269,3 +269,65 @@ it('reports the keys conditions read', function () {
     expect(Conditionals::keys('[[[if:c:a > 1]]]x[[[elseif:bot:args.0]]]y[[[endif]]]'))
         ->toBe(['c:a', 'bot:args.0']);
 });
+
+// ──────────────────────────────────────────────────────────────────────────────
+// A pipe on the left of a condition (#349)
+// ──────────────────────────────────────────────────────────────────────────────
+
+it('formats the value a condition reads through a pipe on its key', function (string $arg) {
+    $user = condUser();
+    $reply = '[[[if:bot:args.0|login = overlabels]]]me?![[[elseif:bot:args]]]passes it to [[[bot:args.0|mention]]][[[else]]]Usage: !pass name[[[endif]]]';
+
+    expect(condResolve($user, $reply, ['args' => $arg, 'args.0' => $arg]))->toBe('me?!');
+})->with(['overlabels', '@overlabels', 'Overlabels', '@OverLabels']);
+
+it('keeps the other branches of a piped condition working', function () {
+    $user = condUser();
+    $reply = '[[[if:bot:args.0|login = overlabels]]]me?![[[elseif:bot:args]]]passes it to [[[bot:args.0|mention]]][[[else]]]Usage: !pass name[[[endif]]]';
+
+    expect(condResolve($user, $reply, ['args' => 'jasper', 'args.0' => 'jasper']))->toBe('passes it to @jasper');
+    expect(condResolve($user, $reply, []))->toBe('Usage: !pass name');
+});
+
+it('keeps the right-hand side a literal', function () {
+    $user = condUser();
+
+    expect(condResolve($user, '[[[if:bot:args.0 = overlabels|login]]]yes[[[else]]]no[[[endif]]]', ['args.0' => 'overlabels|login']))->toBe('yes');
+    expect(condResolve($user, '[[[if:bot:args.0 = overlabels|login]]]yes[[[else]]]no[[[endif]]]', ['args.0' => 'overlabels']))->toBe('no');
+});
+
+it('accepts a pipe on a bare condition', function () {
+    $user = condUser();
+
+    expect(condResolve($user, '[[[if:bot:args.0|login]]]some[[[else]]]none[[[endif]]]', ['args.0' => '@x']))->toBe('some');
+    expect(condResolve($user, '[[[if:bot:args.0|mention]]]some[[[else]]]none[[[endif]]]', []))->toBe('none');
+});
+
+it('compares a piped number numerically', function () {
+    $user = condUser();
+    condControl($user, 'score', '3.4');
+
+    expect(condResolve($user, '[[[if:c:score|round = 3]]]three[[[else]]]not[[[endif]]]'))->toBe('three');
+    expect(condResolve($user, '[[[if:c:score|round > 3]]]more[[[else]]]not more[[[endif]]]'))->toBe('not more');
+});
+
+it('leaves an absent value absent instead of formatting nothing into something', function () {
+    $user = condUser();
+
+    expect(condResolve($user, '[[[if:c:nope|round = 0]]]zero[[[else]]]empty[[[endif]]]'))->toBe('zero');
+    expect(condResolve($user, '[[[if:c:nope|round]]]set[[[else]]]unset[[[endif]]]'))->toBe('unset');
+});
+
+it('refuses an unknown formatter on the left of a condition at save time', function () {
+    $user = condUser();
+
+    expect(condSave($user, '[[[if:bot:args.0|lgoin = overlabels]]]me[[[endif]]]'))
+        ->toStartWith("REFUSED: '[[[if:bot:args.0|lgoin = overlabels]]]' uses a pipe that isn't a formatter.");
+    expect(condSave($user, '[[[if:x]]]a[[[elseif:bot:args.0|nope]]]b[[[endif]]]'))->toStartWith('REFUSED:');
+    expect(condSave($user, '[[[if:bot:args.0|login = overlabels]]]me[[[endif]]]'))->not->toStartWith('REFUSED:');
+});
+
+it('reports the key, not the pipe, as what a piped condition reads', function () {
+    expect(Conditionals::keys('[[[if:bot:args.0|login = x]]]a[[[elseif:c:wins|round]]]b[[[endif]]]'))
+        ->toBe(['bot:args.0', 'c:wins']);
+});

@@ -59,6 +59,25 @@ Compare text values using `=` and `!=` operators.
 [[[endif]]]
 ```
 
+String comparisons are exact: `Jasper` and `jasper` are different values.
+
+### Format the value before comparing
+
+Put a [formatter](/help/formatting) on the left of a condition to tidy up the value before it is
+compared. This is most useful in bot replies, where a chatter can type a name any way they like:
+
+```
+[[[if:bot:args.0|login = overlabels]]]Me?![[[else]]]Passing it to [[[bot:args.0|mention]]][[[endif]]]
+```
+
+`|login` drops a leading `@` and lowercases, so `overlabels`, `@overlabels` and `Overlabels` all
+match. `|lowercase` does the same for any text. The right-hand side is always compared exactly as
+written, so put the value there in the form the formatter produces.
+
+`|round` works for numbers (`[[[if:c:score|round >= 3]]]`). Formatters that add separators or
+symbols, like `|number` and `|currency`, turn the value into text such as `1,234`, which then
+compares as text, not as a number.
+
 ### Event-based Conditionals
 
 Use event data in alert templates to create dynamic alerts based on donation/subscription amounts, viewer

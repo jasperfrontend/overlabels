@@ -1,5 +1,24 @@
 # Changelog - December 2026
 
+## OL-2612-022 - December 13th, 2026 - feat(conditions): a pipe on the left of a condition formats the value before comparing
+
+A condition can now tidy up the value it reads before comparing it:
+`[[[if:bot:args.0|login = overlabels]]]`. A `!pass` command that answers differently when someone
+passes to the bot used to need the same branch twice (`overlabels` and `@overlabels`) and still
+missed `Overlabels`, because comparisons are exact. `|login` drops the `@` and lowercases, so one
+branch covers all three. Issue #349.
+
+- **Every place conditions run.** Bot replies, alert TTS and chat lines, the Living Title, overlays
+  and `enabled_if` on control knobs. The server and the overlay apply the same formatter, so a
+  condition reads the same everywhere.
+- **The right-hand side stays a literal.** Only the value being read is formatted.
+- **Nothing stays nothing.** An absent value is not run through the formatter, so `|round` cannot
+  turn an empty value into "0" and make a bare condition true.
+- **Typos are refused at save time.** `[[[if:bot:args.0|lgoin = x]]]` used to resolve silently and
+  never fire; saving it now says which formatters exist.
+- `|number`, `|currency` and the other locale formatters turn a number into text like `1,234`, which
+  then compares as text. `/help/conditionals` says so; `|round` is the one to use for numbers.
+
 ## OL-2612-021 - December 12th, 2026 - feat(templates): an import page that explains the .md and takes pasted text
 
 "Import .md" on `/templates` used to open a file picker with no word about what file it wanted. It

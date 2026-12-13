@@ -174,18 +174,45 @@ final class Dsl
      * differently here only because conditionPattern() above already matches
      * the whole `[[[if:...]]]` tag for the allowlist extractor.
      *
-     * Capture groups: 1 - key, 2 - operator, 3 - value.
+     * The key may carry one pipe (`bot:args.0|login = overlabels`), which
+     * formats the value read before it is compared. The right-hand side is
+     * always a literal.
+     *
+     * Capture groups: 1 - key, 2 - pipe (may be empty), 3 - operator, 4 - value.
      */
     public static function conditionBodyPattern(string $flags = ''): string
     {
-        $keyStart = self::lex('keyStart');
-        $keyRest = self::lex('keyRest');
         $ops = implode('|', array_map(
             fn (string $op): string => preg_quote($op, '/'),
             self::comparisonOperators(),
         ));
 
-        return '/^(['.$keyStart.']['.$keyRest.']*)\s*('.$ops.')\s*(.+)$/'.$flags;
+        return '/^'.self::conditionSubject().'\s*('.$ops.')\s*(.+)$/'.$flags;
+    }
+
+    /**
+     * A bare condition: a key with an optional pipe and nothing else
+     * (`c:flag`, `bot:args.0|login`). Counterpart of conditionBarePattern()
+     * in resources/js/utils/dsl.ts.
+     *
+     * Capture groups: 1 - key, 2 - pipe (may be empty).
+     */
+    public static function conditionBarePattern(string $flags = ''): string
+    {
+        return '/^'.self::conditionSubject().'$/'.$flags;
+    }
+
+    /** Key plus optional pipe, as groups 1 and 2. */
+    private static function conditionSubject(): string
+    {
+        $keyStart = self::lex('keyStart');
+        $keyRest = self::lex('keyRest');
+        $pipeOp = self::lex('pipeOperator');
+        $pipeArgs = self::lex('pipeArgs');
+        $pipeEnd = self::lex('pipeArgsEnd');
+
+        return '(['.$keyStart.']['.$keyRest.']*)'
+            .'(?:'.$pipeOp.'(['.$pipeArgs.']*['.$pipeEnd.']))?';
     }
 
     /**

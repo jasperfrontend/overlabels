@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Services\Messages\PipeFormatter;
+
 /**
  * Server-side `[[[if:...]]]` / `[[[elseif:...]]]` / `[[[else]]]` / `[[[endif]]]`
  * for one-line text sinks - today, bot command replies.
@@ -33,8 +35,9 @@ final class Conditionals
     /**
      * @param  callable(string):string  $lookup  Resolves a condition key to its
      *                                           string value ('' for absent).
+     * @param  string  $locale  For a pipe on a condition's key, as the tag pass.
      */
-    public static function render(string $text, callable $lookup, int $depth = 0): string
+    public static function render(string $text, callable $lookup, int $depth = 0, string $locale = 'en-US'): string
     {
         if ($depth > Dsl::maxNestingDepth()) {
             return $text;
@@ -64,8 +67,8 @@ final class Conditionals
             $inner = substr($text, $token['end'], $endif['index'] - $token['end']);
 
             foreach (self::splitTopLevel($inner, $token['condition']) as $branch) {
-                if ($branch['condition'] === null || self::evaluate($branch['condition'], $lookup)) {
-                    $out .= self::render($branch['content'], $lookup, $depth + 1);
+                if ($branch['condition'] === null || self::evaluate($branch['condition'], $lookup, $locale)) {
+                    $out .= self::render($branch['content'], $lookup, $depth + 1, $locale);
                     break;
                 }
             }
@@ -111,7 +114,8 @@ final class Conditionals
      * an open `if` in front of it, `else` is the last branch, and there is no
      * `foreach`. Otherwise one problem, the first found, as
      * `['problem' => ..., 'snippet' => ...]` where problem is one of
-     * `unclosed_if`, `stray`, `after_else`, `foreach` and snippet is the
+     * `unclosed_if`, `stray`, `after_else`, `foreach`, `unknown_pipe` (a pipe
+     * on a condition's key that names no formatter) and snippet is the
      * offending token as written.
      *
      * @return array{problem:string,snippet:string}|null
@@ -123,6 +127,10 @@ final class Conditionals
 
         foreach (self::tokens($text) as $token) {
             $snippet = $token['snippet'];
+
+            if (isset($token['condition']) && self::unknownPipe($token['condition']) !== null) {
+                return ['problem' => 'unknown_pipe', 'snippet' => $snippet];
+            }
 
             switch ($token['kind']) {
                 case 'if':
@@ -182,6 +190,7 @@ final class Conditionals
             'unclosed_if' => "'$snippet' has no [[[endif]]] to close it, so I can't tell where the condition ends. Put [[[endif]]] after the text it controls.",
             'stray' => "'$snippet' has no [[[if:...]]] in front of it. Every else, elseif and endif belongs to an if that comes before it.",
             'after_else' => "'$snippet' comes after [[[else]]], and else is always the last branch before [[[endif]]].",
+            'unknown_pipe' => "'$snippet' uses a pipe that isn't a formatter. On the left of a condition you can use |".implode(', |', Dsl::formatterNames()).'.',
             default => "'$snippet' is for overlays. A message is one line, so loops don't work here - conditions like [[[if:c:wins > 3]]] do.",
         };
     }
@@ -202,23 +211,45 @@ final class Conditionals
     /**
      * @param  callable(string):string  $lookup
      */
-    private static function evaluate(string $condition, callable $lookup): bool
+    private static function evaluate(string $condition, callable $lookup, string $locale): bool
     {
         $condition = trim($condition);
 
         if (preg_match(Dsl::conditionBodyPattern(), $condition, $m)) {
-            $value = (string) $lookup($m[1]);
-            $operator = $m[2] === '=' ? '==' : $m[2];
+            $value = self::read($m[1], $m[2], $lookup, $locale);
+            $operator = $m[3] === '=' ? '==' : $m[3];
             // Quotes are optional around the right-hand side, like the overlay.
-            $compare = preg_replace('/^["\']|["\']$/', '', trim($m[3])) ?? '';
+            $compare = preg_replace('/^["\']|["\']$/', '', trim($m[4])) ?? '';
 
             return self::compare($value, $operator, $compare);
         }
 
-        // Bare key: truthy unless absent, 'false' or '0'.
-        $value = (string) $lookup($condition);
+        // Bare key: truthy unless absent, 'false' or '0'. A bare condition
+        // that is not a key (spaces in it, say) is looked up as written and
+        // resolves to nothing, as it always has.
+        $value = preg_match(Dsl::conditionBarePattern(), $condition, $m)
+            ? self::read($m[1], $m[2] ?? '', $lookup, $locale)
+            : (string) $lookup($condition);
 
         return $value !== '' && $value !== 'false' && $value !== '0';
+    }
+
+    /**
+     * The value a condition reads, through its pipe when it has one. An
+     * absent value stays absent: a formatter would otherwise turn nothing
+     * into something (`|round` makes '' into "0", `|mention` into "@").
+     *
+     * @param  callable(string):string  $lookup
+     */
+    private static function read(string $key, string $pipe, callable $lookup, string $locale): string
+    {
+        $value = (string) $lookup($key);
+
+        if ($pipe === '' || $value === '') {
+            return $value;
+        }
+
+        return PipeFormatter::apply($value, $pipe, $locale);
     }
 
     private static function compare(string $value, string $operator, string $compare): bool
@@ -373,17 +404,40 @@ final class Conditionals
         return $branches;
     }
 
+    /**
+     * The formatter name of a condition's pipe when it names none, else null
+     * (no pipe, or a known one). Unknown pipes pass a value through unchanged,
+     * so without this a typo would compare the raw value and never say so.
+     */
+    private static function unknownPipe(string $condition): ?string
+    {
+        $condition = trim($condition);
+
+        if (! preg_match(Dsl::conditionBodyPattern(), $condition, $m)
+            && ! preg_match(Dsl::conditionBarePattern(), $condition, $m)) {
+            return null;
+        }
+
+        $pipe = trim($m[2] ?? '');
+
+        if ($pipe === '') {
+            return null;
+        }
+
+        $name = strtolower(trim(explode(':', $pipe, 2)[0]));
+
+        return Dsl::isFormatter($name) ? null : $name;
+    }
+
     private static function conditionKey(string $condition): ?string
     {
         $condition = trim($condition);
 
-        if (preg_match(Dsl::conditionBodyPattern(), $condition, $m)) {
+        if (preg_match(Dsl::conditionBodyPattern(), $condition, $m)
+            || preg_match(Dsl::conditionBarePattern(), $condition, $m)) {
             return $m[1];
         }
 
-        $keyStart = Dsl::spec()['lexical']['keyStart'];
-        $keyRest = Dsl::spec()['lexical']['keyRest'];
-
-        return preg_match('/^['.$keyStart.']['.$keyRest.']*$/', $condition) ? $condition : null;
+        return null;
     }
 }

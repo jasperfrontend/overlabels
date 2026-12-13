@@ -60,14 +60,33 @@ export function blockTokenPattern(flags = 'g'): RegExp {
   return new RegExp(lex.open + `(if:(${body})|elseif:(${body})|else|endif|foreach:(${body})|endforeach)` + lex.close, flags);
 }
 
+/** Key plus optional pipe, as groups 1 and 2. */
+function conditionSubject(): string {
+  return `([${lex.keyStart}][${lex.keyRest}]*)` + `(?:${lex.pipeOperator}([${lex.pipeArgs}]*[${lex.pipeArgsEnd}]))?`;
+}
+
 /**
- * Matches a full condition: key, then an optional operator and value.
+ * Matches a comparison condition: key, an optional pipe on the key, then
+ * operator and value (`bot:args.0|login = overlabels`). The pipe formats the
+ * value read before it is compared; the right-hand side is always a literal.
  * Operators are alternated longest-first so `>=` wins over `>`.
+ *
+ * Capture groups: 1 - key, 2 - pipe (may be undefined), 3 - operator, 4 - value.
+ * Counterpart of Dsl::conditionBodyPattern() in PHP.
  */
 export function conditionPattern(): RegExp {
   const ops = spec.comparisonOperators.map((op) => op.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
 
-  return new RegExp(`^([${lex.keyStart}][${lex.keyRest}]*)\\s*(${ops})\\s*(.+)$`);
+  return new RegExp(`^${conditionSubject()}\\s*(${ops})\\s*(.+)$`);
+}
+
+/**
+ * Matches a bare condition: a key with an optional pipe and nothing else.
+ * Capture groups: 1 - key, 2 - pipe (may be undefined).
+ * Counterpart of Dsl::conditionBarePattern() in PHP.
+ */
+export function conditionBarePattern(): RegExp {
+  return new RegExp(`^${conditionSubject()}$`);
 }
 
 export type FormatterName = keyof typeof spec.formatters;

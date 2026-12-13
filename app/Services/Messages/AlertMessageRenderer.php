@@ -220,6 +220,7 @@ class AlertMessageRenderer
         $message = Conditionals::render(
             $message,
             fn (string $key): string => $this->lookup($key, $controls, $templateData),
+            locale: $locale,
         );
 
         $resolved = preg_replace_callback(

@@ -133,9 +133,9 @@ class ControlConditions
     private static function split(string $condition): array
     {
         if (preg_match(Dsl::conditionBodyPattern(), $condition, $m)) {
-            $value = preg_replace('/^["\']|["\']$/', '', trim($m[3])) ?? '';
+            $value = preg_replace('/^["\']|["\']$/', '', trim($m[4])) ?? '';
 
-            return [$m[1], $m[2] === '=' ? '==' : $m[2], $value];
+            return [$m[1], $m[3] === '=' ? '==' : $m[3], $value];
         }
 
         return [$condition, null, null];

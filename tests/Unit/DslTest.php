@@ -168,12 +168,25 @@ it('splits a condition body into key, operator and value, longest operator first
 
     expect(array_slice($m, 1))->toBe($expected);
 })->with([
-    'gte' => ['c:wins >= 10', ['c:wins', '>=', '10']],
-    'neq no spaces' => ['c:wins!=1', ['c:wins', '!=', '1']],
-    'eq string' => ['bot:args.0 = hello there', ['bot:args.0', '=', 'hello there']],
-    'hyphen key' => ['my-tag < 3', ['my-tag', '<', '3']],
+    'gte' => ['c:wins >= 10', ['c:wins', '', '>=', '10']],
+    'neq no spaces' => ['c:wins!=1', ['c:wins', '', '!=', '1']],
+    'eq string' => ['bot:args.0 = hello there', ['bot:args.0', '', '=', 'hello there']],
+    'hyphen key' => ['my-tag < 3', ['my-tag', '', '<', '3']],
+    'pipe on the key' => ['bot:args.0|login = overlabels', ['bot:args.0', 'login', '=', 'overlabels']],
+    'pipe with args' => ['c:score|round:2 >= 3', ['c:score', 'round:2', '>=', '3']],
+    'pipe on the right stays literal' => ['bot:args.0 = overlabels|login', ['bot:args.0', '', '=', 'overlabels|login']],
 ]);
 
 it('leaves a bare condition unmatched so it is evaluated for truthiness', function () {
     expect(preg_match(Dsl::conditionBodyPattern(), 'c:flag'))->toBe(0);
+});
+
+it('splits a bare condition into key and optional pipe', function () {
+    preg_match(Dsl::conditionBarePattern(), 'c:flag', $m);
+    expect(array_slice($m, 1))->toBe(['c:flag']);
+
+    preg_match(Dsl::conditionBarePattern(), 'bot:args.0|login', $m);
+    expect(array_slice($m, 1))->toBe(['bot:args.0', 'login']);
+
+    expect(preg_match(Dsl::conditionBarePattern(), 'two words'))->toBe(0);
 });

@@ -140,6 +140,7 @@ class BotCommandResolver
         $reply = Conditionals::render(
             $reply,
             fn (string $key): string => $this->lookup($key, $controls, $lists, $twitchTags, $botContext),
+            locale: $locale,
         );
 
         $resolved = preg_replace_callback(

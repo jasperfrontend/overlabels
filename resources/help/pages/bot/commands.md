@@ -241,6 +241,9 @@ other tag:
 !ol cmd add wins Jasper has won [[[counter:wins]]] time[[[if:c:wins != 1]]]s[[[endif]]]
 ```
 
+A formatter on the left of a condition tidies up what a chatter typed before it is compared, so
+`[[[if:bot:args.0|login = overlabels]]]` matches `overlabels`, `@overlabels` and `Overlabels` alike.
+
 The [Conditionals](/help/conditionals) page lists every comparison. `[[[foreach]]]` is the one block
 that doesn't work in chat - a reply is one line, so there's nothing to repeat into - and saving a
 command that uses it is refused with a reason.

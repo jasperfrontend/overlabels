@@ -3,7 +3,7 @@
  * Safely processes conditional logic without server-side evaluation
  */
 
-import { blockTokenPattern, conditionPattern, MAX_NESTING_DEPTH } from '@/utils/dsl';
+import { blockTokenPattern, conditionBarePattern, conditionPattern, MAX_NESTING_DEPTH } from '@/utils/dsl';
 import { applyFormatter } from '@/utils/formatters';
 import { encodeHtml, TAG_REGEX } from '@/utils/tagParser';
 
@@ -15,6 +15,8 @@ interface ConditionalBlock {
 
 interface ParsedCondition {
   variable: string;
+  /** A pipe on the key (`bot:args.0|login`), applied to the value read before comparing. */
+  pipe?: string;
   operator?: string;
   value?: string;
   isBoolean: boolean;
@@ -63,6 +65,7 @@ const TOKEN_REGEX = blockTokenPattern('g');
 // the key character class matches plain tag keys exactly - including hyphens,
 // which the old inline pattern rejected (spec D5).
 const CONDITION_REGEX = conditionPattern();
+const CONDITION_BARE_REGEX = conditionBarePattern();
 
 /**
  * Return the next token at or after `fromIndex` in string `s`, or null.
@@ -423,15 +426,19 @@ export function useConditionalTemplates() {
     if (comparisonMatch) {
       return {
         variable: comparisonMatch[1],
-        operator: comparisonMatch[2] === '=' ? '==' : comparisonMatch[2], // Convert = to ==
-        value: comparisonMatch[3].trim().replace(/^["']|["']$/g, ''), // Remove quotes if present
+        pipe: comparisonMatch[2] || undefined,
+        operator: comparisonMatch[3] === '=' ? '==' : comparisonMatch[3], // Convert = to ==
+        value: comparisonMatch[4].trim().replace(/^["']|["']$/g, ''), // Remove quotes if present
         isBoolean: false,
       };
     }
 
-    // Otherwise treat as boolean
+    // Otherwise treat as boolean. A bare condition that is not a key (spaces
+    // in it, say) is looked up as written and resolves to nothing.
+    const bareMatch = condition.match(CONDITION_BARE_REGEX);
     return {
-      variable: condition,
+      variable: bareMatch ? bareMatch[1] : condition,
+      pipe: bareMatch?.[2] || undefined,
       isBoolean: true,
     };
   };
@@ -439,8 +446,16 @@ export function useConditionalTemplates() {
   /**
    * Evaluate a condition against provided data
    */
-  const evaluateCondition = (condition: ParsedCondition, data: Record<string, any>): boolean => {
-    const variableValue = resolvePath(data, condition.variable);
+  const evaluateCondition = (condition: ParsedCondition, data: Record<string, any>, locale: string = 'en-US'): boolean => {
+    let variableValue = resolvePath(data, condition.variable);
+
+    // A pipe on the key formats the value read, exactly as the tag pass would.
+    // An absent value stays absent: a formatter would otherwise turn nothing
+    // into something (`|round` makes '' into "0", `|mention` into "@").
+    // Same rule as Conditionals::read() in PHP.
+    if (condition.pipe && variableValue !== undefined && variableValue !== null && variableValue !== '') {
+      variableValue = applyFormatter(String(variableValue), condition.pipe, locale);
+    }
 
     // Boolean evaluation
     if (condition.isBoolean) {
@@ -580,7 +595,7 @@ export function useConditionalTemplates() {
         }
         if (block.condition) {
           const parsed = parseCondition(block.condition);
-          if (evaluateCondition(parsed, data)) {
+          if (evaluateCondition(parsed, data, options.locale ?? 'en-US')) {
             selected = block.content;
             break;
           }
@@ -605,7 +620,7 @@ export function useConditionalTemplates() {
    *
    * `options.locale` and `options.encode` are used only for resolving
    * foreach-scoped tokens (`alias.*`, `loop.*`) whose lifetime is confined to
-   * the loop body. Non-scoped tokens are left for the caller's main tag
+   * the loop body, and (locale only) for a pipe on a condition's key. Non-scoped tokens are left for the caller's main tag
    * substitution pass.
    */
   const processTemplate = (template: string, data: Record<string, any>, options: ProcessOptions = {}): string => {

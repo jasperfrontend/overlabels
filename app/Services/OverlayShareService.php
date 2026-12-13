@@ -93,6 +93,7 @@ class OverlayShareService
     {
         $blockPattern = Dsl::blockTokenPattern();
         $conditionBody = Dsl::conditionBodyPattern();
+        $conditionBare = Dsl::conditionBarePattern();
         $keys = [];
         $locals = ['loop', 'raw'];
 
@@ -105,7 +106,9 @@ class OverlayShareService
                 $condition = trim(($token[2] ?? '') !== '' ? $token[2] : ($token[3] ?? ''));
 
                 if ($condition !== '') {
-                    $keys[] = preg_match($conditionBody, $condition, $parts) ? $parts[1] : $condition;
+                    $keys[] = preg_match($conditionBody, $condition, $parts) || preg_match($conditionBare, $condition, $parts)
+                        ? $parts[1]
+                        : $condition;
 
                     continue;
                 }
