@@ -374,3 +374,29 @@ it('renders 1 or nothing as a plain tag', function () {
 
     expect(condResolve($user, '[[[bot:args.0_is_sender]]]|[[[bot:args.1_is_sender]]]', $context))->toBe('1|');
 });
+
+// ──────────────────────────────────────────────────────────────────────────────
+// The editor preview: what CoolChatter types picks the branch
+// ──────────────────────────────────────────────────────────────────────────────
+
+it('previews the branch for what the pretend chatter typed', function (?string $args, string $expected) {
+    $user = condUser();
+    $reply = '[[[if:bot:args.0_is_sender]]]self[[[elseif:bot:args.0|login = overlabels]]]bot[[[elseif:bot:args.0_is_user]]]to [[[bot:args.0]]] [[[bot:args.1]]][[[elseif:bot:args]]][[[else]]]usage[[[endif]]]';
+    $payload = ['reply' => $reply];
+
+    if ($args !== null) {
+        $payload['args'] = $args;
+    }
+
+    test()->actingAs($user)
+        ->postJson(route('settings.bot.commands.preview'), $payload)
+        ->assertOk()
+        ->assertJsonPath('resolved', $expected);
+})->with([
+    'nothing sent keeps the sample words' => [null, 'to sample arg'],
+    'yourself' => ['@CoolChatter', 'self'],
+    'the bot' => ['Overlabels', 'bot'],
+    'someone, split into words' => ['  xqc   hello ', 'to xqc hello'],
+    'gibberish' => [str_repeat('x', 40), ''],
+    'empty means typed nothing' => ['', 'usage'],
+]);

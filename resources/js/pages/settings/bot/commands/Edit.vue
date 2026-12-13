@@ -70,7 +70,7 @@ const form = useForm({
   command: props.command?.command ?? '',
   permission_level: props.command?.permission_level ?? 'everyone',
   cooldown_seconds: props.command?.cooldown_seconds ?? 0,
-  reply: props.command?.reply ?? 'Hi [[[bot:from_user|mention]]]!',
+  reply: props.command?.reply ?? '',
   enabled: props.command?.enabled ?? true,
   destroy_hours: remainingHours(props.command?.destroy_at),
 });
@@ -105,6 +105,9 @@ const livePreview = ref(readLivePreviewPref());
 // True when the reply changed since the last render while live preview
 // is off, so the shown output is stale and worth a manual refresh.
 const previewStale = ref(false);
+// What the pretend chatter typed after the command. Editing it is how an
+// author walks through every branch of a conditional reply.
+const previewArgs = ref('sample arg one two');
 
 function readLivePreviewPref(): boolean {
   try {
@@ -130,6 +133,7 @@ async function refreshPreview() {
   try {
     const { data } = await axios.post('/settings/bot/commands/preview', {
       reply: form.reply,
+      args: previewArgs.value,
     });
     previewOutput.value = data.resolved;
     previewLength.value = data.length;
@@ -144,7 +148,7 @@ async function refreshPreview() {
 refreshPreview();
 
 watch(
-  () => form.reply,
+  () => [form.reply, previewArgs.value],
   () => {
     if (!livePreview.value) {
       previewStale.value = true;
@@ -257,6 +261,11 @@ const startsWithSlash = computed(() => (form.reply ?? '').trimStart().startsWith
                 Live preview
               </label>
             </div>
+            <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
+              <label for="preview_args" class="text-xs text-foreground/60">CoolChatter types</label>
+              <span class="font-mono text-foreground/60">!{{ form.command || 'command' }}</span>
+              <input id="preview_args" v-model="previewArgs" maxlength="500" placeholder="(nothing)" class="input-border min-w-0 flex-1 font-mono" />
+            </div>
             <!--
               The content stays mounted across refreshes - we never swap it for
               a "Resolving..." line. Collapsing multi-line output to one line and
@@ -277,7 +286,8 @@ const startsWithSlash = computed(() => (form.reply ?? '').trimStart().startsWith
             </div>
             <div class="mt-3 flex flex-wrap items-end justify-between gap-2">
               <p class="text-xs text-foreground/60">
-                Bot context shown as <code class="text-foreground/80">CoolChatter</code> with sample args. Twitch tags resolve to empty in preview.
+                Change what CoolChatter types to try each branch. Twitch tags resolve to empty in preview, and
+                <code class="text-foreground/80">_is_user</code> only checks that a name could be a Twitch login.
               </p>
               <div v-if="!livePreview" class="flex items-center gap-2">
                 <span v-if="previewStale" class="text-xs text-amber-400">edited</span>

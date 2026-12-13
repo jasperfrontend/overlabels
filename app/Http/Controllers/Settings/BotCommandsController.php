@@ -141,20 +141,26 @@ class BotCommandsController extends Controller
     {
         $data = $request->validate([
             'reply' => 'required|string|max:5000',
+            // What the pretend chatter typed after the command, so each branch
+            // of a reply can be tried. Absent = the sample words; empty = none.
+            'args' => 'nullable|string|max:500',
         ]);
+
+        $args = $request->has('args') ? trim((string) ($data['args'] ?? '')) : 'sample arg one two';
 
         $stubContext = [
             'from_user' => 'CoolChatter',
             'from_user_login' => 'coolchatter',
             'from_user_id' => '12345',
             'command' => '!preview',
-            'args' => 'sample arg one two',
+            'args' => $args,
             'channel' => strtolower($request->user()->twitch_data['login'] ?? 'channel'),
-            'args.0' => 'sample',
-            'args.1' => 'arg',
-            'args.2' => 'one',
-            'args.3' => 'two',
         ];
+
+        // Split exactly as BotCommandService::buildBotContext() does at fire time.
+        foreach ($args === '' ? [] : preg_split('/\s+/', $args) as $i => $token) {
+            $stubContext["args.$i"] = $token;
+        }
 
         $resolved = $this->resolver->resolve(
             $request->user(),
