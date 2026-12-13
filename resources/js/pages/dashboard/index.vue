@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { ArrowRight, Check, Radio, Sparkles, Zap } from '@lucide/vue';
+import { ArrowRight, Radio, Sparkles, Zap } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import EventsTable from '@/components/EventsTable.vue';
 import ProductIcon from '@/components/product-icons/ProductIcon.vue';
@@ -267,7 +267,6 @@ const breadcrumbs = [{ title: 'Dashboard', href: '/dashboard' }];
               </div>
             </component>
           </component>
-
         </section>
 
         <!-- 3. What is on the stream: the games chat plays, then everything
@@ -372,7 +371,12 @@ const breadcrumbs = [{ title: 'Dashboard', href: '/dashboard' }];
           </div>
           <ul class="flex flex-col gap-3">
             <li v-for="report in props.overloadReports" :key="report.url" class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <a :href="report.url" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-sm font-medium text-[#0A78BE] hover:underline dark:text-[#1DAAFF]">
+              <a
+                :href="report.url"
+                target="_blank"
+                rel="noopener"
+                class="inline-flex items-center gap-1 text-sm font-medium text-[#0A78BE] hover:underline dark:text-[#1DAAFF]"
+              >
                 {{ report.summary.charAt(0).toUpperCase() + report.summary.slice(1) }} <ArrowRight class="size-3.5" />
               </a>
               <span class="text-xs text-muted-foreground">
