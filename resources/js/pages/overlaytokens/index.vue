@@ -72,6 +72,37 @@ const form = ref<{
   abilities: ['read'],
 });
 
+/**
+ * Write is ticked only after a warning. Almost nothing needs it: overlays only
+ * read, and a token handed to a realtime app should never carry it. The warning
+ * replaces the form inside this modal rather than using the shared confirm
+ * dialog, which renders behind a Modal. Unticking needs no warning.
+ */
+const hasWrite = computed(() => form.value.abilities.includes('write'));
+const confirmingWrite = ref(false);
+
+const toggleWrite = (event: Event) => {
+  const box = event.target as HTMLInputElement;
+
+  if (!box.checked) {
+    form.value.abilities = form.value.abilities.filter((a) => a !== 'write');
+    return;
+  }
+
+  box.checked = false;
+  confirmingWrite.value = true;
+};
+
+const grantWrite = () => {
+  if (!hasWrite.value) form.value.abilities = [...form.value.abilities, 'write'];
+  confirmingWrite.value = false;
+};
+
+const closeCreateModal = () => {
+  showCreateModal.value = false;
+  confirmingWrite.value = false;
+};
+
 /** Keep form.allowed_ips in sync with ipInput */
 watch(ipInput, (v) => {
   form.value.allowed_ips = v
@@ -225,8 +256,29 @@ const formatDate = (date: string | null | undefined) => (date ? new Date(date).t
       </div>
 
       <!-- Create Token Modal -->
-      <Modal :show="showCreateModal" @close="showCreateModal = false" closeable class="margin-auto z-50">
-        <div class="p-6">
+      <Modal :show="showCreateModal" @close="closeCreateModal" closeable class="margin-auto z-50">
+        <div v-if="confirmingWrite" class="p-6" role="alertdialog" aria-labelledby="write-warning-title">
+          <h2 id="write-warning-title" class="text-lg font-semibold">Give this token Write access?</h2>
+          <p class="mt-2 text-sm text-foreground">Are you 100% sure this token needs Write? In most cases it does not.</p>
+          <p class="mt-3 text-sm text-foreground">Write lets anyone holding this token mute your alerts and replay past alerts on your stream.</p>
+          <p class="mt-3 text-sm font-medium text-foreground">You do not need Write for:</p>
+          <ul class="mt-1 list-disc space-y-1 pl-5 text-sm text-foreground">
+            <li>An overlay in OBS. Overlays only read.</li>
+            <li>
+              Realtime data: a page, script or app reading your live data.
+              <strong class="text-red-400">Giving a realtime token Write access is a VERY BAD IDEA.</strong>
+              Those tokens end up in code, apps and other people's hands.
+            </li>
+          </ul>
+          <p class="mt-3 text-sm text-muted-foreground">
+            Only tick Write for a token you keep to yourself, to mute or replay alerts from the events feed.
+          </p>
+          <div class="mt-6 flex justify-end space-x-2">
+            <button @click="grantWrite" class="btn btn-sm btn-danger">Yes, give it Write</button>
+            <button @click="confirmingWrite = false" class="btn btn-sm btn-primary">Keep it read-only</button>
+          </div>
+        </div>
+        <div v-else class="p-6">
           <h2 class="text-lg font-semibold">Create a fresh access token</h2>
           <p class="mb-4 text-sm text-amber-500">Keep it safe, don't leak it on your stream.</p>
           <div class="space-y-4">
@@ -257,14 +309,14 @@ const formatDate = (date: string | null | undefined) => (date ? new Date(date).t
                   <span class="ml-2 text-sm">Read (Can only read your data)</span>
                 </label>
                 <label class="flex items-center">
-                  <input type="checkbox" value="write" v-model="form.abilities" class="rounded" />
+                  <input type="checkbox" :checked="hasWrite" @change="toggleWrite" class="rounded" />
                   <span class="ml-2 text-sm">Write (Can read, but also write data, eg. settings)</span>
                 </label>
               </div>
             </div>
 
             <div class="flex justify-end space-x-2">
-              <button @click="showCreateModal = false" class="btn btn-sm btn-chill">Cancel</button>
+              <button @click="closeCreateModal" class="btn btn-sm btn-chill">Cancel</button>
               <button @click="createToken" :disabled="!form.name" class="btn btn-sm btn-primary">
                 <KeyRound class="mr-2 size-3.5 shrink-0" /> Create token
               </button>
