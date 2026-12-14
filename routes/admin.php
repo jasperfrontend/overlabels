@@ -33,6 +33,7 @@ Route::prefix('admin')
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
         Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show')->withTrashed();
         Route::patch('/users/{user}/role', [AdminUserController::class, 'updateRole'])->name('users.role')->withTrashed();
+        Route::patch('/users/{user}/seen', [AdminUserController::class, 'updateSeen'])->name('users.seen')->withTrashed();
         Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
         Route::post('/users/{user}/restore', [AdminUserController::class, 'restore'])->name('users.restore')->withTrashed();
         Route::post('/users/{user}/integration-seed/{service}', [AdminUserController::class, 'updateIntegrationSeed'])

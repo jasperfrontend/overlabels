@@ -63,6 +63,7 @@ class AdminUserController extends Controller
                 Column::number('twitch_followers_total', 'Followers')->field('users.twitch_followers_total')->sortable(),
                 Column::date('created_at', 'Joined')->field('users.created_at')->sortable(),
                 Column::boolean('bot_enabled', 'Bot')->field('users.bot_enabled')->sortable(),
+                Column::boolean('seen', 'Seen')->field("COALESCE((users.preferences->>'admin_seen')::boolean, false)")->sortable(),
             ])
             ->toggle('include_deleted', 'Include deleted', fn ($q, bool $on) => $on ? $q : $q->whereNull('users.deleted_at'))
             ->defaultSort('created_at', 'desc')
@@ -82,6 +83,7 @@ class AdminUserController extends Controller
                 'overlay_access_tokens_count' => $user->overlay_access_tokens_count,
                 'twitch_followers_total' => $user->twitch_followers_total,
                 'warned_before' => $user->warned_before,
+                'seen' => (bool) $user->preference('admin_seen', false),
             ])
             ->resolve($request));
     }
@@ -182,6 +184,21 @@ class AdminUserController extends Controller
         ], $request);
 
         return back()->with('message', 'Role updated successfully.');
+    }
+
+    /**
+     * "Seen": an admin has looked at this account's Twitch channel. A note for
+     * the admin only - it grants and takes away nothing anywhere else.
+     */
+    public function updateSeen(Request $request, int $id): RedirectResponse
+    {
+        $user = User::withTrashed()->findOrFail($id);
+
+        $validated = $request->validate(['seen' => 'required|boolean']);
+
+        $user->setPreference('admin_seen', (bool) $validated['seen'])->save();
+
+        return back();
     }
 
     public function destroy(Request $request, int $id, UserDeletionService $deletion): RedirectResponse

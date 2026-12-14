@@ -116,12 +116,51 @@ test('rows carry only the projected fields', function () {
             ->component('admin/users/index')
             ->where('rows.data.0', fn ($row) => collect($row)->keys()->sort()->values()->all() === [
                 'bot_enabled', 'created_at', 'deleted_at', 'id', 'is_system_user', 'name',
-                'overlay_access_tokens_count', 'overlay_templates_count', 'role',
+                'overlay_access_tokens_count', 'overlay_templates_count', 'role', 'seen',
                 'twitch_followers_total', 'twitch_id', 'warned_before',
             ])
             ->has('table.columns')
         );
 });
+
+test('an admin can mark an account seen and unseen, stored in preferences', function () {
+    $admin = usersTableAdmin();
+    $user = usersTableUser(['name' => 'seen-'.fake()->unique()->lexify('????'), 'preferences' => ['locale' => 'nl-NL']]);
+
+    expect(usersTableSeen($this->actingAs($admin), $user))->toBeFalse();
+
+    $this->actingAs($admin)->patch("/admin/users/{$user->id}/seen", ['seen' => true])->assertRedirect();
+    expect($user->fresh()->preferences)->toBe(['locale' => 'nl-NL', 'admin_seen' => true]);
+    expect(usersTableSeen($this->actingAs($admin), $user))->toBeTrue();
+
+    $this->actingAs($admin)->patch("/admin/users/{$user->id}/seen", ['seen' => false])->assertRedirect();
+    expect($user->fresh()->preference('admin_seen'))->toBeFalse();
+});
+
+test('seen sorts unseen accounts first ascending', function () {
+    $admin = usersTableAdmin();
+    $prefix = 'sn-'.fake()->unique()->lexify('????').'-';
+    usersTableUser(['name' => $prefix.'seen', 'preferences' => ['admin_seen' => true]]);
+    usersTableUser(['name' => $prefix.'unseen']);
+
+    $names = usersTableNames($this->actingAs($admin)->get("/admin/users?search={$prefix}&sort=seen&dir=asc"));
+
+    expect($names)->toBe([$prefix.'unseen', $prefix.'seen']);
+});
+
+test('non-admins cannot mark an account seen', function () {
+    $user = usersTableUser();
+
+    $this->actingAs(usersTableUser())->patch("/admin/users/{$user->id}/seen", ['seen' => true])->assertNotFound();
+    expect($user->fresh()->preference('admin_seen'))->toBeNull();
+});
+
+function usersTableSeen($test, User $user): bool
+{
+    $rows = $test->get('/admin/users?search='.$user->name)->viewData('page')['props']['rows']['data'];
+
+    return collect($rows)->firstWhere('id', $user->id)['seen'];
+}
 
 test('non-admins get a 404', function () {
     $this->actingAs(usersTableUser())->get('/admin/users')->assertNotFound();

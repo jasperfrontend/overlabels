@@ -2,7 +2,7 @@
 import AppLayout from '@/layouts/AppLayout.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import AdminTable from '@/components/admin/AdminTable.vue';
-import { Head } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import { Badge } from '@/components/ui/badge';
 import type { AdminPaginator, AdminTableSpec } from '@/types/adminTable';
 
@@ -21,6 +21,12 @@ interface User {
   twitch_followers_total: number | null;
   /** 1 when an earlier, erased account with this Twitch id was warned or banned. */
   warned_before: number | null;
+  /** An admin has looked at their Twitch channel. Means nothing anywhere else. */
+  seen: boolean;
+}
+
+function setSeen(user: User, seen: boolean) {
+  router.patch(route('admin.users.seen', user.id), { seen }, { preserveScroll: true, preserveState: true });
 }
 
 defineProps<{
@@ -55,6 +61,12 @@ const breadcrumbs = [
             <Badge v-if="row.deleted_at" variant="destructive">deleted</Badge>
             <Badge v-if="row.warned_before" variant="outline" class="border-orange-500 text-orange-500">warned before</Badge>
           </div>
+        </template>
+        <template #cell-seen="{ row }">
+          <label class="inline-flex cursor-pointer items-center gap-1.5 text-xs">
+            <input type="checkbox" class="cursor-pointer" :checked="row.seen" @change="setSeen(row, ($event.target as HTMLInputElement).checked)" />
+            Seen
+          </label>
         </template>
         <template #actions="{ row }">
           <a :href="route('admin.users.show', row.id)" class="text-xs text-primary hover:underline">View</a>
