@@ -50,7 +50,12 @@ const breadcrumbs = [
         </template>
       </PageHeader>
 
-      <AdminTable :table="table" :rows="rows" empty-message="No users found." :row-class="(user) => ({ 'opacity-50': !!user.deleted_at })">
+      <AdminTable
+        :table="table"
+        :rows="rows"
+        empty-message="No users found."
+        :row-class="(user) => ({ 'opacity-50': !!user.deleted_at, 'hover:bg-muted/50': true })"
+      >
         <template #cell-name="{ row }">
           <a :href="route('admin.users.show', row.id)" class="font-medium hover:underline">{{ row.name }}</a>
         </template>
