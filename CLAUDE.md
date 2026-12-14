@@ -186,7 +186,7 @@ Browser Mode with the installed Firefox) is still an open decision.
 - `latest_cheerer_name` is a `text` control with no `config`, so the old reset wrote `(string) ($control->config['reset_value'] ?? 0)` = the literal string `"0"` into it. `"0"` is falsy in conditionals (`useConditionalTemplates.ts`) but a bare `[[[c:key]]]` renders it verbatim - `replaceTagsWithFormatting` blanks only on undefined/null/object/`''`, and `?? default` backstops absence only.
 - `_at` is `$control->updated_at` (`OverlayTemplateController` render query), so ANY write moves it. That is why a control being reset at go-live won every `latest()` race at stream start. `latest()`/`toComparable()` are correct and are not the place to fix anything.
 - `GpsIntegrationController::resetControls()` is the reference shape: explicit key list, per-session keys only, cumulative `distance` left alone behind a separate manual endpoint.
-- Pinned by `tests/Feature/StreamControlResetTest.php` (9 tests). Three assert the behaviour and were verified to fail against the old filter; the rest pin scoping (other users, other sources, user-created controls sharing a key name).
+- Pinned by `tests/Feature/StreamControlResetTest.php` (9 tests). Three assert the behavior and were verified to fail against the old filter; the rest pin scoping (other users, other sources, user-created controls sharing a key name).
 - A per-control "should this survive the reset" toggle was discussed and deliberately parked. If revisited: `config['reset_on_stream_start']` needs no migration, but `update()`/`setValue()` 403 on `source_managed` - which is every control the reset touches - so it needs a carve-out or a separate surface.
 
 ## Pipe Formatting System (Implemented Apr 2026)
@@ -235,8 +235,8 @@ Browser Mode with the installed Firefox) is still an open decision.
   and never `channel_*`, so nothing in an event payload can collide with a `channel_*` tag. Two
   tests pin that - one that no channel tag intersects the event keys, one that the `user_*`
   collision still exists.
-- **`/tags` is a live reference, not a generator.** Built per request from the catalogue with the
-  account's own values. A tag with no live value shows NOTHING - never the catalogue sample, which
+- **`/tags` is a live reference, not a generator.** Built per request from the catalog with the
+  account's own values. A tag with no live value shows NOTHING - never the catalog sample, which
   reads as real data (`overlay_name` once displayed "My Awesome Overlay"). It mirrors
   `ControlsManager.vue` for filter, collapse-all and grouping; keep the two in step.
 - List-valued tags (`channel_tags`, `channel_content_labels`) join with commas via
@@ -347,9 +347,9 @@ Browser Mode with the installed Firefox) is still an open decision.
 - The debounce is a `Cache::add` key with the delay as TTL; the job forgets it FIRST. Trailing-edge,
   so a burst's last event is always rendered. `SyncLivingTitle` is deliberately not
   `ShouldBeUnique` (see the VerifyStreamState lesson).
-- `last_written` is stored BEFORE the PATCH so our own echo is recognised however fast it lands;
+- `last_written` is stored BEFORE the PATCH so our own echo is recognized however fast it lands;
   a failed PATCH puts the previous value back. Both sides go through `fit()` (one line, single
-  spaces, 140) so Twitch's whitespace normalisation cannot make our own title look foreign.
+  spaces, 140) so Twitch's whitespace normalization cannot make our own title look foreign.
 - **The category is a one-shot write, never remembered, never re-asserted by a render.** Streamers
   change category from the dashboard mid-stream; the title must not fight them. Search is
   `GET helix/search/categories` proxied with the streamer's token.
@@ -465,7 +465,7 @@ Browser Mode with the installed Firefox) is still an open decision.
   setting alone changes nothing a busy chat can feel.
 - The product overlay (`resources/recipes/chat_tower/tower.md`) is an `/engine` build; its inputs
   live in gitignored `docs/private/engine/chat-tower/`. Re-export from there, never hand-edit the
-  recipe copy. The chat colour a block carries is `event.color` from Twurple, validated to
+  recipe copy. The chat color a block carries is `event.color` from Twurple, validated to
   `#RRGGBB` server-side before it reaches a style attribute.
 
 ### Floods become numbers (Nov 26th 2026, #346, OL-2611-038)
@@ -476,7 +476,7 @@ Browser Mode with the installed Firefox) is still an open decision.
   events of one burst (arrival gaps under `KEEP_OPEN_SECONDS`) are counted. The first
   `PASS_THROUGH` (100) are handled as always. Past that a follow or a redemption is NEVER stored or
   queued: counted, payload kept in a rolling list of the last `KEPT` (100), and the batch result is
-  `stored` - the front desk retries anything it does not recognise, so never invent a new result.
+  `stored` - the front desk retries anything it does not recognize, so never invent a new result.
 - **Follows and channel point redemptions only** (redemptions per reward). Subs, cheers, gifts and
   raids are never counted away: rare next to follows, and money.
 - `FloodTick` on the streamer's lane every `TICK_SECONDS` applies the count in one go: per-stream
@@ -630,7 +630,7 @@ constraint, not a preference.
 - **`external_events.supporter_email_hash` and `private_metadata` are GONE** (dropped, not
   deprecated). `encrypted:array` sounds safe and is not: the cast decrypts on attribute access, and
   the admin events page paginated whole models into an Inertia prop, so fifty donors' addresses at a
-  time were being serialised into page HTML. **Admin list pages project with `->through()`; never
+  time were being serialized into page HTML. **Admin list pages project with `->through()`; never
   paginate a whole model that holds a payload.** A sha256 of an email is still personal data.
 - **User Twitch tokens are encrypted at rest** via `App\Casts\EncryptedOrNull`, NOT Laravel's
   `encrypted`. The lenient cast returns null on an undecryptable value so a plaintext row written by
@@ -688,7 +688,7 @@ constraint, not a preference.
 - Objects are immutable: keys carry a ULID and are written `Cache-Control: public, max-age=31536000, immutable`. A replaced image is a new key; the old one goes when `deleteByUrl` finds nothing referencing it.
 - The `images` disk is `throw => false` unlike the backup disks - the controller catches and renders a friendly message, and a thrown exception would bypass it.
 - **`R2_IMAGES_URL` is persisted into every stored URL, not derived at render.** Changing it orphans every existing image until the rows are rewritten.
-- `images.overlabels.com` requires the **whole overlabels.com zone on Cloudflare DNS** (records grey-clouded; only `images` proxied). Subdomain zones are Enterprise, partial CNAME setup is Business, `r2.dev` is rate-limited and dev-only. There is no free way to attach just the subdomain.
+- `images.overlabels.com` requires the **whole overlabels.com zone on Cloudflare DNS** (records gray-clouded; only `images` proxied). Subdomain zones are Enterprise, partial CNAME setup is Business, `r2.dev` is rate-limited and dev-only. There is no free way to attach just the subdomain.
 
 ## Admin Panel (Implemented Feb 2026)
 
@@ -1034,9 +1034,9 @@ Then: `php artisan help:build-index` (so local search sees it) and `php artisan 
   top-level `plinko_command` in the render payload (the renderer matches messages against it) and as
   the `[[[plinko_command]]]` tag for the overlay's copy. Read at load: a change needs an OBS reload.
 - **Looks are CSS custom properties on `.ol-plinko`.** Rows, ball cap and rate are read once at
-  MOUNT (a change needs the browser source reloaded); the colours and font are re-read every
+  MOUNT (a change needs the browser source reloaded); the colors and font are re-read every
   `LOOK_INTERVAL_MS` (500), which is what lets the designer repaint the canvas live. Since
-  OL-2611-029 the board's colours point at the `:root` palette, which reads five `*_color` controls.
+  OL-2611-029 the board's colors point at the `:root` palette, which reads five `*_color` controls.
 - **Scores live in the overlay's memory and reset when it reloads.** Deliberate: nothing phones home.
 - Local testing: `overlabels.test` serves through the Vite dev server when `public/hot` exists, so a
   `VITE_CHAT_HOSE=1` build is never what the page runs. Fake Twitch instead, by replacing
@@ -1072,7 +1072,7 @@ Then: `php artisan help:build-index` (so local search sees it) and `php artisan 
   through `BotChatOutbox` only when the bot is enabled and `BotModeratedChannels` says moderator;
   `ChatArtFormations::announcement()` and the overlay's `rareLine()` are the same sentence, pinned both sides.
 - **Palettes**: five built-ins plus up to five of the streamer's own; modes random (never the same
-  twice running), rotation (catalogue order, NOT the order they were saved) and fixed. The "too alike"
+  twice running), rotation (catalog order, NOT the order they were saved) and fixed. The "too alike"
   and dark-under-blend warnings show on own palettes only, since a streamer cannot edit a built-in, so
   every built-in must pass both under every blend mode (`ChatArtPaletteTest` pins it; Ocean, Sunset
   and Forest were retuned one color each to get there).
@@ -1090,10 +1090,10 @@ Then: `php artisan help:build-index` (so local search sees it) and `php artisan 
 
 - Plinko, Chat Tower and Follower Bowling each declare a manifest `designer` with the same three
   themes (Twilight = the original violet/pink, Nordic, Moss). Their `:root` palette variables read
-  `[[[c:*_color]]]` controls; every other colour on screen (`--line`, the see-through glows) is
+  `[[[c:*_color]]]` controls; every other color on screen (`--line`, the see-through glows) is
   `color-mix()` of a palette variable, so a theme never leaves a stray hardcoded tint. Keep it so:
-  a new colour in these overlays is a palette variable, never a literal.
-- Palette variables are named by purpose, not by colour (`--highlight`, `--warning`, `--danger`,
+  a new color in these overlays is a palette variable, never a literal.
+- Palette variables are named by purpose, not by color (`--highlight`, `--warning`, `--danger`,
   `--record`). Do not reintroduce `--pink` and friends.
 - Existing installs were upgraded by
   `2026_11_20_120000_give_installed_fullscreen_products_their_palette_controls` ONLY when html and
@@ -1153,7 +1153,7 @@ Then: `php artisan help:build-index` (so local search sees it) and `php artisan 
   or is the skin key, a counter/timer/expression/datetime may not be grouped, a preset names every
   designer key and no other, a preset value for a control with `choices` is one of them, and a
   preset's skin value is its own key. A manifest that would give a product a broken designer fails
-  the catalogue read, not a streamer's page. Nothing enforces the vocabulary server-side for a
+  the catalog read, not a streamer's page. Nothing enforces the vocabulary server-side for a
   streamer's own writes: `sanitizeValue()` still accepts any string for `text`.
 - **`ControlKnob.vue` (`resources/js/components/controls/`) is the ONE widget for a designer-type
   control**, mounted by both the designer and the Values tab. The row decides the widget: choices
@@ -1175,7 +1175,7 @@ Then: `php artisan help:build-index` (so local search sees it) and `php artisan 
   the bubbles overlay. The cap of 20 is per product. The table and model keep their `Chat` names.
 - Tower and Checkin integration settings stay on their settings pages; a designer edits overlay
   controls only. Ingredients are not settings either (baked at install).
-- **A knob can grey itself out: `config.enabled_if`** (Nov 19th 2026, OL-2611-023), declared like
+- **A knob can gray itself out: `config.enabled_if`** (Nov 19th 2026, OL-2611-023), declared like
   `choices` (`- enabled_if=["c:look != plain"]`) and travelling with the row. Each entry is the
   body of an `[[[if:...]]]`, parsed and evaluated by the overlay engine's own functions
   (`utils/controlConditions.ts` calls `useConditionalTemplates`), a list means ALL must hold.
@@ -1184,7 +1184,7 @@ Then: `php artisan help:build-index` (so local search sees it) and `php artisan 
   contradict. Born from a pipe syntax (`[[[c:x|disabled:look:plain]]]`) that was rejected because
   a pipe is per tag occurrence and "disabled" is a property of the control.
 - `ControlKnob` greys the knob out in place with a native `<fieldset disabled>` (color picker and
-  font search included) and shows the reason under it. Jasper chose grey-out over hide so nothing
+  font search included) and shows the reason under it. Jasper chose gray-out over hide so nothing
   moves. Disabling NEVER changes a value, so no condition can feed another and cycles cannot
   matter. UI only, like `choices`: presets, chat and the overlay are untouched.
 - Both sides of a condition must be knob types (`ProductDesigner::KNOB_TYPES`), so a live counter
@@ -1239,7 +1239,7 @@ Then: `php artisan help:build-index` (so local search sees it) and `php artisan 
 ### Chat display filters (Aug 2026)
 
 - Two per-user settings at `/settings/chat`: `hide_commands` (hide messages starting with `!`) and `hidden_logins`. Stored in the `preferences` jsonb column via `User::PREFERENCE_DEFAULTS['chat_filters']` - **no migration, no new table**. Both default to showing everything: deciding for the streamer which chatters are worth rendering was explicitly rejected.
-- **`chat_filters` is deliberately NOT in `User::$appends`**, unlike `locale` and `foreach_caps`. A list of logins the streamer has hidden is private, and appending it would leak it into every incidental User serialisation. Callers ask for it explicitly - the settings page and the render payload, nowhere else. Pinned by a test.
+- **`chat_filters` is deliberately NOT in `User::$appends`**, unlike `locale` and `foreach_caps`. A list of logins the streamer has hidden is private, and appending it would leak it into every incidental User serialization. Callers ask for it explicitly - the settings page and the render payload, nowhere else. Pinned by a test.
 - The filters MUST reach the client: the overlay reads chat directly from Twitch, so the server never sees a message and cannot filter one. That means the hidden list is visible to anyone holding the overlay token, which is already true of everything else in that payload.
 - **Filtering happens at INGEST** in `useTwitchChat.handleLine()`, not at render. A hidden message must not occupy one of the 50 window slots, or a chatter spamming commands pushes real messages off the overlay while showing nothing themselves.
 - `resources/js/utils/chatFilters.ts` is the pure part (`toChatFilters`, `shouldHideMessage`); it degrades to "show everything" on a malformed payload rather than throwing inside the socket handler. Filters apply to Shared Chat foreign messages too.
@@ -1276,7 +1276,7 @@ Then: `php artisan help:build-index` (so local search sees it) and `php artisan 
 Templates use `[[[tag_name]]]` syntax (see Template Tags above). **Nothing validates the tags you
 write**: `OverlayTemplate::extractTemplateTags()` regexes them out of your HTML and that list
 becomes the render allowlist, so a typo renders as nothing rather than erroring, and a brand new
-catalogue entry works the moment it exists. The editor is CodeMirror
+catalog entry works the moment it exists. The editor is CodeMirror
 (`components/templates/TemplateCodeEditor.vue`) with custom syntax highlighting; Builder-composed
 overlays get the grid editor instead, and ejecting to code is one-way.
 
@@ -1365,7 +1365,7 @@ clobbered by a checkout, a stash, or a branch switch that a later step needs to 
 - **The prose changelog is separate and keeps its higher bar: only a real feature, a big refactor
   or a substantial functionality change** (removing StreamElements, adding `channel_avatar`, a
   settings-page revamp), or when asked. Never for tiny or visual iterations: button borders, prose,
-  colours, icons, unifying styles. Entries go in `docs/changelog/changelog-YYYY-MM.md` (per-month),
+  colors, icons, unifying styles. Entries go in `docs/changelog/changelog-YYYY-MM.md` (per-month),
   same commit as the change. **From September 2026 its heading carries the same ID as the claim
   file** (`## OL-2609-004 - September 1st, 2026 - fix(twitch): ...`) so the two files cannot drift
   apart unnoticed. Anything shipped before 2026-09-01 has no claim file, no ID and no commit
