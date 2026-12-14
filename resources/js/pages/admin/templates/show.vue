@@ -103,6 +103,9 @@ const props = defineProps<{
   controlsCount: number;
   revisionsCount: number;
   eventMappingsCount: number;
+  /** Loads through an overlay link in the last 90 days, designer preview left out. */
+  streamLoads: number;
+  lastStreamLoad: string | null;
 }>();
 
 const breadcrumbs = [
@@ -304,6 +307,13 @@ const activeSource = computed(() => {
           <div>
             <span class="text-muted-foreground">Views</span>
             <div>{{ template.view_count }}</div>
+          </div>
+          <div>
+            <span class="text-muted-foreground">Stream loads (90d)</span>
+            <div>
+              {{ streamLoads }}
+              <span v-if="lastStreamLoad" class="text-muted-foreground">- last {{ formatDateTime(lastStreamLoad) }}</span>
+            </div>
           </div>
           <div>
             <span class="text-muted-foreground">Forks</span>

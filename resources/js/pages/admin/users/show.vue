@@ -216,6 +216,11 @@ function restore() {
         </TabsList>
 
         <TabsContent value="templates" class="mt-4">
+          <div class="mb-2 flex justify-end">
+            <a v-if="user.twitch_id" :href="route('admin.templates.index', { search: user.twitch_id })" class="text-xs text-primary hover:underline">
+              All overlays in the table, with stream loads
+            </a>
+          </div>
           <table class="w-full rounded border text-sm">
             <thead class="bg-muted text-left text-muted-foreground">
               <tr>

@@ -58,3 +58,31 @@ test('the admin templates list counts stream loads from overlay links, not the d
             ->where('rows.data.0.slug', $unused->slug)
             ->where('rows.data.0.stream_loads', 0));
 });
+
+test('the admin template page shows the same stream loads and the last one', function () {
+    $owner = loadsUser();
+    $used = OverlayTemplate::factory()->create(['owner_id' => $owner->id, 'is_public' => false]);
+    $unused = OverlayTemplate::factory()->create(['owner_id' => $owner->id, 'is_public' => false]);
+
+    $this->travelTo(now()->startOfSecond()->subDay());
+    logLoads(loadsToken($owner), $used->slug, 2);
+    $this->travel(2)->hours();
+    logLoads(loadsToken($owner), $used->slug, 1);
+    $last = now()->toISOString();
+    // A designer preview later on counts neither as a load nor as the last one.
+    $this->travel(1)->hours();
+    logLoads(loadsToken($owner, designer: true), $used->slug, 4);
+    $this->travelBack();
+
+    $admin = loadsUser(['role' => 'admin']);
+
+    $this->actingAs($admin)->get('/admin/templates/'.$used->id)
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('streamLoads', 3)
+            ->where('lastStreamLoad', $last));
+
+    $this->actingAs($admin)->get('/admin/templates/'.$unused->id)
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('streamLoads', 0)
+            ->where('lastStreamLoad', null));
+});

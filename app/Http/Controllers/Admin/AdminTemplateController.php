@@ -11,8 +11,10 @@ use App\Support\AdminTable\AdminTable;
 use App\Support\AdminTable\Column;
 use App\Support\ProductDesigner;
 use Exception;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -83,17 +85,28 @@ class AdminTemplateController extends Controller
             return [];
         }
 
-        return DB::table('overlay_access_logs')
-            ->join('overlay_access_tokens', 'overlay_access_tokens.id', '=', 'overlay_access_logs.token_id')
-            ->whereIn('overlay_access_logs.template_slug', $slugs)
-            ->where(fn ($query) => $query
-                ->whereNull('overlay_access_tokens.metadata->purpose')
-                ->orWhere('overlay_access_tokens.metadata->purpose', '!=', ProductDesigner::TOKEN_PURPOSE))
+        return $this->streamLoadLogs($slugs)
             ->groupBy('overlay_access_logs.template_slug')
             ->selectRaw('overlay_access_logs.template_slug, count(*) as loads')
             ->pluck('loads', 'template_slug')
             ->map(fn ($count) => (int) $count)
             ->all();
+    }
+
+    /**
+     * The access log rows that count as stream loads: loads through an overlay
+     * link, never the designer's preview token. See streamLoads().
+     *
+     * @param  list<string>  $slugs
+     */
+    private function streamLoadLogs(array $slugs): Builder
+    {
+        return DB::table('overlay_access_logs')
+            ->join('overlay_access_tokens', 'overlay_access_tokens.id', '=', 'overlay_access_logs.token_id')
+            ->whereIn('overlay_access_logs.template_slug', $slugs)
+            ->where(fn ($query) => $query
+                ->whereNull('overlay_access_tokens.metadata->purpose')
+                ->orWhere('overlay_access_tokens.metadata->purpose', '!=', ProductDesigner::TOKEN_PURPOSE));
     }
 
     /**
@@ -110,7 +123,13 @@ class AdminTemplateController extends Controller
         $eventMappingsCount = $template->eventMappings()->count();
         $revisionsCount = $template->revisions()->count();
 
+        $loads = $this->streamLoadLogs([$template->slug])
+            ->selectRaw('count(*) as loads, max(overlay_access_logs.accessed_at) as last_load')
+            ->first();
+
         return Inertia::render('admin/templates/show', [
+            'streamLoads' => (int) $loads->loads,
+            'lastStreamLoad' => $loads->last_load ? Carbon::parse($loads->last_load)->toISOString() : null,
             'template' => $template,
             'share' => $share->document($template),
             'forksCount' => $forksCount,
