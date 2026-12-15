@@ -166,7 +166,14 @@ const breadcrumbs = [{ title: 'Dashboard', href: '/dashboard' }];
         <!-- 1. Hello. -->
         <header class="rise flex flex-col gap-6 md:flex-row md:items-end md:justify-between" style="--d: 0ms">
           <div class="flex min-w-0 items-center gap-5">
-            <img v-if="user.avatar" :src="user.avatar" alt="" class="hidden size-20 shrink-0 border-2 border-[#1DAAFF] object-cover sm:block" />
+            <img
+              v-if="user.avatar"
+              :src="user.avatar"
+              alt=""
+              class="hidden size-20 shrink-0 rounded-full border-2 object-cover sm:block"
+              :class="lastStream?.live ? 'border-green-400 dark:border-green-500' : 'border-[#1DAAFF]'"
+            />
+
             <div class="min-w-0">
               <p class="font-mono text-xs tracking-widest text-[#0A78BE] uppercase dark:text-[#1DAAFF]">{{ today }}</p>
               <h1 class="mt-1 text-4xl leading-none font-bold tracking-tight text-foreground md:text-6xl">
