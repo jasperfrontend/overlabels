@@ -132,8 +132,9 @@ test('nothing lands on a diving duck', function () {
     for ($trial = 0; $trial < 25; $trial++) {
         stormRaging($this->user, 100);
         // Timed so the dive covers every stone of this batch: they land from
-        // HAIL_FALL to HAIL_TICK + HAIL_FALL from now.
-        $quackAt = DuckService::now() + DuckService::HAIL_TICK + DuckService::HAIL_FALL - DuckService::DIVE_SECONDS;
+        // HAIL_FALL to HAIL_TICK + HAIL_FALL from now. The extra 0.1 keeps the last
+        // stone from rounding onto the exact moment the dive ends (#351).
+        $quackAt = DuckService::now() + DuckService::HAIL_TICK + DuckService::HAIL_FALL - DuckService::DIVE_SECONDS + 0.1;
         Duck::whereKey($diver->id)->update(['last_quack_at' => $quackAt, 'hit_at' => null]);
         Duck::whereIn('id', $others->pluck('id'))->update(['hit_at' => null]);
 
