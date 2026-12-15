@@ -1,9 +1,9 @@
 ---
-title: Snow Overlay for OBS - free falling snow for your Twitch stream - Overlabels
+title: How to add falling snow to OBS - setup guide - Overlabels
 section: Building overlays
-description: Real-looking snow falling over your stream, as one browser source in OBS. Round flakes, pixel flakes or snowflake crystals, any color, from a few flakes to a blizzard. How to install it, add it to OBS and design your own snow.
-heading: Snow Overlay for OBS
-lead: Snow falling over your stream, as one browser source. Every flake falls at its own speed and drifts on its own rhythm, so it looks like real snow. Nothing to connect, no bot to add.
+description: Add falling snow to your stream in OBS, step by step: install the free overlay, add it as a browser source, then set the flakes, colors and amount of snow.
+heading: Add falling snow to OBS
+lead: Put falling snow on your stream with one browser source. Install it, add it to OBS, then pick your flakes, colors and how much snow falls. Nothing to connect, no bot to add.
 keywords: snow, snow overlay, snowfall, snowflakes, winter overlay, christmas overlay, holiday overlay, falling snow, obs snow, blizzard, seasonal overlay
 ---
 
