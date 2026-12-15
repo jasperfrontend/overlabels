@@ -76,6 +76,19 @@ test('publishing claims the image and shows it on the post and on /updates', fun
     $this->get(route('updates.index', ['search' => $update->title]))->assertOk()->assertSee('src="'.$upload->url.'"', false);
 });
 
+test('the featured image is the link preview image', function () {
+    $upload = featuredUpload(featuredUser());
+    $update = Update::create(featuredForm(['slug' => 'featured-og-post', 'featured_image' => $upload->url]));
+
+    $this->get(route('updates.show', $update->slug))->assertOk()
+        ->assertSee('<meta property="og:image" content="'.$upload->url.'" />', false)
+        ->assertSee('<meta name="twitter:image" content="'.$upload->url.'" />', false)
+        ->assertSee('<meta property="og:image:width" content="'.$upload->width.'" />', false)
+        ->assertSee('<meta property="og:image:height" content="'.$upload->height.'" />', false)
+        ->assertSee('<meta property="og:image:type" content="image/webp" />', false)
+        ->assertSee('"image":["'.$upload->url.'"]', false);
+});
+
 test('a post without one renders no image', function () {
     $this->actingAs(featuredUser())->post(route('admin.updates.store'), featuredForm())->assertSessionHasNoErrors();
 

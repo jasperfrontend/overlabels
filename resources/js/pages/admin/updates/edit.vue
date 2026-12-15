@@ -384,7 +384,7 @@ const bodyExtensions = computed(() => [cmHtml(), baseTheme, ...(isDark.value ? [
             />
             <p v-if="imageError || form.errors.featured_image" class="text-xs text-destructive">{{ imageError || form.errors.featured_image }}</p>
             <p class="text-xs text-muted-foreground">
-              Opens the post and its card on /updates. Cropped to 16:9 and converted to WebP, so upload the original.
+              Opens the post and its card on /updates, and is the link preview image. Cropped to 16:9 and converted to WebP, so upload the original.
             </p>
           </div>
         </div>

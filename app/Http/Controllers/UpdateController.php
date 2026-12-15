@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ImageUpload;
 use App\Models\Update;
 use App\Models\UpdateInteraction;
 use App\Services\OgImageService;
@@ -205,9 +206,7 @@ class UpdateController extends Controller
         $description = $update->plainExcerpt();
         $tags = $update->topicTags();
 
-        // urlForUpdate returns a site-relative path, and og:image must be
-        // absolute for every scraper that reads it.
-        $image = url($this->og->urlForUpdate($update, $canonical));
+        $card = $this->socialImage($update, $canonical);
 
         return [
             'metaTitle' => "{$update->title} - Overlabels",
@@ -216,16 +215,42 @@ class UpdateController extends Controller
             'og' => [
                 'type' => 'article',
                 'title' => $update->title,
-                'image' => $image,
+                ...$card,
                 'image_alt' => $update->title,
-                'image_width' => 1200,
-                'image_height' => 630,
-                'image_type' => 'image/png',
                 'published_time' => $update->published_at?->toIso8601String(),
                 'modified_time' => $update->updated_at?->toIso8601String(),
                 'tags' => $tags,
             ],
-            'jsonLd' => $this->postJsonLd($update, $canonical, $description, $image, $tags),
+            'jsonLd' => $this->postJsonLd($update, $canonical, $description, $card['image'], $tags),
+        ];
+    }
+
+    /**
+     * The link preview image: the post's featured image when it has one, the
+     * generated title card otherwise.
+     *
+     * @return array{image:string,image_width:int|null,image_height:int|null,image_type:string|null}
+     */
+    private function socialImage(Update $update, string $canonical): array
+    {
+        if ($update->featured_image) {
+            $upload = ImageUpload::where('url', $update->featured_image)->first();
+
+            return [
+                'image' => $update->featured_image,
+                'image_width' => $upload?->width,
+                'image_height' => $upload?->height,
+                'image_type' => $upload ? 'image/webp' : null,
+            ];
+        }
+
+        return [
+            // urlForUpdate returns a site-relative path, and og:image must be
+            // absolute for every scraper that reads it.
+            'image' => url($this->og->urlForUpdate($update, $canonical)),
+            'image_width' => 1200,
+            'image_height' => 630,
+            'image_type' => 'image/png',
         ];
     }
 
