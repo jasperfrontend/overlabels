@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\NotificationKinds;
 use App\Notifications\NotificationPayload;
 use App\Services\AdminAuditService;
+use App\Services\ImageUploadService;
 use App\Support\AdminTable\AdminTable;
 use App\Support\AdminTable\Column;
 use App\Support\Frontmatter;
@@ -33,7 +34,10 @@ class AdminUpdateController extends Controller
 
     public const int PREVIEW_TTL_SECONDS = 3600;
 
-    public function __construct(private readonly AdminAuditService $audit) {}
+    public function __construct(
+        private readonly AdminAuditService $audit,
+        private readonly ImageUploadService $images,
+    ) {}
 
     public function index(Request $request): Response
     {
@@ -83,8 +87,11 @@ class AdminUpdateController extends Controller
             'excerpt' => $data['excerpt'] ?? null,
             'body' => $data['body'],
             'compiled_css' => $data['compiled_css'] ?? null,
+            'featured_image' => $data['featured_image'] ?? null,
             'published_at' => $data['published_at'] ?? now(),
         ]);
+
+        $this->images->claim($update->featured_image);
 
         $notified = $notify ? $this->notifyUsers($update) : null;
 
@@ -117,6 +124,7 @@ class AdminUpdateController extends Controller
             'excerpt' => 'nullable|string',
             'body' => 'nullable|string',
             'compiled_css' => 'nullable|string',
+            'featured_image' => 'nullable|url:http,https|max:2048',
             'published_at' => 'nullable|date',
         ]);
 
@@ -148,6 +156,7 @@ class AdminUpdateController extends Controller
             'excerpt' => $data['excerpt'] ?? null,
             'body' => $data['body'] ?? '',
             'compiled_css' => $data['compiled_css'] ?? null,
+            'featured_image' => $data['featured_image'] ?? null,
             'published_at' => $data['published_at'] ?? now(),
         ]);
 
@@ -180,6 +189,8 @@ class AdminUpdateController extends Controller
             $newSlug = Update::makeUniqueSlug($newSlug, $update->id);
         }
 
+        $oldImage = $update->featured_image;
+
         $update->update([
             'title' => $data['title'],
             'slug' => $newSlug,
@@ -187,8 +198,15 @@ class AdminUpdateController extends Controller
             'excerpt' => $data['excerpt'] ?? null,
             'body' => $data['body'],
             'compiled_css' => $data['compiled_css'] ?? null,
+            'featured_image' => $data['featured_image'] ?? null,
             'published_at' => $data['published_at'] ?? $update->published_at,
         ]);
+
+        $this->images->claim($update->featured_image);
+        // After the save, so deleteByUrl() sees who still points at it.
+        if ($oldImage !== $update->featured_image) {
+            $this->images->deleteByUrl($oldImage);
+        }
 
         $this->audit->log($request->user(), 'update.updated', 'Update', $update->id, [
             'slug' => $update->slug,
@@ -208,6 +226,7 @@ class AdminUpdateController extends Controller
         ], $request);
 
         $update->delete();
+        $this->images->deleteByUrl($update->featured_image);
 
         return redirect()
             ->route('admin.updates.index')
@@ -235,7 +254,7 @@ class AdminUpdateController extends Controller
     }
 
     /**
-     * @return array{title: string, slug: ?string, tags: ?array, excerpt: ?string, body: string, published_at: ?Carbon}
+     * @return array{title: string, slug: ?string, tags: ?array, excerpt: ?string, body: string, compiled_css: ?string, featured_image: ?string, published_at: ?Carbon}
      */
     private function validated(Request $request, ?int $ignoreId = null): array
     {
@@ -250,6 +269,7 @@ class AdminUpdateController extends Controller
             'excerpt' => 'required|string',
             'body' => ['required', 'string', $this->ctaFrontmatterRule()],
             'compiled_css' => 'nullable|string',
+            'featured_image' => 'nullable|url:http,https|max:2048',
             'published_at' => 'nullable|date',
         ]);
     }

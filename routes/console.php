@@ -300,13 +300,12 @@ Schedule::call(fn () => ListSnapshot::where('pinned', false)
 )->daily()->name('prune:list-snapshots')->withoutOverlapping();
 
 // Sweep orphaned image uploads. Frontend uploads land in image_uploads
-// unclaimed; if no template/kit save references them within 30 minutes, delete
-// the object and the row. Closes the abuse vector where someone uploads then
+// unclaimed; if no template/kit save references them within 30 minutes (a post's
+// featured image gets 7 days), delete the object and the row. Closes the abuse vector where someone uploads then
 // abandons the form to use our bucket as free image hosting.
 Schedule::call(function () {
     $service = app(ImageUploadService::class);
-    $orphans = ImageUpload::whereNull('claimed_at')
-        ->where('created_at', '<=', now()->subMinutes(30))
+    $orphans = ImageUpload::orphaned()
         ->limit(200)
         ->get();
 

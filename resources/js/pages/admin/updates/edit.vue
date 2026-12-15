@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
 import PageHeader from '@/components/PageHeader.vue';
+import ImageDropZone from '@/components/ImageDropZone.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, ref, onMounted, onUnmounted } from 'vue';
 import { Codemirror } from 'vue-codemirror';
@@ -51,10 +52,20 @@ const form = useForm({
   excerpt: props.update?.excerpt ?? '',
   body: props.update?.body ?? '',
   compiled_css: props.update?.compiled_css ?? '',
+  featured_image: props.update?.featured_image ?? null,
   published_at: toLocalDateTimeInput(props.update?.published_at ?? null),
   // Only on publishing: a notification goes out once, never on an edit.
   notify_users: false,
 });
+
+// Saving waits for a running upload, or the post would go out without its image.
+const imageUploading = ref(false);
+const imageError = ref('');
+
+function setFeaturedImage(url: string | null) {
+  form.featured_image = url;
+  imageError.value = '';
+}
 
 function syncTagsFromInput() {
   form.tags = tagsInput.value
@@ -158,6 +169,7 @@ async function preview() {
         excerpt: form.excerpt,
         body: form.body,
         compiled_css: form.compiled_css,
+        featured_image: form.featured_image,
         published_at: publishedAtIso(),
       }),
     });
@@ -217,7 +229,7 @@ onMounted(() => {
     'save-update',
     'ctrl+s',
     () => {
-      if (!form.processing) submit();
+      if (!form.processing && !imageUploading.value) submit();
     },
     { description: isEditing.value ? 'Save update' : 'Publish update' },
   );
@@ -340,7 +352,7 @@ const bodyExtensions = computed(() => [cmHtml(), baseTheme, ...(isDark.value ? [
             </label>
             <p v-if="form.errors.notify_users" class="text-xs text-destructive">{{ form.errors.notify_users }}</p>
             <div class="mt-3 flex gap-2">
-              <button type="submit" :disabled="form.processing" class="btn btn-primary cursor-pointer">
+              <button type="submit" :disabled="form.processing || imageUploading" class="btn btn-primary cursor-pointer">
                 <Save class="mr-2 h-4 w-4" />
                 {{ isEditing ? 'Save changes' : 'Publish' }}
               </button>
@@ -358,6 +370,22 @@ const bodyExtensions = computed(() => [cmHtml(), baseTheme, ...(isDark.value ? [
               </button>
             </div>
             <p v-if="previewError" class="text-xs text-destructive">{{ previewError }}</p>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <span class="text-sm font-medium">Featured image <span class="text-muted-foreground">(optional)</span></span>
+            <ImageDropZone
+              :model-value="form.featured_image"
+              kind="update_featured"
+              compact
+              @update:model-value="setFeaturedImage"
+              @uploading="imageUploading = $event"
+              @error="imageError = $event"
+            />
+            <p v-if="imageError || form.errors.featured_image" class="text-xs text-destructive">{{ imageError || form.errors.featured_image }}</p>
+            <p class="text-xs text-muted-foreground">
+              Opens the post and its card on /updates. Cropped to 16:9 and converted to WebP, so upload the original.
+            </p>
           </div>
         </div>
       </div>

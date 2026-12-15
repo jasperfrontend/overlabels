@@ -49,6 +49,9 @@
 
             @if ($featured)
                 <article class="group relative border-t border-foreground/10 py-14 sm:py-20">
+                    @if ($featured['image'])
+                        <img src="{{ $featured['image'] }}" alt="" class="mb-10 aspect-video w-full rounded-md object-cover" />
+                    @endif
                     <time datetime="{{ $featured['iso'] }}" class="{{ $eyebrow }}">Latest &middot; {{ $featured['date'] }}</time>
                     <h2 class="mt-4 max-w-5xl text-3xl leading-[1.1] font-bold tracking-tight sm:text-5xl">
                         <a href="{{ $featured['url'] }}" class="{{ $stretched }} underline-offset-4 group-hover:text-sky-500 group-hover:underline">{{ $featured['title'] }}</a>
@@ -68,6 +71,9 @@
                 <div class="grid border-t border-foreground/10 sm:grid-cols-2">
                     @foreach ($cards as $card)
                         <article class="group relative border-b border-foreground/10 py-12 sm:odd:border-r sm:odd:pr-10 sm:even:pl-10">
+                            @if ($card['image'])
+                                <img src="{{ $card['image'] }}" alt="" loading="lazy" class="mb-6 aspect-video w-full rounded-md object-cover" />
+                            @endif
                             <time datetime="{{ $card['iso'] }}" class="{{ $eyebrow }}">{{ $card['date'] }}</time>
                             <h2 class="mt-3 text-2xl leading-snug font-semibold tracking-tight">
                                 <a href="{{ $card['url'] }}" class="{{ $stretched }} underline-offset-4 group-hover:text-sky-500 group-hover:underline">{{ $card['title'] }}</a>

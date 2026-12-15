@@ -142,7 +142,7 @@ class UpdateController extends Controller
     /**
      * One post as the landing page's cards show it.
      *
-     * @return array{title:string,url:string,date:string,iso:string,excerpt:string,tags:array<int,string>}
+     * @return array{title:string,url:string,date:string,iso:string,excerpt:string,tags:array<int,string>,image:string|null}
      */
     private function card(Update $update): array
     {
@@ -153,6 +153,7 @@ class UpdateController extends Controller
             'iso' => $update->published_at->toIso8601String(),
             'excerpt' => $update->plainExcerpt(260),
             'tags' => $update->topicTags(),
+            'image' => $update->featured_image,
         ];
     }
 

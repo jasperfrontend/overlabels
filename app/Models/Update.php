@@ -18,6 +18,7 @@ use Illuminate\Support\Str;
  * @property string|null $excerpt
  * @property string $body
  * @property string|null $compiled_css
+ * @property string|null $featured_image URL on the images disk
  * @property string|null $cta_route
  * @property string|null $cta_params
  * @property string|null $cta_url
@@ -52,6 +53,7 @@ class Update extends Model
         'excerpt',
         'body',
         'compiled_css',
+        'featured_image',
         'published_at',
     ];
 

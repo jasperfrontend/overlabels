@@ -6,7 +6,7 @@ import { ACCEPT_ATTRIBUTE, parseJsonSafely, uploadErrorMessage, validateImageFil
 const props = withDefaults(
   defineProps<{
     modelValue: string | null;
-    kind: 'template_screenshot' | 'kit_thumbnail';
+    kind: 'template_screenshot' | 'kit_thumbnail' | 'update_featured';
     compact?: boolean;
   }>(),
   {

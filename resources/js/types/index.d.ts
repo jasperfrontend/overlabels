@@ -236,6 +236,7 @@ export interface Update {
   excerpt: string | null;
   body: string;
   compiled_css: string | null;
+  featured_image: string | null;
   published_at: string;
   created_at: string;
   updated_at: string;

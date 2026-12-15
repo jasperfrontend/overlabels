@@ -27,6 +27,7 @@ stripped. Two kinds, with different ceilings:
 
 - `template_screenshot` -> `overlays/screenshots/`, capped at 1280x720
 - `kit_thumbnail` -> `kits/thumbnails/`, capped at 2560x1440
+- `update_featured` -> `updates/featured/`, capped at 2560x1440 (admins only; unsaved uploads are kept 7 days instead of 30 minutes)
 
 `coverDown` is used rather than `cover`, so a small upload is cropped to the
 ratio but never scaled up to the ceiling.

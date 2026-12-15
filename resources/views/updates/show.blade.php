@@ -55,6 +55,12 @@
                 @endforeach
             </div>
         @endif
+
+        {{-- Uploads are cropped to 16:9, so the box is known before it loads. --}}
+        @if ($update->featured_image)
+            <img src="{{ $update->featured_image }}" alt="{{ $update->title }}" fetchpriority="high"
+                 class="mt-8 aspect-video w-full rounded-md object-cover" />
+        @endif
     </header>
 
     {{-- The scope root for compiled_css: author-written markdown only, the

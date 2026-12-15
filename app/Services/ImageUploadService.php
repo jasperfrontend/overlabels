@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\ImageUpload;
 use App\Models\Kit;
 use App\Models\OverlayTemplate;
+use App\Models\Update;
 use App\Models\User;
 use Exception;
 use Illuminate\Http\UploadedFile;
@@ -64,7 +65,7 @@ class ImageUploadService
     /**
      * Map of kind -> [folder, max width, max height]. This replaces the
      * Cloudinary named upload presets, which did the same crop server-side
-     * in their dashboard. Both surfaces render into a 16:9 box, so both
+     * in their dashboard. Every surface renders into a 16:9 box, so all
      * crop to 16:9 - see kits/create.vue and TemplateScreenshot.vue.
      */
     private const KIND_CONFIG = [
@@ -75,6 +76,11 @@ class ImageUploadService
         ],
         ImageUpload::KIND_KIT_THUMBNAIL => [
             'folder' => 'kits/thumbnails',
+            'width' => 2560,
+            'height' => 1440,
+        ],
+        ImageUpload::KIND_UPDATE_FEATURED => [
+            'folder' => 'updates/featured',
             'width' => 2560,
             'height' => 1440,
         ],
@@ -219,7 +225,7 @@ class ImageUploadService
     /**
      * Delete a stored image by its delivery URL, but only if no other
      * persisted model still references it (forks copy screenshot_url
-     * verbatim, so we have to walk OverlayTemplate and Kit before
+     * verbatim, so we have to walk OverlayTemplate, Kit and Update before
      * destroying the object).
      */
     public function deleteByUrl(?string $url, ?int $excludeTemplateId = null, ?int $excludeKitId = null): void
@@ -241,6 +247,10 @@ class ImageUploadService
             $kitRefs->where('id', '!=', $excludeKitId);
         }
         if ($kitRefs->exists()) {
+            return;
+        }
+
+        if (Update::where('featured_image', $url)->exists()) {
             return;
         }
 

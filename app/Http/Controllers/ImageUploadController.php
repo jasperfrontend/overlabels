@@ -8,6 +8,7 @@ use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class ImageUploadController extends Controller
@@ -16,9 +17,14 @@ class ImageUploadController extends Controller
 
     public function upload(Request $request): JsonResponse
     {
+        $kinds = [ImageUpload::KIND_TEMPLATE_SCREENSHOT, ImageUpload::KIND_KIT_THUMBNAIL];
+        if ($request->user()->isAdmin()) {
+            $kinds[] = ImageUpload::KIND_UPDATE_FEATURED;
+        }
+
         $validated = $request->validate([
             'image' => ['required', 'image', 'mimes:jpeg,jpg,png,webp,gif', 'max:10240'],
-            'kind' => ['required', 'in:'.ImageUpload::KIND_TEMPLATE_SCREENSHOT.','.ImageUpload::KIND_KIT_THUMBNAIL],
+            'kind' => ['required', Rule::in($kinds)],
         ]);
 
         try {
