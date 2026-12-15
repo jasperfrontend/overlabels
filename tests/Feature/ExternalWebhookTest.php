@@ -149,6 +149,43 @@ test('increments donations_received control on donation', function () {
     Event::assertDispatched(ControlValuesBatchUpdated::class);
 });
 
+test('a private ko-fi message is never stored or shown, the donation still counts', function (mixed $isPublic) {
+    Event::fake([ControlValuesBatchUpdated::class]);
+
+    [$user, $integration] = makeKofiIntegration();
+
+    foreach ([
+        ['key' => 'donations_received', 'type' => 'counter', 'label' => 'Donations', 'value' => '0'],
+        ['key' => 'latest_donor_name', 'type' => 'text', 'label' => 'Donor', 'value' => ''],
+        ['key' => 'latest_donation_message', 'type' => 'text', 'label' => 'Message', 'value' => 'from the previous donor'],
+    ] as $control) {
+        OverlayControl::provisionServiceControl($user, 'kofi', $control);
+    }
+
+    postKofi($integration->webhook_token, kofiPayload(['is_public' => $isPublic, 'message' => 'only for you']))
+        ->assertStatus(200)
+        ->assertJson(['status' => 'ok']);
+
+    $event = ExternalEvent::where('user_id', $user->id)->sole();
+    expect(json_encode([$event->raw_payload, $event->normalized_payload]))->not->toContain('only for you')
+        ->and($event->normalized_payload['event.message'])->toBe('')
+        ->and($event->normalized_payload['event.from_name'])->toBe('Alice')
+        ->and($event->normalized_payload['event.amount'])->toBe('5.00');
+
+    $values = OverlayControl::where('user_id', $user->id)->pluck('value', 'key');
+    expect((string) $values['latest_donation_message'])->toBe('')
+        ->and($values['latest_donor_name'])->toBe('Alice')
+        ->and($values['donations_received'])->toBe('1');
+})->with(['boolean' => false, 'string' => 'false']);
+
+test('a ko-fi message is kept when it is public or the flag is missing', function (array $flag) {
+    [$user, $integration] = makeKofiIntegration();
+
+    postKofi($integration->webhook_token, kofiPayload($flag))->assertStatus(200);
+
+    expect(ExternalEvent::where('user_id', $user->id)->sole()->normalized_payload['event.message'])->toBe('Hello!');
+})->with(['public' => [['is_public' => true]], 'missing' => [[]]]);
+
 test('ignored event type does not update controls', function () {
     Event::fake([ControlValuesBatchUpdated::class]);
 

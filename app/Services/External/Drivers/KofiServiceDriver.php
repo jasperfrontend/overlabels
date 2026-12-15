@@ -74,6 +74,12 @@ class KofiServiceDriver implements AuthenticatedExternalServiceDriver, ExternalS
      */
     public function normalizeEvent(array $payload, string $eventType): NormalizedExternalEvent
     {
+        // Ko-fi sends a private message's text anyway and leaves hiding it to
+        // us. Blanked in the payload itself, so the stored copy loses it too.
+        if (! filter_var($payload['is_public'] ?? true, FILTER_VALIDATE_BOOLEAN)) {
+            $payload['message'] = null;
+        }
+
         $fromName = $this->decodeHtml($payload['from_name'] ?? null);
         $message = $this->decodeHtml($payload['message'] ?? null);
         $amount = $payload['amount'] ?? null;
