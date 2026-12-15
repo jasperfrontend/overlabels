@@ -18,6 +18,7 @@ use Illuminate\Testing\TestResponse;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    $this->freezeTime(); // timers are asserted to the hundredth of a second (#347)
     $this->user = User::factory()->create([
         'twitch_id' => (string) fake()->unique()->randomNumber(9),
         'access_token' => 'fake-twitch-token',
@@ -85,7 +86,7 @@ test('a duck joins with motion inputs inside the allowed ranges', function () {
         ->and($duck->start_x)->toBeGreaterThanOrEqual(0.0)->toBeLessThanOrEqual(DuckMotion::TRACK_LENGTH)
         ->and($duck->speed)->toBeGreaterThanOrEqual(DuckService::MIN_SPEED)->toBeLessThanOrEqual(DuckService::MAX_SPEED)
         ->and($duck->direction)->toBeIn([1, -1])
-        ->and(abs($duck->spawned_at - microtime(true)))->toBeLessThan(5.0);
+        ->and(abs($duck->spawned_at - DuckService::now()))->toBeLessThan(5.0);
 });
 
 test('joining twice keeps the first duck exactly as it was', function () {
@@ -216,7 +217,7 @@ test('a pop at 0 degrees lands on the popper, a moment later', function () {
 
     expect($pop['hitId'])->toBe($popper->id)
         ->and($popper->fresh()->hit_at)->toBe($pop['landsAt'])
-        ->and($pop['landsAt'])->toBeGreaterThan(microtime(true));
+        ->and($pop['landsAt'])->toBeGreaterThan(DuckService::now());
 });
 
 test('a flat pop hits the nearest duck on that side, and only it is marked', function () {
@@ -266,7 +267,7 @@ test('a duck that has been hit cannot pop any more', function () {
     $duck = parkDuck($service->join($this->user, 'quietfox', 'QuietFox'), 500, pops: 3);
     bystander($service, $this->user);
     livePond($this->user);
-    Duck::whereKey($duck->id)->update(['hit_at' => microtime(true) - 1]);
+    Duck::whereKey($duck->id)->update(['hit_at' => DuckService::now() - 1]);
 
     expect($service->pop($this->user, 'quietfox', 'QuietFox', side: 1, angle: 45))->toBeNull()
         ->and($duck->fresh()->pops)->toBe(3);
@@ -289,8 +290,8 @@ test('the render payload drops ducks that sank a while ago, keeps the ones still
     $service = app(DuckService::class);
     $long = $service->join($this->user, 'longgone', 'longgone');
     $sinking = $service->join($this->user, 'sinking', 'sinking');
-    Duck::whereKey($long->id)->update(['hit_at' => microtime(true) - DuckService::GONE_AFTER - 1]);
-    Duck::whereKey($sinking->id)->update(['hit_at' => microtime(true) - 1]);
+    Duck::whereKey($long->id)->update(['hit_at' => DuckService::now() - DuckService::GONE_AFTER - 1]);
+    Duck::whereKey($sinking->id)->update(['hit_at' => DuckService::now() - 1]);
 
     $logins = collect($service->pond($this->user)['ducks'])->pluck('login')->all();
 
