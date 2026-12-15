@@ -28,7 +28,7 @@
         html.theme-sepia { background-color: hsl(30 7% 8%); }
     </style>
 
-    <link rel="icon" href="/favicon.png" sizes="any">
+    <link rel="icon" href="/site-icon.png" type="image/png" sizes="192x192">
     {{-- Duplicated from welcome.blade.php on purpose: this is a standalone
          view (routes/web.php -> ProductController::pitch), not the Inertia
          shell, so it inherits nothing from app.blade.php. --}}

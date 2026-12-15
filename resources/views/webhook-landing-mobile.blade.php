@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>Overlabels GPS Setup</title>
-    <link rel="icon" href="/favicon.png" sizes="any">
+    <link rel="icon" href="/site-icon.png" type="image/png" sizes="192x192">
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=albert-sans:400,500,600" rel="stylesheet" />
     <style>

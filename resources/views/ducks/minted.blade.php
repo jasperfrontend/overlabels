@@ -10,7 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     {{-- A viewer's card carries their Twitch name: shared by link, never listed by search engines. --}}
     <meta name="robots" content="noindex">
-    <link rel="icon" href="/favicon.png" sizes="any">
+    <link rel="icon" href="/site-icon.png" type="image/png" sizes="192x192">
     <title>{{ $title }}, owned by {{ $by }} - Overlabels</title>
     <meta name="description" content="{{ $title }}, a Duck'n Quack duck owned by {{ $by }}.">
     <meta property="og:title" content="{{ $title }}, owned by {{ $by }}">

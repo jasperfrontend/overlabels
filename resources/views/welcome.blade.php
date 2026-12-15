@@ -31,7 +31,7 @@
         html { --ol-nav-h: 4rem; }
     </style>
 
-    <link rel="icon" href="/favicon.png" sizes="any">
+    <link rel="icon" href="/site-icon.png" type="image/png" sizes="192x192">
     {{-- Duplicated from app.blade.php on purpose: the homepage is a standalone
          view (routes/web.php `view('welcome')`), not the Inertia shell, so it
          inherits nothing from it. This is the page a crawler reaches first. --}}

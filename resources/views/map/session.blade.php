@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <link rel="icon" href="/favicon.png" sizes="any">
+    <link rel="icon" href="/site-icon.png" type="image/png" sizes="192x192">
     @php
         $pageTitle = $streamerName."'s session - Overlabels";
         $resolvedOgImage = !empty($ogImagePath)

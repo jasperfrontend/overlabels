@@ -33,7 +33,7 @@
                 background-color: hsl(30 7% 8%);
             }
         </style>
-        <link rel="icon" href="/favicon.png" sizes="any">
+        <link rel="icon" href="/site-icon.png" type="image/png" sizes="192x192">
         {{-- Discovery hint for the machine-readable authoring guide. The root
              path is the real contract (llmstxt.org fixes /llms.txt and defines
              no link relation), so this is a hint on top, not the contract.
