@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AdminAnnouncementController;
 use App\Http\Controllers\Admin\AdminAuditLogController;
 use App\Http\Controllers\Admin\AdminBanController;
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\AdminDormantUserController;
 use App\Http\Controllers\Admin\AdminDuckDesignController;
 use App\Http\Controllers\Admin\AdminFunnelController;
 use App\Http\Controllers\Admin\AdminGrowthController;
@@ -47,6 +48,9 @@ Route::prefix('admin')
         // Void users: new accounts that looked around and left (SignupJourneys)
         Route::get('/void-users', [AdminVoidUserController::class, 'index'])->name('void-users.index');
         Route::get('/void-users/{journey}', [AdminVoidUserController::class, 'show'])->name('void-users.show');
+
+        // Dormant users: accounts that do not use Overlabels (DormantUsers)
+        Route::get('/dormant-users', [AdminDormantUserController::class, 'index'])->name('dormant-users.index');
 
         // Sign-ups over time
         Route::get('/growth', [AdminGrowthController::class, 'index'])->name('growth.index');

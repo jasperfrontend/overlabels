@@ -68,7 +68,7 @@ interface IntegrationSeed {
 
 const props = defineProps<{
   user: User;
-  recentTemplates: AdminTemplate[];
+  templates: AdminTemplate[];
   accessTokens: Token[];
   recentAuditEntries: AuditEntry[];
   integrationSeeds: IntegrationSeed[];
@@ -90,6 +90,12 @@ const breadcrumbs = [
 // users.name is the Twitch DISPLAY name, which can be localised (CJK etc.) and then is not
 // a valid twitch.tv path. The login lives in twitch_data; the name is the fallback.
 const twitchLogin = computed(() => (props.user.is_system_user ? null : props.user.twitch_data?.login || props.user.name));
+
+// An expired token no longer works, even while its is_active flag is still on.
+function tokenState(token: Token): 'active' | 'expired' | 'inactive' {
+  if (!token.is_active) return 'inactive';
+  return token.expires_at && new Date(token.expires_at) < new Date() ? 'expired' : 'active';
+}
 
 // Role form
 const roleForm = useForm({ role: props.user.role });
@@ -209,7 +215,7 @@ function restore() {
 
       <Tabs default-value="templates">
         <TabsList>
-          <TabsTrigger value="templates">Templates ({{ recentTemplates.length }})</TabsTrigger>
+          <TabsTrigger value="templates">Templates ({{ templates.length }})</TabsTrigger>
           <TabsTrigger value="tokens">Tokens ({{ accessTokens.length }})</TabsTrigger>
           <TabsTrigger value="audit">Audit</TabsTrigger>
           <TabsTrigger value="admin">Admin Actions</TabsTrigger>
@@ -231,7 +237,7 @@ function restore() {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="t in recentTemplates" :key="t.id" class="border-t">
+              <tr v-for="t in templates" :key="t.id" class="border-t">
                 <td class="px-3 py-2">
                   <a :href="route('admin.templates.show', t.id)" class="hover:underline">{{ t.name }}</a>
                 </td>
@@ -241,7 +247,7 @@ function restore() {
                 <td class="px-3 py-2">{{ t.is_public ? 'Yes' : 'No' }}</td>
                 <td class="px-3 py-2 text-muted-foreground">{{ formatDateTime(t.created_at) }}</td>
               </tr>
-              <EmptyState v-if="recentTemplates.length === 0" :colspan="4" message="No templates." />
+              <EmptyState v-if="templates.length === 0" :colspan="4" message="No templates." />
             </tbody>
           </table>
         </TabsContent>
@@ -254,6 +260,7 @@ function restore() {
                 <th class="px-3 py-2">Prefix</th>
                 <th class="px-3 py-2">Active</th>
                 <th class="px-3 py-2">Uses</th>
+                <th class="px-3 py-2">Last used</th>
                 <th class="px-3 py-2">Expires</th>
               </tr>
             </thead>
@@ -262,12 +269,13 @@ function restore() {
                 <td class="px-3 py-2">{{ t.name }}</td>
                 <td class="px-3 py-2 font-mono text-xs">{{ t.token_prefix }}</td>
                 <td class="px-3 py-2">
-                  <Badge :variant="t.is_active ? 'default' : 'secondary'">{{ t.is_active ? 'active' : 'inactive' }} </Badge>
+                  <Badge :variant="tokenState(t) === 'active' ? 'default' : 'secondary'">{{ tokenState(t) }}</Badge>
                 </td>
                 <td class="px-3 py-2">{{ t.access_count }}</td>
+                <td class="px-3 py-2 text-muted-foreground">{{ formatDateTime(t.last_used_at, 'Never') }}</td>
                 <td class="px-3 py-2 text-muted-foreground">{{ formatDateTime(t.expires_at, 'Never') }}</td>
               </tr>
-              <EmptyState v-if="accessTokens.length === 0" :colspan="5" message="No tokens." />
+              <EmptyState v-if="accessTokens.length === 0" :colspan="6" message="No tokens." />
             </tbody>
           </table>
         </TabsContent>

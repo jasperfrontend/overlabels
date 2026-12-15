@@ -92,9 +92,8 @@ class AdminUserController extends Controller
     {
         $user = User::withTrashed()->findOrFail($id);
 
-        $recentTemplates = OverlayTemplate::where('owner_id', $user->id)
+        $templates = OverlayTemplate::where('owner_id', $user->id)
             ->latest()
-            ->limit(5)
             ->get(['id', 'name', 'slug', 'type', 'is_public', 'created_at']);
 
         $accessTokens = $user->overlayAccessTokens()
@@ -134,7 +133,7 @@ class AdminUserController extends Controller
 
         return Inertia::render('admin/users/show', [
             'user' => $user,
-            'recentTemplates' => $recentTemplates,
+            'templates' => $templates,
             'accessTokens' => $accessTokens,
             'recentAuditEntries' => $recentAuditEntries,
             'integrationSeeds' => $integrationSeeds,
