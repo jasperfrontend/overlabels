@@ -77,7 +77,11 @@ ADD --chmod=0755 https://github.com/mlocati/docker-php-extension-installer/relea
 # apt >= 2.4 reads directly, so no gnupg is needed in the runtime image.
 # $VERSION_CODENAME resolves the repo suite at build time - hardcoding one would
 # have pointed a bookworm repo at a trixie system.
+#
+# uv is for Reverb. Without it Reverb runs on stream_select, which stops at
+# about 1,000 open connections; with it installed Reverb switches by itself.
 RUN install-php-extensions \
+        uv \
         pcntl \
         pdo_pgsql \
         redis \

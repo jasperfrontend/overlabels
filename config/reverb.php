@@ -92,6 +92,10 @@ return [
                 'ping_interval' => env('REVERB_APP_PING_INTERVAL', 60),
                 'activity_timeout' => env('REVERB_APP_ACTIVITY_TIMEOUT', 30),
                 'max_message_size' => env('REVERB_APP_MAX_MESSAGE_SIZE', 10_000),
+                // Opening a connection takes only the public key, so without a
+                // cap one client could take every slot. Past it a new connection
+                // is refused and everyone already connected stays connected.
+                'max_connections' => (int) env('REVERB_APP_MAX_CONNECTIONS', 3000),
             ],
         ],
 

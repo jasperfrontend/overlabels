@@ -196,6 +196,9 @@ servers:
       buffering:
         requests: false
         responses: false
+    options:
+      # Every WebSocket connection is an open file.
+      ulimit: nofile=65536:65536
     env:
       clear:
         ROLE: reverb
