@@ -41,6 +41,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      # buildx and Kamal each start their own builder, and both pull it from
+      # Docker Hub, which answered GitHub's runners with 429 on 2026-12-16. With
+      # this the Docker daemon tries Google's copy first, then Docker Hub. The
+      # base images in the Dockerfiles name mirror.gcr.io themselves, because
+      # builders do not read this setting.
+      - name: Pull Docker Hub images through Google's mirror
+        run: |
+          conf=/etc/docker/daemon.json
+          [ -s "$conf" ] || echo '{}' | sudo tee "$conf" > /dev/null
+          jq '."registry-mirrors" = ["https://mirror.gcr.io"]' "$conf" > /tmp/daemon.json
+          sudo cp /tmp/daemon.json "$conf"
+          sudo systemctl restart docker
+          docker info --format '{{.RegistryConfig.Mirrors}}'
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 

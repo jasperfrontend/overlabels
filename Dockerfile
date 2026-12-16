@@ -1,7 +1,10 @@
-# syntax=docker/dockerfile:1.7
+# syntax=mirror.gcr.io/docker/dockerfile:1.7
+
+# Base images come from mirror.gcr.io, Google's copy of Docker Hub: Docker Hub
+# answered GitHub's runners with 429 on 2026-12-16 and blocked every deploy.
 
 # ---------- Stage 1: Vite asset build ----------
-FROM node:22-alpine AS assets
+FROM mirror.gcr.io/library/node:22-alpine AS assets
 WORKDIR /app
 
 # npm ci depends only on package*.json, so keep it before anything that changes
@@ -35,7 +38,7 @@ COPY artisan ./
 RUN npm run build
 
 # ---------- Stage 2: Composer vendor ----------
-FROM composer:2 AS vendor
+FROM mirror.gcr.io/library/composer:2 AS vendor
 WORKDIR /app
 
 COPY composer.json composer.lock ./
@@ -50,7 +53,7 @@ RUN composer install \
     --optimize-autoloader
 
 # ---------- Stage 3: Runtime ----------
-FROM dunglas/frankenphp:1-php8.4 AS runtime
+FROM mirror.gcr.io/dunglas/frankenphp:1-php8.4 AS runtime
 
 # install-php-extensions handles compilation, deps, and config in one shot.
 #
