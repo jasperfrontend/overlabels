@@ -2,7 +2,7 @@
  * Which screen the Overlabels extension panel shows (Part D, E3), as a pure
  * function of what the backend answered and what Twitch says about the viewer.
  * The panel draws everything itself from this: the backend sends data, never
- * markup, so new products and prices need no new extension version.
+ * markup, so new products and Bits amounts need no new extension version.
  */
 import { type DuckDesign, speciesByKey } from '@/ducks/duckSprites';
 

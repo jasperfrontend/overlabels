@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // "Preview your duck" (XP7): the real card, as it will be printed, at the
-// full width of the panel, and a drawer under it with back and the buy
+// full width of the panel, and a drawer under it with back and the own
 // button, so the card and "Own it" are on screen together, no scrolling.
 // Nothing else on this screen, by design.
 import { computed } from 'vue';
@@ -25,7 +25,7 @@ const card = computed(() => {
 
 /** Remount the card whenever what it shows changes. */
 const cardKey = computed(() => JSON.stringify([card.value.number, choice.value.sheen, choice.value.color, props.saved.id]));
-const canBuy = computed(() => props.product && panel.bitsEnabled && props.state.left_today > 0);
+const canOwn = computed(() => props.product && panel.bitsEnabled && props.state.left_today > 0);
 </script>
 
 <template>
@@ -37,7 +37,7 @@ const canBuy = computed(() => props.product && panel.bitsEnabled && props.state.
           <path d="M15 6l-6 6 6 6" />
         </svg>
       </button>
-      <button v-if="canBuy && product" type="button" class="primary" :disabled="panel.busy || panel.buying" @click="ownNow(product.sku)">
+      <button v-if="canOwn && product" type="button" class="primary" :disabled="panel.busy || panel.usingBits" @click="ownNow(product.sku)">
         Own it for {{ product.bits }} Bits
       </button>
     </div>

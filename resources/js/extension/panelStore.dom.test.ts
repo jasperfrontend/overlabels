@@ -45,7 +45,7 @@ beforeEach(async () => {
   start(ext);
   await vi.waitFor(() => expect(panel.state).not.toBeNull());
   panel.state = state();
-  panel.buying = false;
+  panel.usingBits = false;
   panel.notice = null;
 });
 

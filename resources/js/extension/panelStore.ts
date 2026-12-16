@@ -58,9 +58,9 @@ export interface OwnChoice {
 
 export const panel = reactive<{
   state: PanelState | null | 'error';
-  /** A line shown above the screen: the result of a purchase or a refused write, in words. */
+  /** A line shown above the screen: the result of using Bits or a refused write, in words. */
   notice: string | null;
-  buying: boolean;
+  usingBits: boolean;
   bitsEnabled: boolean;
   tab: Tab;
   view: View;
@@ -76,7 +76,7 @@ export const panel = reactive<{
 }>({
   state: null,
   notice: null,
-  buying: false,
+  usingBits: false,
   bitsEnabled: false,
   tab: 'design',
   view: { kind: 'tabs' },
@@ -202,7 +202,7 @@ export async function ownNow(sku: string): Promise<void> {
   if (await send('POST', '/hold', { id: choice.id, sheen: choice.sheen, outline_color: choice.color })) {
     const held = (panel.state as PanelState).pending;
     if (held) choice.typed = String(held.number);
-    buy(sku);
+    useBits(sku);
   }
 }
 
@@ -230,7 +230,7 @@ export async function load(): Promise<void> {
   }
 }
 
-/** A purchase went through: turn its receipt into the duck, and land on the new card. */
+/** The Bits went through: turn the receipt into the duck, and land on the new card. */
 async function fulfil(receipt: string): Promise<void> {
   let owned: number | null = null;
   try {
@@ -245,7 +245,7 @@ async function fulfil(receipt: string): Promise<void> {
   } catch {
     panel.notice = "Your Bits went through. Duck'n Quack did not answer yet: your duck appears in Owned once it does.";
   }
-  panel.buying = false;
+  panel.usingBits = false;
   await load();
   if (owned !== null) {
     panel.own = null;
@@ -258,8 +258,8 @@ export function shareIdentity(): void {
   twitch?.actions.requestIdShare();
 }
 
-export function buy(sku: string): void {
-  panel.buying = true;
+export function useBits(sku: string): void {
+  panel.usingBits = true;
   panel.notice = null;
   twitch?.bits.useBits(sku);
 }
@@ -275,21 +275,21 @@ export function start(ext: TwitchExt): void {
     panel.bitsEnabled = ext.features.isBitsEnabled;
   });
   ext.bits.onTransactionComplete((transaction) => {
-    // Only the buyer's own panel fulfils; everyone else's just refreshes.
+    // Only the panel of the viewer who used the Bits fulfils; everyone else's just refreshes.
     if (transaction.initiator === 'current_user') void fulfil(transaction.transactionReceipt);
     else void load();
   });
   ext.bits.onTransactionCancelled(() => {
-    panel.buying = false;
+    panel.usingBits = false;
   });
 
   // A duck readied on overlabels.com shows up without a reload: look again
   // whenever the viewer comes back to this tab, and now and then while it is
   // open (overlabels.com in a window beside it never hides this one).
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && !panel.buying) void load();
+    if (document.visibilityState === 'visible' && !panel.usingBits) void load();
   });
   setInterval(() => {
-    if (document.visibilityState === 'visible' && !panel.buying) void load();
+    if (document.visibilityState === 'visible' && !panel.usingBits) void load();
   }, REFRESH_MS);
 }

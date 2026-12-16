@@ -530,7 +530,7 @@ label.label {
   line-height: 1.2;
 }
 
-/* A refused write or a purchase result, over the bottom of the panel until closed. */
+/* A refused write or the result of using Bits, over the bottom of the panel until closed. */
 .notice {
   position: fixed;
   left: 0;

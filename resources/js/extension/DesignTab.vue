@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The panel's Design tab (XP4): the duck on the bench, pinned under the tabs
-// with Save, and three ways to change it - Colours, Shape, and Start from one
+// with Save, and three ways to change it - Colors, Shape, and Start from one
 // of the 27. The same editing rules as the Duck Designer on /ducks
 // (duckDesignEditing). Anyone can design; Save is what asks who you are.
 import { onBeforeUnmount, ref } from 'vue';
@@ -88,7 +88,7 @@ onBeforeUnmount(() => {
       <button type="button" class="primary save" :disabled="panel.busy" @click="save">{{ saved ? 'Saved' : 'Save' }}</button>
     </div>
     <div class="switch" role="tablist">
-      <button type="button" role="tab" :aria-selected="section === 'colours'" @click="section = 'colours'">Colours</button>
+      <button type="button" role="tab" :aria-selected="section === 'colours'" @click="section = 'colours'">Colors</button>
       <button type="button" role="tab" :aria-selected="section === 'shape'" @click="section = 'shape'">Shape</button>
       <button type="button" role="tab" :aria-selected="section === 'start'" @click="section = 'start'">Start from</button>
     </div>
@@ -130,7 +130,7 @@ onBeforeUnmount(() => {
               <input
                 type="color"
                 :value="colourOf(panel.draft, region.key)"
-                :aria-label="`${region.label}, any colour`"
+                :aria-label="`${region.label}, any color`"
                 @input="setColour(region.key, ($event.target as HTMLInputElement).value)"
             /></label>
           </div>
@@ -157,7 +157,7 @@ onBeforeUnmount(() => {
           <input
             type="color"
             :value="colourOf(panel.draft, 'P')"
-            :aria-label="`Patch colour, ${colourOf(panel.draft, 'P')}`"
+            :aria-label="`Patch color, ${colourOf(panel.draft, 'P')}`"
             @input="setColour('P', ($event.target as HTMLInputElement).value)"
           />
         </span>

@@ -151,7 +151,7 @@ const blocked = computed(() => status.value === 'Not a number' || status.value =
           Bits are not available here, so owning a duck is not either. Try another channel, or the Twitch website.
         </p>
         <p v-else-if="state.left_today === 0" class="muted center">That is as many ducks as you can own in one day. Try again tomorrow.</p>
-        <button v-else type="button" class="primary tall" :disabled="panel.busy || panel.buying || blocked" @click="ownNow(product.sku)">
+        <button v-else type="button" class="primary tall" :disabled="panel.busy || panel.usingBits || blocked" @click="ownNow(product.sku)">
           Own it for {{ product.bits }} Bits
         </button>
       </template>
