@@ -2,13 +2,18 @@
   "recipe_format_version": 1,
   "slug": "duckn-quack",
   "name": "Duck'n Quack",
-  "version": 1,
+  "version": 2,
   "description": "A Twitch chat game for your lower third. Chat joins the pond with !duck, lobs little snowballs at each other with !pop and buys time with !quack. Follows, subs and raids fill everyone's pops, and the last duck in the water wins the round. Rounds start by themselves once two ducks are in, so it runs while you are away. Installs the pond overlay and the three chat commands. You switch the bot on and put the overlay in OBS.",
   "author": {
     "name": "Overlabels",
     "twitch_login": "overlabels"
   },
   "changelog": [
+    {
+      "version": 2,
+      "date": "2026-12-16",
+      "summary": "The pond now tells your chat what to type: !duck, !pop and !quack, in the top left corner. Switch it off in the designer once your chat knows the game."
+    },
     {
       "version": 1,
       "date": "2026-11-29",
@@ -155,6 +160,10 @@
       {
         "title": "Ducks",
         "keys": ["duck_scale", "bob", "pond_height", "ball"]
+      },
+      {
+        "title": "How to play",
+        "keys": ["show_hint"]
       }
     ],
     "presets": [
@@ -170,7 +179,8 @@
           "duck_scale": "3",
           "bob": "1",
           "pond_height": "360",
-          "ball": "snowball"
+          "ball": "snowball",
+          "show_hint": "1"
         }
       },
       {
@@ -185,7 +195,8 @@
           "duck_scale": "3",
           "bob": "1",
           "pond_height": "360",
-          "ball": "snowball"
+          "ball": "snowball",
+          "show_hint": "1"
         }
       },
       {
@@ -200,7 +211,8 @@
           "duck_scale": "4",
           "bob": "1",
           "pond_height": "420",
-          "ball": "snowball"
+          "ball": "snowball",
+          "show_hint": "1"
         }
       }
     ],

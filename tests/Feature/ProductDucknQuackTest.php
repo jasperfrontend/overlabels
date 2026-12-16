@@ -60,11 +60,20 @@ it('is listed with its hero image, which carries no provenance metadata', functi
         ->and(getimagesize(public_path('products/duckn-quack-hero.jpg'))[0])->toBe(1280);
 });
 
-it('ships a pond overlay that draws the pond and reads its eight look controls', function () {
+it('ships a pond overlay that draws the pond and reads its nine look controls', function () {
     $doc = OverlayMarkdown::parse(file_get_contents(base_path('resources/recipes/duckn-quack/pond.md')));
 
     expect($doc['html'])->toContain('[[[duck_pond]]]')
-        ->and(array_column($doc['controls'], 'key'))->toBe(['bubble_bg', 'bubble_color', 'highlight', 'pip_color', 'duck_scale', 'bob', 'pond_height', 'ball']);
+        ->and(array_column($doc['controls'], 'key'))->toBe(['bubble_bg', 'bubble_color', 'highlight', 'pip_color', 'duck_scale', 'bob', 'pond_height', 'ball', 'show_hint']);
+});
+
+it('tells chat what to type on the pond, behind a switch', function () {
+    $html = OverlayMarkdown::parse(file_get_contents(base_path('resources/recipes/duckn-quack/pond.md')))['html'];
+
+    expect($html)->toContain('[[[if:c:show_hint]]]');
+    foreach (['!duck', '!pop', '!quack'] as $command) {
+        expect($html)->toContain($command);
+    }
 });
 
 it('never names a weapon or a death in its copy', function () {

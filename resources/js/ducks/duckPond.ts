@@ -196,7 +196,8 @@ const STYLE = `
 .ol-duck-countdown { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-family: var(--ol-duck-font); font-weight: 700; line-height: 1; color: var(--ol-duck-fg); -webkit-text-stroke: 0.08em var(--ol-duck-bg); paint-order: stroke fill; visibility: hidden; }
 .ol-duck-countdown.is-tick { animation: ol-duck-tick 0.45s cubic-bezier(0.3, 1.8, 0.5, 1) both; }
 @keyframes ol-duck-tick { from { transform: translate(-50%, -50%) scale(1.6); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
-.ol-duck-round { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); padding: 4px 14px; font-family: var(--ol-duck-font); font-weight: 700; font-size: 18px; white-space: nowrap; background: var(--ol-duck-bg); color: var(--ol-duck-fg); }
+.ol-duck-round { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); padding: 4px 14px; font-family: var(--ol-duck-font); font-weight: 700; font-size: 28px; line-height: 1.25; white-space: nowrap; background: var(--ol-duck-bg); color: var(--ol-duck-fg); }
+.ol-duck-round.is-storm { font-size: 36px; }
 @keyframes ol-duck-squash { 0% { transform: scale(1); } 30% { transform: scale(1.35, 0.7); } 60% { transform: scale(0.85, 1.2); } 100% { transform: scale(1); } }
 @keyframes ol-duck-shake { 0% { transform: rotate(-3deg); } 100% { transform: rotate(3deg); } }
 @keyframes ol-duck-away { to { transform: translateY(-12px) scale(0) rotate(-25deg); opacity: 0; } }
@@ -731,6 +732,8 @@ export function mountDuckPond(el: HTMLElement): DuckPondInstance {
     const line = roundBanner(state.round, state.ducks, serverNow);
     banner.style.visibility = line === null ? 'hidden' : 'visible';
     if (line !== null && banner.textContent !== line) banner.textContent = line;
+    // The hailstorm lines tell chat what to do, so they are the biggest.
+    banner.classList.toggle('is-storm', state.round.state === 'live' && (state.round.stormAt ?? null) !== null);
 
     const left = stormCountdown(state.round, serverNow);
     countdown.style.visibility = left === null ? 'hidden' : 'visible';

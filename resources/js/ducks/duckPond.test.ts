@@ -337,9 +337,9 @@ describe('the hailstorm', () => {
   const live = { state: 'live' as const, until: null, number: 4, championId: null };
 
   it('warns before it starts, then tells chat to dive', () => {
-    expect(roundBanner({ ...live, stormAt: 1005 }, [], 1000.2)).toBe('Hailstorm in 5');
-    expect(roundBanner({ ...live, stormAt: 1005 }, [], 1004.9)).toBe('Hailstorm in 1');
-    expect(roundBanner({ ...live, stormAt: 1005 }, [], 1006)).toBe('Round 4 - Hailstorm! Quack to dive');
+    expect(roundBanner({ ...live, stormAt: 1005 }, [], 1000.2)).toBe('Hailstorm in 5 - !quack to dive');
+    expect(roundBanner({ ...live, stormAt: 1005 }, [], 1004.9)).toBe('Hailstorm in 1 - !quack to dive');
+    expect(roundBanner({ ...live, stormAt: 1005 }, [], 1006)).toBe('Hailstorm! !quack to dive');
     expect(roundBanner({ ...live, stormAt: null }, [], 1006)).toBe('Round 4');
   });
 

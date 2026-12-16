@@ -124,6 +124,10 @@ pond is. Season ball picks what the ducks throw: a snowball, an Easter egg, a Ch
 pepernoot for Sinterklaas. Only the look changes, every ball flies the same. Every change reaches OBS
 as you make it.
 
+The top left corner of the pond lists the three commands, so new viewers know what to type. Switch
+off **Show how to play** once your chat knows the game. If you installed Duck'n Quack before
+December 16th, 2026, press **Update** on the product page to get it.
+
 ## Questions
 
 **Do my viewers need to sign up for anything?** No. They type in your Twitch chat, like any other

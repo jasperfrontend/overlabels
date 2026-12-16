@@ -6,7 +6,7 @@ author: Overlabels
 
 # Duck'n Quack
 
-The pond for Duck'n Quack, the Twitch chat game where ducks pop little snowballs at each other and the last duck in the water wins the round. Chat joins with !duck, pops with !pop and buys time with !quack; follows, subs and raids fill everyone's pops. The ducks float along the bottom of the screen with nothing behind them, so the pond sits over your game or camera. Eight controls set the look: the name bubble colors, the champion's ring, the pop squares, how big the ducks are, whether they bob, how tall the pond is and what the ducks throw.
+The pond for Duck'n Quack, the Twitch chat game where ducks pop little snowballs at each other and the last duck in the water wins the round. Chat joins with !duck, pops with !pop and buys time with !quack; follows, subs and raids fill everyone's pops. The ducks float along the bottom of the screen with nothing behind them, so the pond sits over your game or camera. A small how-to-play in the top left corner of the pond tells chat what to type. Nine controls set the look: the name bubble colors, the champion's ring, the pop squares, how big the ducks are, whether they bob, how tall the pond is, what the ducks throw and whether the how-to-play shows.
 
 An Overlabels **static overlay** by Overlabels.
 
@@ -28,11 +28,18 @@ Fonts and `<style>` blocks. No scripts - they are stripped on save. The pond bri
 
 ### `html`
 
-The markup. `[[[duck_pond]]]` is the pond itself: the server referees every round and the pond draws the ducks, the snowballs and the name bubbles.
+The markup. `[[[duck_pond]]]` is the pond itself: the server referees every round and the pond draws the ducks, the snowballs and the name bubbles. The list under it is the how-to-play, which the `show_hint` control switches on and off.
 
 ```html
 <div class="dq-stage">
   [[[duck_pond]]]
+  [[[if:c:show_hint]]]
+  <dl class="dq-howto">
+    <dt>!duck</dt><dd>join the pond</dd>
+    <dt>!pop left/right</dt><dd>throw a snowball</dd>
+    <dt>!quack</dt><dd>stay longer, dive in hail</dd>
+  </dl>
+  [[[endif]]]
 </div>
 ```
 
@@ -52,7 +59,30 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: trans
   pointer-events: none;
 }
 
+/* How to play, top left and behind the ducks. It wears the name bubbles' colors and font. */
+.dq-howto {
+  position: absolute;
+  z-index: 0;
+  left: 24px;
+  top: 8px;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 10px 14px;
+  background: [[[c:bubble_bg]]];
+  color: [[[c:bubble_color]]];
+  font-family: 'Pixel Code', monospace;
+  font-size: 18px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.dq-howto dt { font-weight: 700; }
+.dq-howto dd { margin: 0; }
+
 .ol-duck-pond {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   /* The name bubbles: background, text, the winner's ring, the pop squares. */
@@ -71,7 +101,7 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: trans
 
 ## Controls
 
-Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`. These 8 are defined by the overlay itself and are recreated, with the default values shown, for anyone who copies it.
+Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`. These 9 are defined by the overlay itself and are recreated, with the default values shown, for anyone who copies it.
 
 | Tag | Type | Label | Default | Referenced in source |
 |---|---|---|---|---|
@@ -83,6 +113,7 @@ Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`
 | `[[[c:bob]]]` | text | Bobbing | `1` | yes |
 | `[[[c:pond_height]]]` | number | Pond height | `360` | yes |
 | `[[[c:ball]]]` | text | Season ball | `snowball` | yes |
+| `[[[c:show_hint]]]` | boolean | Show how to play | `1` | yes |
 
 ### Control detail
 
@@ -98,6 +129,7 @@ Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`
   - min=200, max=1080, step=10, reset_value=360, random=false, random_interval=null
 - `c:ball` - What the ducks throw. Only the look changes: every ball flies and lands the same.
   - choices=[{"value":"snowball","label":"Snowball","hint":"White and round, for winter or any time."},{"value":"egg","label":"Egg","hint":"A cream egg, for Easter."},{"value":"bauble","label":"Bauble","hint":"A red Christmas bauble."},{"value":"pepernoot","label":"Pepernoot","hint":"A little spiced biscuit, for Sinterklaas."}]
+- `c:show_hint` - The three commands in the top left corner of the pond. Switch off once your chat knows the game.
 
 Every control also exposes a companion `[[[c:<key>_at]]]` holding the Unix timestamp in seconds of when it last changed.
 
@@ -107,4 +139,4 @@ Every control also exposes a companion `[[[c:<key>_at]]]` holding the Unix times
 
 ## Copying this overlay
 
-Installed by the Duck'n Quack product at <https://overlabels.com/products/duckn-quack>. The install creates your own editable copy of the source above, along with the eight controls listed under Controls.
+Installed by the Duck'n Quack product at <https://overlabels.com/products/duckn-quack>. The install creates your own editable copy of the source above, along with the nine controls listed under Controls.

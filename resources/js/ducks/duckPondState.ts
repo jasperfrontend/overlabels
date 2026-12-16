@@ -372,8 +372,8 @@ export function roundBanner(round: PondRound, ducks: PondDuck[], serverNow: numb
   if (round.state === 'live') {
     const stormAt = round.stormAt ?? null;
     if (stormAt === null) return `Round ${round.number}`;
-    if (serverNow < stormAt) return `Hailstorm in ${Math.max(1, Math.ceil(stormAt - serverNow))}`;
-    return `Round ${round.number} - Hailstorm! Quack to dive`;
+    if (serverNow < stormAt) return `Hailstorm in ${Math.max(1, Math.ceil(stormAt - serverNow))} - !quack to dive`;
+    return 'Hailstorm! !quack to dive';
   }
   if (round.state === 'champion') {
     const champ = ducks.find((d) => d.id === round.championId);
