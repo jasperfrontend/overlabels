@@ -6,7 +6,7 @@
 
 @section('content')
     <h1 class="mb-3 text-3xl leading-[1.1] font-bold tracking-tight sm:text-4xl">Terms of Service</h1>
-    <p class="text-base text-muted-foreground">Last updated: December 8, 2026 | Effective date: January 13, 2025</p>
+    <p class="text-base text-muted-foreground">Last updated: December 16, 2026 | Effective date: January 13, 2025</p>
 
     <h2>1. Agreement to Terms</h2>
     <p>
@@ -168,21 +168,21 @@
     <h3>11.1 Designing and owning</h3>
     <p>
         Designing a duck on <a href="/ducks">overlabels.com/ducks</a> is free.
-        Owning it costs 100 Bits, bought only in the Duck'n Quack by Overlabels panel on Twitch. Twitch sells and processes Bits under Twitch's
-        own terms; we never handle your payment.
+        Owning it takes 100 Bits, used only in the Duck'n Quack by Overlabels panel on Twitch. Twitch provides and processes Bits under Twitch's own
+        terms; we never handle your payment.
     </p>
 
     <h3>11.2 What owning a duck gives you</h3>
     <p>
-        An owned duck is a cosmetic: it gets a number, its design, sheen and border colour are fixed for good, it gets a public card with your
+        An owned duck is a cosmetic: it gets a number, its design, sheen and border color are fixed for good, it gets a public card with your
         Twitch display name, and it is the duck that swims when you type <code>!duck</code> in a channel that plays Duck'n Quack. It gives no
-        advantage in any game. It is a licence to use that duck on Overlabels, not property: it cannot be sold, traded or transferred to another
+        advantage in any game. It is a license to use that duck on Overlabels, not property: it cannot be sold, traded or transferred to another
         account, and it has no value outside Overlabels.
     </p>
 
     <h3>11.3 Numbers</h3>
     <p>
-        You pick a number from 1 to a trillion, and we hold it for you for one hour while you buy it. Some numbers are not available to anyone.
+        You pick a number from 1 to a trillion, and we hold it for you for one hour so you can own it. Some numbers are not available to anyone.
         A number is used once, ever: a duck that is deleted or removed keeps its number out of use for good.
     </p>
 
@@ -201,8 +201,8 @@
 
     <h3>11.6 Changes</h3>
     <p>
-        We may change how ducks look and behave in the pond, on the card and in Duck'n Quack over time. An owned duck's number, design, sheen
-        and border colour never change. If we stop running Duck'n Quack or the duck shop, owned ducks may stop swimming and their cards may go
+        We may change how ducks look and behave in the pond, on the card and in Duck'n Quack over time. An owned duck's number, design, sheen and border
+        color never change. If we stop running Duck'n Quack or stop offering ducks to own, owned ducks may stop swimming and their cards may go
         offline; that is not refunded either.
     </p>
 

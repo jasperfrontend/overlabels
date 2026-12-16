@@ -12,7 +12,7 @@
 
 @section('content')
     <h1 class="mb-3 text-3xl leading-[1.1] font-bold tracking-tight sm:text-4xl">Privacy Policy</h1>
-    <p class="text-base text-muted-foreground">Last updated: December 13, 2026</p>
+    <p class="text-base text-muted-foreground">Last updated: December 16, 2026</p>
 
     <h2>1. Introduction</h2>
     <p>
@@ -81,13 +81,13 @@
         </li>
         <li>The ducks you save (up to ten) and which one swims when you type <code>!duck</code>.</li>
         <li>
-            While you get a duck ready to own: the numbers you pick, the number held for you (for one hour), and the sheen and border colour you
+            While you get a duck ready to own: the numbers you pick, the number held for you (for one hour), and the sheen and border color you
             chose.
         </li>
         <li>
-            When you own a duck in the Duck'n Quack by Overlabels panel on Twitch: the purchase record Twitch sends us, which is the transaction
-            id, your Twitch account id, the channel you bought it in, the product and its price in Bits, and which duck it bought. Twitch handles
-            the payment; we never see how you paid for your Bits.
+            When you own a duck in the Duck'n Quack by Overlabels panel on Twitch: the Bits record Twitch sends us, which is the transaction id, your
+            Twitch account id, the channel you used the Bits in, the product and its amount in Bits, and which duck you got. Twitch handles
+            the payment; we never see how you got your Bits.
         </li>
     </ul>
     <p>
@@ -154,7 +154,7 @@
                 <tr class="{{ $row }}">
                     <td class="py-2 pr-4">Twitch</td>
                     <td class="py-2 pr-4">
-                        Your login, the requests Overlabels makes for your channel, and the Duck'n Quack panel's requests and Bits purchases
+                        Your login, the requests Overlabels makes for your channel, and the Duck'n Quack panel's requests and Bits transactions
                     </td>
                     <td class="py-2 pr-4">Overlabels is built on Twitch</td>
                     <td class="py-2">United States</td>
@@ -352,11 +352,11 @@
     <p>
         A viewer account that has not logged in or saved a new duck for 90 days is deleted, together with its saved ducks. An account that owns
         a duck is never deleted this way. Deleting a duck, or the whole account, removes its card page for good. Its number is never given to
-        anyone else: we keep the number and the date it was bought, and nothing about who owned it.
+        anyone else: we keep the number and the date it became owned, and nothing about who owned it.
     </p>
     <p>
-        We keep the purchase record of every duck bought for as long as Overlabels runs the duck shop, including after a duck or account is
-        deleted, as the record of what was paid for.
+        We keep the Bits record of every owned duck for as long as Overlabels offers ducks to own, including after a duck or account is deleted, as
+        the record of what the Bits were used for.
     </p>
 
     <h2>7. Your Rights</h2>
