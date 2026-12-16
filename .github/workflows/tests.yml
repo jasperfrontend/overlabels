@@ -20,7 +20,9 @@ jobs:
     # created fresh for the job and destroyed after - it never touches anything real.
     services:
       postgres:
-        image: postgres:16
+        # Amazon's copy of Docker Hub's postgres:16. Docker Hub answered GitHub's
+        # runners with 429 on 2026-12-16, which failed CI before any test ran.
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_DB: laravel_foxes_test
           POSTGRES_USER: postgres
