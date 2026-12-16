@@ -1,5 +1,5 @@
 ---
-title: Follower Bowling - your newest followers become bowling pins your chat knocks down - Overlabels
+title: Follower Bowling Help - Overlabels
 section: Bot & chat
 description: A bowling lane for your stream. Your ten newest followers are the pins, chat types !bowl to get in line, and the next viewer bowls every fifteen seconds by itself. How to install it, put it in OBS, change its colors and run it.
 heading: Follower Bowling

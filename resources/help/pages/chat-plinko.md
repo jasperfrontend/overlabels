@@ -1,5 +1,5 @@
 ---
-title: Chat Plinko - your chat types !drop and their name bounces down a Plinko board - Overlabels
+title: Chat Plinko Help - Overlabels
 section: Bot & chat
 description: A Plinko board your chat plays on stream. Every !drop drops a ball with that chatter's name through real pegs, in chat order. One click to install, no bot. How the line works, the scores, and how to restyle it.
 heading: Chat Plinko

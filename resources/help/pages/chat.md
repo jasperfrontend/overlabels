@@ -1,5 +1,5 @@
 ---
-title: Twitch Chat in an Overlay
+title: Twitch Chat Overlay Help - Overlabels
 section: Bot & chat
 description: Render live Twitch chat in an Overlabels overlay - the foreach loop, every per-message tag, badges and emotes, Shared Chat, display filters, and the four chat controls.
 heading: Twitch Chat in an Overlay

@@ -1,5 +1,5 @@
 ---
-title: Chat Emote Bubbles - every emote your chat types floats across your stream - Overlabels
+title: Chat Emote Bubbles Help - Overlabels
 section: Bot & chat
 description: Every emote your Twitch chat types floats across your stream in a soap bubble, a snowflake or a heart. One click to install, nothing to connect, no bot. The sixteen controls, the emotes loop it is built on, and how to build your own.
 heading: Chat Emote Bubbles

@@ -1,5 +1,5 @@
 ---
-title: Chat Tower - one tower your whole chat stacks with !stack - Overlabels
+title: Chat Tower Help - Overlabels
 section: Bot & chat
 description: Chat builds one shared tower with !stack. Every block leans, the tower sways more the taller it gets, and when it falls the viewer who placed the last block gets named. Commands, the fall rule, the tags, the controls and the settings.
 heading: Chat Tower

@@ -1,5 +1,5 @@
 ---
-title: Chat Checkin - pin your viewers on a 3D globe - Overlabels
+title: Chat Checkin Help - Overlabels
 section: Bot & chat
 description: Let viewers pin themselves on your overlay with !checkin. A 3D globe, counters, distances, alerts and a raw pin feed, all from one chat command.
 heading: Chat Checkin

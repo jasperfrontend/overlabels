@@ -1,5 +1,5 @@
 ---
-title: How to add falling snow to OBS - setup guide - Overlabels
+title: Snow Overlay for OBS Help - Overlabels
 section: Building overlays
 description: Add falling snow to your stream in OBS, step by step: install the free overlay, add it as a browser source, then set the flakes, colors and amount of snow.
 heading: Add falling snow to OBS

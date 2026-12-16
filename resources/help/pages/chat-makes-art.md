@@ -1,5 +1,5 @@
 ---
-title: Chat Makes Art - a Twitch chat game where every viewer adds a shape - Overlabels
+title: Chat Makes Art Help - Overlabels
 section: Bot & chat
 description: A chat game for your stream. Every viewer adds one shape with !shape, a number of points and a color from the palette on screen, and when the stack is full the shapes split into triangles and fly into one of nine formations. How to set it up, play it and tune it.
 heading: Chat Makes Art

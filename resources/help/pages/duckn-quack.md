@@ -1,5 +1,5 @@
 ---
-title: Duck'n Quack - a Twitch chat game of pixel ducks and snowballs - Overlabels
+title: Duck'n Quack Help - Overlabels
 section: Bot & chat
 description: A lower-third chat game for your stream. Chat joins the pond with !duck, lobs snowballs with !pop and buys time with !quack. Follows, subs and raids refill everyone's pops, and the last duck in the water wins. How to set it up, play it and run it.
 heading: Duck'n Quack
