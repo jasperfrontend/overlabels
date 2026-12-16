@@ -544,7 +544,8 @@ it('goes back from the product page', function () {
 
     $this->actingAs($instance->user)
         ->post(route('products.back', 'snow-overlay'))
-        ->assertRedirect(route('products.manage', 'snow-overlay'));
+        ->assertRedirect(route('products.manage', 'snow-overlay'))
+        ->assertSessionHas('success', fn (string $message) => str_ends_with($message, ' is back to version 40.'));
 
     expect($instance->fresh()->recipe_id)->toBe($v40->id);
 });
@@ -665,7 +666,8 @@ it('updates from the product page and tells open overlays to reload', function (
 
     $this->actingAs($instance->user)
         ->post(route('products.upgrade', 'snow-overlay'))
-        ->assertRedirect(route('products.manage', 'snow-overlay'));
+        ->assertRedirect(route('products.manage', 'snow-overlay'))
+        ->assertSessionHas('success', fn (string $message) => str_ends_with($message, ' is updated to version 2.'));
 
     expect($instance->fresh()->recipe_id)->toBe($v2->id);
     Event::assertDispatched(TemplateUpdated::class);

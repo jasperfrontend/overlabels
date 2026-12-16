@@ -630,7 +630,7 @@ class ProductController extends Controller
     public function upgrade(Request $request, string $slug): RedirectResponse
     {
         $slug = $this->canonical($slug);
-        $this->listedManifest($slug);
+        $manifest = $this->listedManifest($slug);
         $user = $request->user();
         $instance = $this->instanceFor($user, $slug);
         $newest = $this->newestRecipe($slug);
@@ -651,15 +651,15 @@ class ProductController extends Controller
                 ->each(fn (string $overlaySlug) => TemplateUpdated::dispatch($overlaySlug, $user->twitch_id));
         }
 
-        // The page itself is the confirmation: the version line is gone.
-        return redirect()->route('products.manage', $slug);
+        return redirect()->route('products.manage', $slug)
+            ->with('success', "{$manifest['name']} is updated to version {$newest->version}.");
     }
 
     /** Restore every overlay's state from before the last update, and point the install back. */
     public function back(Request $request, string $slug): RedirectResponse
     {
         $slug = $this->canonical($slug);
-        $this->listedManifest($slug);
+        $manifest = $this->listedManifest($slug);
         $user = $request->user();
         $instance = $this->instanceFor($user, $slug);
 
@@ -679,7 +679,8 @@ class ProductController extends Controller
                 ->each(fn (string $overlaySlug) => TemplateUpdated::dispatch($overlaySlug, $user->twitch_id));
         }
 
-        return redirect()->route('products.manage', $slug);
+        return redirect()->route('products.manage', $slug)
+            ->with('success', "{$manifest['name']} is back to version {$instance->recipe->version}.");
     }
 
     /**

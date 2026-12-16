@@ -747,6 +747,9 @@ async function uninstall(): Promise<void> {
               <p v-if="upgradeError" class="mt-2 text-red-600 dark:text-red-400" role="alert">{{ upgradeError }}</p>
             </div>
           </div>
+          <p v-else-if="installed && product.installed_version === product.version" class="text-sm text-muted-foreground">
+            Version {{ product.version }}, up to date
+          </p>
           <!-- After an update of a product with several overlays: undo it in one go. -->
           <div v-if="installed && back" class="mt-2 flex flex-wrap items-center gap-3 text-sm">
             <button type="button" class="btn btn-secondary cursor-pointer" @click="backToVersion">Back to version {{ back.to }}</button>
