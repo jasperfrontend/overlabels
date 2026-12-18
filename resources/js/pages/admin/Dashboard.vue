@@ -3,7 +3,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Users, Layers, Zap, Clock, Grid2x2, ShieldBan } from '@lucide/vue';
+import { Users, Layers, Zap, Radio, Grid2x2, ShieldBan } from '@lucide/vue';
 import EmptyState from '@/components/EmptyState.vue';
 import { useDateTimeFormat } from '@/composables/useDateTimeFormat';
 
@@ -13,7 +13,7 @@ interface StatCards {
   users: number;
   templates: number;
   events: number;
-  pending_events: number;
+  live_now: number;
   active_bans: number;
 }
 
@@ -85,17 +85,17 @@ const breadcrumbs = [{ title: 'Admin', href: route('admin.dashboard') }];
             </CardContent>
           </Card>
         </Link>
-        <Link :href="route('admin.events.index')" class="block">
+        <div class="block">
           <Card>
             <CardHeader class="flex flex-row items-center justify-between pb-2">
-              <CardTitle class="text-sm font-medium">Pending Events</CardTitle>
-              <Clock class="h-4 w-4 text-muted-foreground" />
+              <CardTitle class="text-sm font-medium">Live right now</CardTitle>
+              <Radio class="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div class="text-2xl font-bold">{{ stats.pending_events }}</div>
+              <div class="text-2xl font-bold">{{ stats.live_now }}</div>
             </CardContent>
           </Card>
-        </Link>
+        </div>
         <Link :href="route('admin.bans.index')" class="block">
           <Card>
             <CardHeader class="flex flex-row items-center justify-between pb-2">
