@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\AdminFunnelController;
 use App\Http\Controllers\Admin\AdminGrowthController;
 use App\Http\Controllers\Admin\AdminHighlightController;
 use App\Http\Controllers\Admin\AdminKitController;
+use App\Http\Controllers\Admin\AdminLiveStreamController;
 use App\Http\Controllers\Admin\AdminLockdownController;
 use App\Http\Controllers\Admin\AdminReportController;
 use App\Http\Controllers\Admin\AdminSessionController;
@@ -51,6 +52,9 @@ Route::prefix('admin')
 
         // Dormant users: accounts that do not use Overlabels (DormantUsers)
         Route::get('/dormant-users', [AdminDormantUserController::class, 'index'])->name('dormant-users.index');
+
+        // Who is live right now (the dashboard card's list)
+        Route::get('/live', [AdminLiveStreamController::class, 'index'])->name('live.index');
 
         // Sign-ups over time
         Route::get('/growth', [AdminGrowthController::class, 'index'])->name('growth.index');

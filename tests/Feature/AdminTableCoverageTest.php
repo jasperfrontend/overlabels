@@ -30,6 +30,7 @@ const ADMIN_TABLE_PAGES = [
     'admin.ducks.index' => 'admin/ducks/index',
     'admin.void-users.index' => 'admin/void-users/index',
     'admin.dormant-users.index' => 'admin/dormant-users/index',
+    'admin.live.index' => 'admin/live/index',
 ];
 
 test('every admin list page answers in the admin table shape', function (string $routeName, string $component) {

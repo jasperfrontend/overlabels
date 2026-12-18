@@ -85,7 +85,7 @@ const breadcrumbs = [{ title: 'Admin', href: route('admin.dashboard') }];
             </CardContent>
           </Card>
         </Link>
-        <div class="block">
+        <Link :href="route('admin.live.index')" class="block">
           <Card>
             <CardHeader class="flex flex-row items-center justify-between pb-2">
               <CardTitle class="text-sm font-medium">Live right now</CardTitle>
@@ -95,7 +95,7 @@ const breadcrumbs = [{ title: 'Admin', href: route('admin.dashboard') }];
               <div class="text-2xl font-bold">{{ stats.live_now }}</div>
             </CardContent>
           </Card>
-        </div>
+        </Link>
         <Link :href="route('admin.bans.index')" class="block">
           <Card>
             <CardHeader class="flex flex-row items-center justify-between pb-2">
