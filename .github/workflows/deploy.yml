@@ -71,8 +71,12 @@ jobs:
           ruby-version: "3.3"
           bundler-cache: false
 
+      # Pinned (2026-12-18). Kamal 2.13.0 refuses to deploy until kamal-proxy
+      # on the host is at least v0.10.5, and prod still runs v0.9.2. Unpinned,
+      # a Kamal release broke the deploy with no change of ours. Move this pin
+      # up only after `kamal proxy reboot` has updated the proxy on the host.
       - name: Install Kamal
-        run: gem install kamal --no-document
+        run: gem install kamal -v 2.12.0 --no-document
 
       # Build & push the listener images first (small, fast). Kamal's app build
       # comes next inside `kamal deploy`.
