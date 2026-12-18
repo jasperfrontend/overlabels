@@ -2,12 +2,8 @@
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Users, Layers, Zap, Radio, Grid2x2, ShieldBan } from '@lucide/vue';
-import EmptyState from '@/components/EmptyState.vue';
-import { useDateTimeFormat } from '@/composables/useDateTimeFormat';
-
-const { formatDateTime } = useDateTimeFormat();
+import { Users, Layers, Zap, Radio, ShieldBan } from '@lucide/vue';
+import { adminNavGroups } from '@/utils/adminNav';
 
 interface StatCards {
   users: number;
@@ -17,29 +13,12 @@ interface StatCards {
   active_bans: number;
 }
 
-interface RecentUser {
-  id: number;
-  name: string;
-  twitch_id: string | null;
-  role: string;
-  created_at: string;
-}
-
-interface AuditLog {
-  id: number;
-  action: string;
-  target_type: string | null;
-  target_id: number | null;
-  ip_address: string | null;
-  created_at: string;
-  admin: { id: number; name: string } | null;
-}
-
 defineProps<{
   stats: StatCards;
-  recentSignups: RecentUser[];
-  recentAuditLogs: AuditLog[];
 }>();
+
+// The sidebar's admin menu, minus the dashboard itself, one card per topic.
+const topics = adminNavGroups().slice(1);
 
 const breadcrumbs = [{ title: 'Admin', href: route('admin.dashboard') }];
 </script>
@@ -109,69 +88,20 @@ const breadcrumbs = [{ title: 'Admin', href: route('admin.dashboard') }];
         </Link>
       </div>
 
-      <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <!-- Recent signups -->
-        <Card>
-          <CardHeader>
-            <CardTitle>Recent Signups</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="border-b text-left text-muted-foreground">
-                  <th class="pb-2">Name</th>
-                  <th class="pb-2">Role</th>
-                  <th class="pb-2">Joined</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="user in recentSignups" :key="user.id" class="border-b last:border-0">
-                  <td class="py-2">
-                    <a :href="route('admin.users.show', user.id)" class="hover:underline">{{ user.name }}</a>
-                  </td>
-                  <td class="py-2">
-                    <Badge :variant="user.role === 'admin' ? 'default' : 'secondary'">{{ user.role }}</Badge>
-                  </td>
-                  <td class="py-2 text-muted-foreground">{{ formatDateTime(user.created_at) }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </CardContent>
-        </Card>
-
-        <!-- Recent audit logs -->
-        <Card>
-          <CardHeader>
-            <CardTitle>Recent Audit Activity</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div class="space-y-2">
-              <div v-for="log in recentAuditLogs" :key="log.id" class="flex items-start justify-between border-b py-2 text-sm last:border-0">
-                <div>
-                  <span class="font-medium">{{ log.admin?.name ?? 'Unknown' }}</span>
-                  <span class="ml-1 text-muted-foreground">{{ log.action }}</span>
-                  <span v-if="log.target_type" class="ml-1 text-muted-foreground">on {{ log.target_type }}#{{ log.target_id }}</span>
-                </div>
-                <span class="ml-2 text-xs whitespace-nowrap text-muted-foreground">{{ formatDateTime(log.created_at) }}</span>
-              </div>
-              <EmptyState v-if="recentAuditLogs.length === 0" message="No audit activity yet." />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-      <div class="flex gap-4">
-        <!-- Kit Selector -->
-        <Card class="w-100 border-dashed border-muted-foreground/30">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Card v-for="topic in topics" :key="topic.label">
           <CardHeader class="pb-2">
-            <CardTitle class="flex items-center gap-2 text-sm text-muted-foreground">
-              <Grid2x2 class="h-4 w-4" />
-              Onboarding Kit Selector
-            </CardTitle>
+            <CardTitle class="text-sm font-medium">{{ topic.label }}</CardTitle>
           </CardHeader>
           <CardContent>
-            <div class="flex flex-wrap gap-3">
-              <Link href="/admin/kits" class="btn btn-sm btn-warning">Select Kit</Link>
-            </div>
+            <ul class="space-y-1 text-sm">
+              <li v-for="item in topic.items" :key="item.title">
+                <Link :href="item.href" class="flex items-center gap-2 hover:underline">
+                  <component :is="item.icon" class="h-4 w-4 text-muted-foreground" />
+                  {{ item.title }}
+                </Link>
+              </li>
+            </ul>
           </CardContent>
         </Card>
       </div>

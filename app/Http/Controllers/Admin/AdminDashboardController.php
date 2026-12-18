@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\AdminAuditLog;
 use App\Models\OverlayTemplate;
 use App\Models\StreamState;
 use App\Models\TwitchEvent;
@@ -29,20 +28,8 @@ class AdminDashboardController extends Controller
             'active_bans' => Ban::notExpired()->count(),
         ];
 
-        $recentSignups = User::where('is_system_user', false)
-            ->latest()
-            ->limit(10)
-            ->get(['id', 'name', 'twitch_id', 'role', 'created_at']);
-
-        $recentAuditLogs = AdminAuditLog::with('admin:id,name')
-            ->latest()
-            ->limit(20)
-            ->get();
-
         return Inertia::render('admin/Dashboard', [
             'stats' => $stats,
-            'recentSignups' => $recentSignups,
-            'recentAuditLogs' => $recentAuditLogs,
         ]);
     }
 }

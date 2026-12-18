@@ -14,41 +14,27 @@ import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts';
 import {
   Activity,
   Bell,
-  Bird,
   BotIcon,
   BookOpen,
   Blocks,
   Brackets,
   FileText,
-  Filter,
-  Flag,
-  HashIcon,
   Heart,
-  House,
   Layers,
   LayoutDashboard,
   LayoutGrid,
   LogIn,
   MapPin,
-  Megaphone,
-  Moon,
   Newspaper,
-  Lightbulb,
   Package,
   Pipette,
   Radio,
-  ScrollText,
-  ShieldAlert,
-  ShieldBan,
-  ShieldCheck,
   ListIcon,
   Sigma,
   SlidersHorizontal,
-  TrendingUp,
-  UserX,
-  Users,
 } from '@lucide/vue';
 import { computed, onMounted, ref, useTemplateRef } from 'vue';
+import { adminNavGroups as allAdminNavGroups, type AdminNavGroup } from '@/utils/adminNav';
 import AppLogo from './AppLogo.vue';
 import DiscordIcon from './DiscordIcon.vue';
 import type { AppPageProps } from '@/types';
@@ -222,34 +208,10 @@ const isOnAdminPage = computed(() => page.url.startsWith('/admin'));
 // route('admin.*') only exists in the `admin` Ziggy group, so these must be
 // built lazily and gated by `isAdmin` - a logged-in non-admin's `user` group
 // excludes admin.* and Ziggy would throw if these ran eagerly.
-const adminNavItems = computed<NavItem[]>(() => {
+const adminNavGroups = computed<AdminNavGroup[]>(() => {
   if (!isAdmin.value) return [];
-
-  const dashboard: NavItem = { title: 'Dashboard', href: route('admin.dashboard'), icon: ShieldCheck };
-  if (!isOnAdminPage.value) return [dashboard];
-
-  return [
-    dashboard,
-    { title: 'Users', href: route('admin.users.index'), icon: Users },
-    { title: 'Funnel', href: route('admin.funnel.index'), icon: Filter },
-    { title: 'Void users', href: route('admin.void-users.index'), icon: UserX },
-    { title: 'Dormant users', href: route('admin.dormant-users.index'), icon: Moon },
-    { title: 'Growth', href: route('admin.growth.index'), icon: TrendingUp },
-    { title: 'Overlays', href: route('admin.templates.index'), icon: Layers },
-    { title: 'Events', href: route('admin.events.index'), icon: Radio },
-    { title: 'Tokens', href: route('admin.tokens.index'), icon: HashIcon },
-    { title: 'Sessions', href: route('admin.sessions.index'), icon: House },
-    { title: 'Bans', href: route('admin.bans.index'), icon: ShieldBan },
-    { title: 'Ducks', href: route('admin.ducks.index'), icon: Bird },
-    { title: 'User Reports', href: route('admin.reports.index'), icon: Flag },
-    { title: 'Access Logs', href: route('admin.logs.index'), icon: ScrollText },
-    { title: 'Audit Log', href: route('admin.audit.index'), icon: FileText },
-    { title: 'Lockdown', href: route('admin.lockdown.index'), icon: ShieldAlert },
-    { title: 'Updates', href: route('admin.updates.index'), icon: Newspaper },
-    { title: 'Announcements', href: route('admin.announcements.index'), icon: Megaphone },
-    { title: 'Highlights', href: route('admin.highlights.index'), icon: Lightbulb },
-    { title: 'Twitch Bot', href: route('admin.twitchbot.index'), icon: BotIcon },
-  ];
+  const groups = allAdminNavGroups();
+  return isOnAdminPage.value ? groups : groups.slice(0, 1);
 });
 </script>
 
@@ -277,7 +239,7 @@ const adminNavItems = computed<NavItem[]>(() => {
       <NavMain v-if="user && mainNavItems.length > 0" label="My stuff" :items="mainNavItems" :key-tips="gArmed" :confirmed="confirmedShortcut" />
       <NavMain v-if="user && alertsNavItems.length > 0" label="My events" :items="alertsNavItems" :key-tips="gArmed" :confirmed="confirmedShortcut" />
       <NavMain v-if="user && learnNavItems.length > 0" label="Learn" :items="learnNavItems" :key-tips="gArmed" :confirmed="confirmedShortcut" />
-      <NavMain v-if="isAdmin" label="Admin" :items="adminNavItems" />
+      <NavMain v-for="group in adminNavGroups" :key="group.label" :label="group.label" :items="group.items" />
       <NavMain v-if="!user" label="Learn" :items="helpNavItems" />
       <div v-if="user" class="px-4 pt-2 text-[11px] group-data-[collapsible=icon]:hidden">
         <kbd class="rounded-sm border border-violet-500 px-1 py-0.5 text-[10px] dark:border-violet-400">Ctrl</kbd> +
