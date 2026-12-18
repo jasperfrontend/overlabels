@@ -160,12 +160,15 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
-        // Bot internal endpoints (token/commands/controls/outbox/settings).
-        // The bot is a single Railway service hitting us from one IP, so the
-        // bucket is global. Outbox alone polls every 2s = 30/min, so the limit
-        // has to leave headroom above that for controls writes and bursts.
+        // Bot internal endpoints (token/commands/controls/outbox/settings and
+        // the chat game doors). The bot is one container on the same Linode
+        // host, so every call arrives from one address and this bucket is
+        // shared by ALL channels. It is a backstop against a leaked internal
+        // secret or a looping bot, not a capacity number: since Dec 2026
+        // !stack, !checkin and the duck verbs reach us once per chat message,
+        // and one busy channel must not starve every other channel's replies.
         RateLimiter::for('bot-internal', function (Request $request) {
-            return Limit::perMinute(600)->by('bot-internal:'.$request->ip());
+            return Limit::perMinute(6000)->by('bot-internal:'.$request->ip());
         });
 
         // Template creation. Every one of these writes a row and burns a slug,
