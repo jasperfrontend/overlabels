@@ -18,11 +18,17 @@ use Inertia\Response;
  */
 class AdminLiveStreamController extends Controller
 {
+    private const string LIVE_SINCE_SQL = '(SELECT stream_sessions.started_at FROM stream_sessions WHERE stream_sessions.id = stream_states.current_session_id)';
+
     public function index(Request $request): Response
     {
         $date = fn (?string $value): ?string => $value === null ? null : Carbon::parse($value)->toISOString();
 
+        // AdminTable selects only the base table's own columns; a computed
+        // column must be selected here or its cell stays empty.
         $query = StreamState::query()
+            ->select('stream_states.*')
+            ->selectRaw(self::LIVE_SINCE_SQL.' AS live_since')
             ->where('stream_states.state', StreamState::STATE_LIVE)
             ->where('stream_states.confidence', '>=', StreamState::CONFIDENCE_THRESHOLD)
             ->whereHas('user');
@@ -31,7 +37,7 @@ class AdminLiveStreamController extends Controller
             ->columns([
                 Column::user('streamer', 'Streamer', 'stream_states.user_id')->searchable()->sortable(),
                 Column::date('live_since', 'Live since')
-                    ->field('(SELECT stream_sessions.started_at FROM stream_sessions WHERE stream_sessions.id = stream_states.current_session_id)')
+                    ->field(self::LIVE_SINCE_SQL)
                     ->sortable(),
                 Column::date('last_verified_at', 'Last checked')->field('stream_states.last_verified_at')->sortable()
                     ->hint('The last time Twitch was asked whether this stream is still on'),

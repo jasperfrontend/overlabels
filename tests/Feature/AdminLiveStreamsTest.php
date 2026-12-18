@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\StreamSession;
 use App\Models\StreamState;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -38,6 +39,22 @@ test('the live list and the dashboard card show only confidently live streamers'
     $stats = $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->viewData('page')['props']['stats'];
 
     expect($stats['live_now'])->toBe(1);
+});
+
+test('the live list shows when the current session started', function () {
+    $admin = User::factory()->create(['twitch_id' => (string) fake()->unique()->randomNumber(9), 'role' => 'admin']);
+    $streamer = liveTestUser('session_streamer');
+    $session = StreamSession::create(['user_id' => $streamer->id, 'started_at' => '2026-12-18 19:30:00']);
+    StreamState::create([
+        'user_id' => $streamer->id,
+        'state' => StreamState::STATE_LIVE,
+        'confidence' => 1.0,
+        'current_session_id' => $session->id,
+    ]);
+
+    $rows = $this->actingAs($admin)->get(route('admin.live.index'))->assertOk()->viewData('page')['props']['rows']['data'];
+
+    expect($rows[0]['live_since'])->toBe('2026-12-18T19:30:00.000000Z');
 });
 
 test('the live list is admin only', function () {
