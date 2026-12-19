@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { ArrowRight, Check, Download, ExternalLink, EyeOff, Sliders, Trash2 } from '@lucide/vue';
+import { ArrowRight, Check, Download, ExternalLink, EyeOff, Settings2, Sliders, Trash2 } from '@lucide/vue';
 import type { AppPageProps } from '@/types';
 import { urlWithTab } from '@/composables/useAddressableTabs';
 import { useConfirm } from '@/composables/useConfirm';
@@ -58,6 +58,8 @@ interface Product {
   ingredients: Ingredient[];
   integrations: string[];
   notes: string[];
+  /** The "Tweak the settings" step: the product's own settings page. Null when it has none. */
+  settings: { texts: string[]; links: { label: string; url: string }[] } | null;
   ready_message: string | null;
   /** One line under the Add to OBS button: how big to make the browser source. Null when the dialog's own advice is right. */
   obs_hint: string | null;
@@ -1050,6 +1052,37 @@ async function uninstall(): Promise<void> {
             <Link :href="withLastMileHint(`${route('settings.chat')}#redacted-messages`, product.slug)" class="btn btn-secondary cursor-pointer">
               {{ chat_redact.enabled ? 'Change' : 'Turn it on' }}
             </Link>
+          </ProductRailStep>
+        </ol>
+      </template>
+
+      <!-- Tweak the settings: the product's own settings page, from the
+           manifest's `settings` block. Each link is a button on its own
+           line. Before the install it is greyed, and has no buttons: the
+           settings page answers only once the product is installed. -->
+      <template v-if="product.settings">
+        <p class="mt-10 mb-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          Tweak the settings<span v-if="!installed" class="font-medium tracking-normal normal-case"> - after install</span>
+        </p>
+        <ol class="flex flex-col">
+          <ProductRailStep :state="installed ? 'extra' : 'later'" last>
+            <template #icon><Settings2 class="size-3.5" /></template>
+            <p
+              v-for="text in product.settings.texts"
+              :key="text"
+              class="max-w-[620px] text-sm leading-relaxed text-pretty"
+              :class="installed ? 'text-foreground' : 'text-muted-foreground'"
+            >
+              {{ text }}
+            </p>
+            <template v-if="installed">
+              <div v-for="link in product.settings.links" :key="link.url">
+                <Link :href="withLastMileHint(link.url, product.slug)" class="btn btn-secondary cursor-pointer">
+                  {{ link.label }}
+                  <ArrowRight class="ml-2 size-4" />
+                </Link>
+              </div>
+            </template>
           </ProductRailStep>
         </ol>
       </template>

@@ -12,6 +12,7 @@ use App\Services\Ducks\DuckPondGate;
 use App\Services\Ducks\DuckProduct;
 use App\Services\Ducks\DuckService;
 use App\Services\Ducks\DuckSupport;
+use App\Support\ProductSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -43,6 +44,8 @@ class DuckSettingsController extends Controller
         $have = BotBuiltin::where('user_id', $user->id)->whereIn('command', ['duck', 'pop', 'quack'])->pluck('command')->all();
 
         return Inertia::render('settings/integrations/ducks', [
+            // The links back to the install page and the designer.
+            'back' => ProductSettings::backFor('settings.integrations.ducks.show'),
             'ducks' => [
                 'enabled' => (bool) $integration->enabled,
                 'test_mode' => (bool) $integration->test_mode,

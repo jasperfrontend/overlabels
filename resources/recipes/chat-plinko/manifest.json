@@ -140,6 +140,15 @@
     "Scores count from when the overlay loaded. Reloading the browser source starts a new game.",
     "The command is !drop unless you pick another word on the Plinko page (Settings, Integrations). Reload the browser source in OBS after changing it."
   ],
+  "settings": {
+    "texts": ["Change the word your chat types to drop a ball, for when !drop is already taken in your channel."],
+    "links": [
+      {
+        "label": "Visit the settings",
+        "route": "settings.integrations.plinko.show"
+      }
+    ]
+  },
   "max_instances_per_user": 1,
   "designer": {
     "overlay": "plinko",

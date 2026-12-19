@@ -333,6 +333,15 @@
       }
     ]
   },
+  "settings": {
+    "texts": ["Choose whether the map starts fresh every stream, and set how long a viewer waits between checkins."],
+    "links": [
+      {
+        "label": "Visit the settings",
+        "route": "settings.integrations.checkin.show"
+      }
+    ]
+  },
   "max_instances_per_user": 1,
   "installs": {
     "overlays": [{ "ref": "globe", "file": "globe.md" }],

@@ -173,6 +173,41 @@
         "maxLength": 300
       }
     },
+    "settings": {
+      "type": "object",
+      "description": "The product's own settings page, for the install page's 'Tweak the settings' step between 'Make it yours' and 'Good to know'. Lines of plain text, then links, each drawn as a button on its own line. Omit it for a product with no settings page of its own. A link names a route with no parameters, checked when the catalog is read.",
+      "additionalProperties": false,
+      "properties": {
+        "texts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "route"],
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "route": {
+                "type": "string",
+                "description": "A route name, such as settings.integrations.chat-art.show.",
+                "pattern": "^[a-z][a-z0-9_.-]*$"
+              }
+            }
+          }
+        }
+      }
+    },
     "highlights": {
       "type": "array",
       "description": "Up to three short lines of what makes this product worth having, shown as ticked bullets beside its pitch on both the homepage teaser and the product's pitch page. Optional; a product without them shows its description alone.",

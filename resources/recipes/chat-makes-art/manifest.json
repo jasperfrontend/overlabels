@@ -140,6 +140,15 @@
     "Chat can only add shapes while you are live and the overlay is open in OBS. Switch on Test mode in the Chat Makes Art settings to play while you are offline.",
     "The point budget keeps the art light for OBS: 200 points is the default, and the settings page says what a higher budget costs."
   ],
+  "settings": {
+    "texts": ["Set your own !shape command, tweak the numbers, add your own color palettes and more."],
+    "links": [
+      {
+        "label": "Visit the settings",
+        "route": "settings.integrations.chat-art.show"
+      }
+    ]
+  },
   "max_instances_per_user": 1,
   "designer": {
     "overlay": "art",

@@ -1,5 +1,24 @@
 # Changelog - December 2026
 
+## OL-2612-023 - December 19th, 2026 - feat(products): install page, designer and settings page link to each other
+
+A streamer uninstalled Chat Makes Art because they did not like its colors. The palettes they could
+have changed live on the product's own settings page, and nothing on the install page linked there:
+"Good to know" only said to switch on Test mode "in the Chat Makes Art settings". Half the product
+was a page you had to know existed.
+
+- **"Tweak the settings" on the install page.** A new step between "Make it yours" and "Good to
+  know", with a line about what the settings page holds and a "Visit the settings" button. Before
+  install it is greyed out with no button, since the settings page only opens once installed.
+- **Declared in the manifest.** A product's `settings` block holds zero or more lines of text and
+  zero or more links, each link drawn as a button on its own line. A link names a route, not a URL,
+  and the manifest is refused when the route does not exist or needs parameters, so a renamed
+  route fails the catalog read instead of showing a broken button.
+- **And back again.** Every product settings page now opens with "Back to the designer", in the
+  same drifting color as "Open the designer", and "Back to the product installer" on the right. The
+  page finds its product through the manifest that links to it; no list to keep.
+- **Five products.** Chat Makes Art, Chat Plinko, Chat Tower, Chat Checkin and Duck'n Quack.
+
 ## OL-2612-022 - December 13th, 2026 - feat(conditions): a pipe on the left of a condition formats the value before comparing
 
 A condition can now tidy up the value it reads before comparing it:

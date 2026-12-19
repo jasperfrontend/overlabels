@@ -8,6 +8,7 @@ use App\Models\TowerBlock;
 use App\Services\External\ExternalControlService;
 use App\Services\External\ExternalServiceRegistry;
 use App\Services\Tower\TowerService;
+use App\Support\ProductSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -38,6 +39,8 @@ class TowerIntegrationController extends Controller
         $settings = $integration?->settings ?? [];
 
         return Inertia::render('settings/integrations/tower', [
+            // The links back to the install page and the designer.
+            'back' => ProductSettings::backFor('settings.integrations.tower.show'),
             'integration' => [
                 'connected' => $integration !== null,
                 'enabled' => (bool) ($integration?->enabled ?? false),

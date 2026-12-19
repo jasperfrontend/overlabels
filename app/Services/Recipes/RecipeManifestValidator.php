@@ -11,6 +11,7 @@ use App\Support\ControlConditions;
 use App\Support\Dsl;
 use App\Support\OverlayMarkdown;
 use App\Support\ProductDesigner;
+use Illuminate\Support\Facades\Route;
 use InvalidArgumentException;
 use JsonException;
 use Opis\JsonSchema\Errors\ErrorFormatter;
@@ -317,7 +318,36 @@ class RecipeManifestValidator
             $this->ingredientErrors($manifest, $directory),
             $this->designerErrors($manifest, $directory),
             $this->controlConditionErrors($manifest, $directory),
+            $this->settingsErrors($manifest),
         );
+    }
+
+    /**
+     * Every `settings.links` entry names a route that exists and takes no
+     * parameters, so the install page's settings button can never be a 404
+     * or a 500 after a route is renamed.
+     *
+     * @param  array<string, mixed>  $manifest
+     * @return list<array{pointer: string, message: string}>
+     */
+    private function settingsErrors(array $manifest): array
+    {
+        $errors = [];
+
+        foreach ($manifest['settings']['links'] ?? [] as $i => $link) {
+            $name = $link['route'] ?? null;
+            if (! is_string($name)) {
+                continue;
+            }
+            $route = Route::getRoutes()->getByName($name);
+            if ($route === null) {
+                $errors[] = ['pointer' => "/settings/links/{$i}/route", 'message' => "Route \"{$name}\" does not exist."];
+            } elseif ($route->parameterNames() !== []) {
+                $errors[] = ['pointer' => "/settings/links/{$i}/route", 'message' => "Route \"{$name}\" takes parameters; a settings link must not."];
+            }
+        }
+
+        return $errors;
     }
 
     /**

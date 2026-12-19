@@ -11,6 +11,7 @@ use App\Services\ChatArt\ChatArtFormations;
 use App\Services\ChatArt\ChatArtPalettes;
 use App\Services\ChatArt\ChatArtProduct;
 use App\Services\ChatArt\ChatArtService;
+use App\Support\ProductSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -70,6 +71,8 @@ class ChatArtSettingsController extends Controller
                     'colors_max' => ChatArtPalettes::COLORS_MAX,
                 ],
             ],
+            // The buttons back to the install page and the designer.
+            'back' => ProductSettings::backFor('settings.integrations.chat-art.show'),
         ]);
     }
 

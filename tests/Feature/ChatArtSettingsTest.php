@@ -8,6 +8,7 @@ use App\Services\ChatArt\ChatArtProduct;
 use App\Services\ChatArt\ChatArtService;
 use App\Services\Recipes\RecipeCatalog;
 use App\Services\Recipes\RecipeInstaller;
+use App\Services\Recipes\RecipeManifestValidator;
 use App\Services\TwitchApiService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -208,4 +209,32 @@ it('is listed on the integrations overview only once installed', function () {
         'name' => 'Chat Makes Art',
         'status' => 'Listening for !shape',
     ]);
+});
+
+it('links the install page to the settings page, and the settings page back to both', function () {
+    installChatArtForSettings($this->user);
+
+    $this->actingAs($this->user)
+        ->get('/products/chat-makes-art/install')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('product.settings.links.0.url', route('settings.integrations.chat-art.show'))
+            ->has('product.settings.texts', 1));
+
+    $this->actingAs($this->user)
+        ->get('/settings/integrations/chat-makes-art')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('back.installer', route('products.manage', 'chat-makes-art'))
+            ->where('back.designer', route('products.design', 'chat-makes-art')));
+});
+
+it('refuses a settings link to a route that does not exist or takes parameters', function () {
+    $manifest = json_decode(file_get_contents(base_path('resources/recipes/chat-makes-art/manifest.json')), true);
+    $validator = new RecipeManifestValidator;
+
+    $manifest['settings']['links'][0]['route'] = 'settings.integrations.nope.show';
+    expect(array_column($validator->validate($manifest)['errors'], 'pointer'))->toContain('/settings/links/0/route');
+
+    $manifest['settings']['links'][0]['route'] = 'products.manage';
+    expect(array_column($validator->validate($manifest)['errors'], 'pointer'))->toContain('/settings/links/0/route');
 });

@@ -5,6 +5,7 @@ import { Plus, Trash2, X } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
+import ProductSettingsBack from '@/components/ProductSettingsBack.vue';
 import SettingSwitch from '@/components/SettingSwitch.vue';
 import TestModeSwitch from '@/components/TestModeSwitch.vue';
 import { ColorPicker } from '@/components/ui/color-picker';
@@ -55,7 +56,7 @@ interface ArtData {
   };
 }
 
-const props = defineProps<{ art: ArtData }>();
+const props = defineProps<{ art: ArtData; back: { name: string; installer: string; designer: string | null } | null }>();
 
 const base = '/settings/integrations/chat-makes-art';
 
@@ -167,6 +168,8 @@ const roundLine = computed(() => {
           title="Chat Makes Art"
           :description="`Every viewer adds one shape with !${word}, a number of points and a color from the palette on screen. When the stack is full, or nobody adds a shape for a while, the shapes turn into art.`"
         />
+
+        <ProductSettingsBack v-if="back" :back="back" />
 
         <div class="space-y-1 border border-sidebar-border bg-sidebar-accent p-4 text-sm text-foreground">
           <p class="font-medium">Right now</p>

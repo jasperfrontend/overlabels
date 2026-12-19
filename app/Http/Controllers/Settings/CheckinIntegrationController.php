@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\External\ExternalControlService;
 use App\Services\External\ExternalServiceRegistry;
 use App\Services\Geo\PlaceResolverService;
+use App\Support\ProductSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -38,6 +39,8 @@ class CheckinIntegrationController extends Controller
         $settings = $integration?->settings ?? [];
 
         return Inertia::render('settings/integrations/checkin', [
+            // The links back to the install page and the designer.
+            'back' => ProductSettings::backFor('settings.integrations.checkin.show'),
             'integration' => [
                 'connected' => $integration !== null,
                 'enabled' => (bool) ($integration?->enabled ?? false),

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Recipe;
 use App\Models\RecipeInstance;
 use App\Models\User;
+use App\Support\ProductSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -37,6 +38,8 @@ class PlinkoSettingsController extends Controller
 
         return Inertia::render('settings/integrations/plinko', [
             'plinkoCommand' => $request->user()->plinkoCommand(),
+            // The links back to the install page and the designer.
+            'back' => ProductSettings::backFor('settings.integrations.plinko.show'),
         ]);
     }
 

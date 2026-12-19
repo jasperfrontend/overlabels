@@ -149,6 +149,15 @@
     "Rounds only start while you are live and the pond is open in OBS. Switch on Test mode in the Duck'n Quack settings to play while you are offline.",
     "The pond refills from follows, subs and raids, so it gets busier the more your chat supports the stream."
   ],
+  "settings": {
+    "texts": ["Fill a quiet pond with fake ducks, rename the chat commands, and switch on Test mode to play while you are offline."],
+    "links": [
+      {
+        "label": "Visit the settings",
+        "route": "settings.integrations.ducks.show"
+      }
+    ]
+  },
   "max_instances_per_user": 1,
   "designer": {
     "overlay": "pond",

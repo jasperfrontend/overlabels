@@ -27,6 +27,7 @@ use App\Services\Recipes\RecipeInstaller;
 use App\Support\BunnyFonts;
 use App\Support\OverlayMarkdown;
 use App\Support\ProductDesigner;
+use App\Support\ProductSettings;
 use App\Support\ProductSetup;
 use App\Support\ServiceConnections;
 use App\Support\ServiceTestGuides;
@@ -391,6 +392,9 @@ class ProductController extends Controller
                 'ingredients' => RecipeIngredients::declared($manifest),
                 'integrations' => $manifest['installs']['integrations'] ?? [],
                 'notes' => $manifest['notes'] ?? [],
+                // The "Tweak the settings" step: the product's own settings
+                // page. Null when the manifest declares none.
+                'settings' => ProductSettings::forInstallPage($manifest),
                 'ready_message' => $manifest['ready_message'] ?? null,
                 'obs_hint' => $manifest['obs_hint'] ?? null,
                 // The product's designer, for the card that opens it: its fixed
