@@ -1,0 +1,154 @@
+import { expandScene } from '@/utils/previewScene';
+import { describe, expect, it } from 'vitest';
+import {
+  COUNTDOWN_FROM,
+  DEFAULT_SETTINGS,
+  engineOptions,
+  midnightMessage,
+  newYearClock,
+  newYearCues,
+  paletteFor,
+  readFireworksSettings,
+  rehearsalOffset,
+  shouldRun,
+} from './fireworksSettings';
+import { FIREWORKS_TAG, replaceFireworksTags, sourceUsesFireworks } from './fireworksTag';
+
+const props = (values: Record<string, string>) => (name: string) => values[name] ?? '';
+const LEAD = 1800;
+
+describe('the fireworks tag', () => {
+  it('swaps the literal tag for the placeholder and nothing else', () => {
+    const html = `<div>${FIREWORKS_TAG}</div>[[[fireworks_show|upper]]]`;
+    expect(sourceUsesFireworks(html)).toBe(true);
+    expect(replaceFireworksTags(html)).toBe('<div><div class="ol-fireworks" data-fireworks-show></div></div>[[[fireworks_show|upper]]]');
+  });
+});
+
+describe('readFireworksSettings', () => {
+  it('reads every control off the custom properties', () => {
+    const s = readFireworksSettings(
+      props({
+        '--fw-look': ' bold',
+        '--fw-theme': 'custom',
+        '--fw-color-1': '#ff0000',
+        '--fw-color-2': '#00ff00cc',
+        '--fw-color-3': 'not a color',
+        '--fw-intensity': '80',
+        '--fw-size': '150',
+        '--fw-speed': '50',
+        '--fw-quality': 'ultra',
+        '--fw-sound': '0',
+        '--fw-volume': '25',
+        '--fw-when': 'midnight',
+        '--fw-after-minutes': '10',
+      }),
+    );
+    expect(s).toEqual({
+      look: 'bold',
+      theme: 'custom',
+      colors: ['#ff0000', '#00ff00cc'],
+      intensity: 0.8,
+      speed: 0.5,
+      size: 1.5,
+      quality: 'ultra',
+      sound: false,
+      volume: 0.25,
+      when: 'midnight',
+      afterMinutes: 10,
+    });
+  });
+
+  it('falls back to the defaults for empty or unknown values', () => {
+    expect(readFireworksSettings(props({ '--fw-look': 'sparkly', '--fw-when': 'later' }))).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('accepts a hand-typed choice in the wrong case', () => {
+    expect(readFireworksSettings(props({ '--fw-look': 'oldschool', '--fw-theme': 'GOLDENSUN' }))).toMatchObject({
+      look: 'oldSchool',
+      theme: 'goldenSun',
+    });
+  });
+
+  it('clamps numbers to what the engine can take', () => {
+    const s = readFireworksSettings(props({ '--fw-intensity': '500', '--fw-size': '1', '--fw-speed': '-3' }));
+    expect([s.intensity, s.size, s.speed]).toEqual([1, 0.4, 0.25]);
+  });
+});
+
+describe('engine options', () => {
+  it('keeps launches across the whole screen at any size', () => {
+    const o = engineOptions({ ...DEFAULT_SETTINGS, size: 2 }) as { visuals: { zoom: number }; show: { launchHorizon: number } };
+    expect(o.visuals.zoom).toBe(2);
+    expect(o.show.launchHorizon).toBe(0.5);
+  });
+
+  it('uses a named theme, or the custom colors without their alpha', () => {
+    expect(paletteFor({ ...DEFAULT_SETTINGS, theme: 'iceBlue' })).toEqual({ theme: 'iceBlue' });
+    expect(paletteFor({ ...DEFAULT_SETTINGS, theme: 'custom', colors: ['#ff0000', '#00ff00cc'] })).toEqual({ palettes: ['#ff0000', '#00ff00'] });
+  });
+
+  it('falls back to Festival when Custom has no color', () => {
+    expect(paletteFor({ ...DEFAULT_SETTINGS, theme: 'custom', colors: [] })).toEqual({ theme: 'festival' });
+  });
+});
+
+describe('the New Year clock', () => {
+  it('counts down on December 31st and up on January 1st, local time', () => {
+    expect(newYearClock(new Date(2026, 11, 31, 23, 59, 50))).toEqual({ year: 2027, msToMidnight: 10_000 });
+    expect(newYearClock(new Date(2027, 0, 1, 0, 2, 0))).toEqual({ year: 2027, msToMidnight: -120_000 });
+  });
+
+  it('is nowhere near on any other day', () => {
+    expect(newYearClock(new Date(2026, 11, 30, 23, 59, 59))).toBeNull();
+    expect(newYearClock(new Date(2027, 0, 2, 0, 0, 1))).toBeNull();
+  });
+
+  it('fills the year into the midnight message', () => {
+    expect(midnightMessage('HAPPY {year}!', 2027)).toBe('HAPPY 2027!');
+    expect(midnightMessage('  ', 2027)).toBe('HAPPY 2027');
+  });
+
+  it('rehearses from twelve seconds before the coming midnight on any day', () => {
+    const real = new Date(2026, 5, 15, 14, 30).getTime();
+    expect(newYearClock(new Date(real + rehearsalOffset(real)))).toEqual({ year: 2027, msToMidnight: 12_000 });
+
+    const newYearsDay = new Date(2027, 0, 1, 9, 0).getTime();
+    expect(newYearClock(new Date(newYearsDay + rehearsalOffset(newYearsDay)))).toEqual({ year: 2027, msToMidnight: 12_000 });
+  });
+});
+
+describe('the countdown cues', () => {
+  it("fires ten numbers a second apart, early by the rockets' flight, then the message and the finale", () => {
+    const cues = newYearCues('countdown', 2027, 5, LEAD);
+    expect(cues.map((c) => c.cue)).toEqual([
+      ...Array.from({ length: COUNTDOWN_FROM }, (_, i) => ({ kind: 'number', n: COUNTDOWN_FROM - i })),
+      { kind: 'message', year: 2027 },
+      { kind: 'finale' },
+    ]);
+    expect(cues[0].at).toBe(-10_000 - LEAD);
+    expect(cues[9].at).toBe(-1_000 - LEAD);
+    expect(cues.at(-1)?.at).toBe(0);
+  });
+
+  it('has nothing to do when the show runs all the time without a countdown', () => {
+    expect(newYearCues('always', 2027, 5, LEAD)).toEqual([]);
+  });
+
+  it('runs the midnight-only sky from just before the first number until the minutes after are over', () => {
+    const firstNumber = -(COUNTDOWN_FROM * 1000 + LEAD);
+    expect(shouldRun('midnight', null, 5, LEAD)).toBe(false);
+    expect(shouldRun('midnight', -firstNumber + 1000, 5, LEAD)).toBe(false);
+    expect(shouldRun('midnight', -firstNumber + 100, 5, LEAD)).toBe(true);
+    expect(shouldRun('midnight', -4 * 60_000, 5, LEAD)).toBe(true);
+    expect(shouldRun('midnight', -5 * 60_000, 5, LEAD)).toBe(false);
+    expect(shouldRun('countdown', null, 5, LEAD)).toBe(true);
+    expect(shouldRun('always', null, 5, LEAD)).toBe(true);
+  });
+});
+
+describe('the Midnight preview scene', () => {
+  it('expands to one rehearsal step', () => {
+    expect(expandScene([{ event: 'fireworks.countdown' }], 0)).toEqual([{ kind: 'fireworks', payload: { rehearse: true } }]);
+  });
+});

@@ -20,7 +20,8 @@ export type SceneEvent =
   | { event: 'tower.stack'; blocks: SceneBlock[] }
   | { event: 'tower.topple'; name: string; color?: string; offset: number }
   | { event: 'list.updated'; slug: string; items: string[]; last_removed?: string | null; last_removed_at?: number | 'now' | null }
-  | { event: 'chat_art.round'; formation: string };
+  | { event: 'chat_art.round'; formation: string }
+  | { event: 'fireworks.countdown' };
 
 export interface SceneBlock {
   name: string;
@@ -36,7 +37,8 @@ export type SceneStep =
   | { kind: 'control'; payload: { key: string; value: string; overlay_slug: '' } }
   | { kind: 'tower'; payload: Record<string, unknown> }
   | { kind: 'list'; payload: Record<string, unknown> }
-  | { kind: 'chatArt'; payload: { formation: string; start: number } };
+  | { kind: 'chatArt'; payload: { formation: string; start: number } }
+  | { kind: 'fireworks'; payload: { rehearse: true } };
 
 const round = (n: number): string => String(Math.round(n * 100) / 100);
 
@@ -85,6 +87,10 @@ export function expandScene(events: unknown, nowSeconds: number): SceneStep[] {
       // Chat Makes Art is clock-driven in a preview: a scene restarts the
       // made-up rounds from now, flying into this formation.
       steps.push({ kind: 'chatArt', payload: { formation: e.formation, start: nowSeconds } });
+    } else if (e.event === 'fireworks.countdown') {
+      // The fireworks show is clock-driven too: the scene shifts its clock to
+      // just before New Year's midnight, so the real countdown plays now.
+      steps.push({ kind: 'fireworks', payload: { rehearse: true } });
     } else if (e.event === 'list.updated' && typeof e.slug === 'string' && Array.isArray(e.items)) {
       steps.push({
         kind: 'list',

@@ -1,5 +1,32 @@
 # Changelog - December 2026
 
+## OL-2612-024 - December 20th, 2026 - feat(products): Fireworks Overlay for OBS, with a New Year countdown
+
+Snow Overlay for OBS brought in most of the recent sign-ups, and New Year's Eve is eleven days out,
+so the eighth product is fireworks. The fireworks are drawn by grand-fireworks-js (MIT, Travis
+MacDonald): fifteen shell types, WebGL 2, and sound made in the browser. Overlabels adds the
+controls, the designer and a countdown to midnight. It is the first overlay with sound.
+
+- **Same setup as Snow.** `[[[fireworks_show]]]` is swapped for a placeholder, a lazy chunk mounts
+  the engine in it, and the controls reach it as CSS custom properties read twice a second, so
+  every designer change lands in OBS live.
+- **Seventeen controls, five presets.** Look (eight engine styles), colors (seven themes or three of
+  your own), intensity, size, speed, opacity, quality, sound and volume, when, minutes after
+  midnight, the midnight message, and background. Presets: New Year's Eve, Only at midnight, Golden
+  gala, Classic, Night sky.
+- **The countdown.** By the clock of the computer running OBS, so it is the streamer's midnight.
+  Ten seconds out the numbers count down in fireworks, then the message ("HAPPY {year}" by default)
+  appears during a grand finale. When can be all the time, all the time with the countdown, or only
+  at midnight, which keeps the sky quiet until the countdown and runs a show for a set number of
+  minutes after.
+- **A Midnight button in the designer** plays the countdown now, by running the same rules against
+  a clock shifted to twelve seconds before midnight. The product page and the homepage use it too:
+  their demo is the real overlay rehearsing midnight on a loop, always silent.
+- **Sound** works in OBS without a click. The FAQ tells streamers to tick Control audio via OBS so
+  the fireworks get their own mixer slider.
+- **The engine's copyright notice** is kept in the built chunk as a string, because the production
+  build strips comments, license comments included. The product page FAQ credits the library too.
+
 ## OL-2612-023 - December 19th, 2026 - feat(products): install page, designer and settings page link to each other
 
 A streamer uninstalled Chat Makes Art because they did not like its colors. The palettes they could

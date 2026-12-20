@@ -4,6 +4,7 @@ import ChatEmoteBubbles from './ChatEmoteBubbles.vue';
 import ChatPlinko from './ChatPlinko.vue';
 import ChatTower from './ChatTower.vue';
 import DucknQuack from './DucknQuack.vue';
+import FireworksOverlay from './FireworksOverlay.vue';
 import FollowerBowling from './FollowerBowling.vue';
 import SnowOverlay from './SnowOverlay.vue';
 import TwitchChatOverlay from './TwitchChatOverlay.vue';
@@ -19,6 +20,7 @@ export const PRODUCT_ICONS: Record<string, Component> = {
   'chat-tower': ChatTower,
   'follower-bowling': FollowerBowling,
   'snow-overlay': SnowOverlay,
+  'fireworks-overlay': FireworksOverlay,
   'twitch-chat-overlay': TwitchChatOverlay,
   'chat-plinko': ChatPlinko,
   'duckn-quack': DucknQuack,

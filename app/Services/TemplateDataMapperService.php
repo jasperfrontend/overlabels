@@ -252,6 +252,7 @@ class TemplateDataMapperService
         'plinko_command' => ['category' => 'overlay', 'type' => 'string', 'label' => 'Plinko Command', 'desc' => 'The word Chat Plinko listens for, without its !. Chosen on the Plinko settings page', 'sample' => 'drop'],
         'plinko_board' => ['category' => 'overlay', 'type' => 'string', 'label' => 'Plinko Board', 'desc' => 'A Plinko board: every !drop in chat drops a ball with the chatter name on it. Drawn by the overlay itself, style it with CSS', 'sample' => ''],
         'snow_scene' => ['category' => 'overlay', 'type' => 'string', 'label' => 'Snow Scene', 'desc' => 'Falling snow, each flake at its own speed and drifting a little. Drawn by the overlay itself, set its look with CSS custom properties', 'sample' => ''],
+        'fireworks_show' => ['category' => 'overlay', 'type' => 'string', 'label' => 'Fireworks Show', 'desc' => 'A fireworks show with sound, and a countdown to midnight on New Year\'s Eve. Drawn by the overlay itself, set it with CSS custom properties', 'sample' => ''],
     ];
 
     /**
@@ -336,6 +337,8 @@ class TemplateDataMapperService
             'plinko_board' => '',
             // Same for [[[snow_scene]]] (snowTag.ts).
             'snow_scene' => '',
+            // Same for [[[fireworks_show]]] (fireworksTag.ts).
+            'fireworks_show' => '',
             // The default; an overlay render overwrites it with the
             // account's own word (OverlayTemplateController).
             'plinko_command' => User::PREFERENCE_DEFAULTS['plinko']['command'],

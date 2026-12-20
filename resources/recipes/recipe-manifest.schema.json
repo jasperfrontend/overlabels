@@ -553,7 +553,7 @@
         },
         "scenes": {
           "type": "array",
-          "description": "Moments of a game the server drives, as buttons above the preview: Standing, About to fall, Toppled. Each is a list of the events the server would broadcast, handed to the preview frame's own handlers (resources/js/utils/previewScene.ts). Nothing is written or broadcast, and OBS never sees a scene. `tower.stack` and `tower.topple` are shorthands for a cleared tower plus one block per entry, and the topple of one more block on top of it. `chat_art.round` (with `formation`, a formation id) starts a made-up Chat Makes Art round that builds a stack and flies it into that formation.",
+          "description": "Moments of a game the server drives, as buttons above the preview: Standing, About to fall, Toppled. Each is a list of the events the server would broadcast, handed to the preview frame's own handlers (resources/js/utils/previewScene.ts). Nothing is written or broadcast, and OBS never sees a scene. `tower.stack` and `tower.topple` are shorthands for a cleared tower plus one block per entry, and the topple of one more block on top of it. `chat_art.round` (with `formation`, a formation id) starts a made-up Chat Makes Art round that builds a stack and flies it into that formation. `fireworks.countdown` shifts the fireworks show's clock to just before New Year's midnight, so its countdown and finale play now.",
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -569,7 +569,10 @@
                   "type": "object",
                   "required": ["event"],
                   "properties": {
-                    "event": { "type": "string", "enum": ["control.updated", "tower.stack", "tower.topple", "list.updated", "chat_art.round"] }
+                    "event": {
+                      "type": "string",
+                      "enum": ["control.updated", "tower.stack", "tower.topple", "list.updated", "chat_art.round", "fireworks.countdown"]
+                    }
                   }
                 }
               }

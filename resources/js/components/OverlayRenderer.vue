@@ -68,6 +68,8 @@ import { DEFAULT_PLINKO_COMMAND, isDropCommand, PLINKO_SELECTOR, replacePlinkoTa
 import type { PlinkoInstance } from '@/plinko/plinkoBoard';
 import { replaceSnowTags, SNOW_SELECTOR, sourceUsesSnow } from '@/snow/snowTag';
 import type { SnowInstance } from '@/snow/snowScene';
+import { FIREWORKS_SELECTOR, replaceFireworksTags, sourceUsesFireworks } from '@/fireworks/fireworksTag';
+import type { FireworksInstance } from '@/fireworks/fireworksShow';
 import { DUCK_POND_SELECTOR, replaceDuckPondTags, sourceUsesDuckPond } from '@/ducks/duckPondTag';
 import { applyDuckUpdate, EMPTY_POND, pondFromPayload } from '@/ducks/duckPondState';
 import { SAMPLE_DUCKS_DEFAULT, sampleDuckPond, stepSampleGame } from '@/ducks/duckSample';
@@ -218,6 +220,13 @@ const templateUsesPlinko = computed(() => sourceUsesPlinko(rawHtml.value ?? ''))
  * the lazy three.js snow chunk. Snow reads nothing from chat or the server.
  */
 const templateUsesSnow = computed(() => sourceUsesSnow(rawHtml.value ?? ''));
+
+/**
+ * Does this template embed the fireworks show? Gates the placeholder pre-pass
+ * and the lazy fireworks chunk. Like the snow it reads nothing from chat or
+ * the server.
+ */
+const templateUsesFireworks = computed(() => sourceUsesFireworks(rawHtml.value ?? ''));
 
 /**
  * Does this template draw a Duck'n Quack pond? Gates the placeholder pre-pass
@@ -679,6 +688,7 @@ const compiledHtml = computed(() => {
   if (templateUsesGlobe.value) source = replaceGlobeTags(source);
   if (templateUsesPlinko.value) source = replacePlinkoTags(source);
   if (templateUsesSnow.value) source = replaceSnowTags(source);
+  if (templateUsesFireworks.value) source = replaceFireworksTags(source);
   if (templateUsesDuckPond.value) source = replaceDuckPondTags(source);
   if (templateUsesChatArt.value) source = replaceChatArtTags(source);
   return parseSource(source, true);
@@ -740,6 +750,7 @@ watchEffect(
         !fromEl.hasAttribute('data-checkin-globe') &&
         !fromEl.hasAttribute('data-plinko-board') &&
         !fromEl.hasAttribute('data-snow-scene') &&
+        !fromEl.hasAttribute('data-fireworks-show') &&
         !fromEl.hasAttribute('data-duck-pond') &&
         !fromEl.hasAttribute('data-chat-art'),
     });
@@ -752,6 +763,9 @@ watchEffect(
     }
     if (templateUsesSnow.value) {
       syncSnows();
+    }
+    if (templateUsesFireworks.value) {
+      syncFireworks();
     }
     if (templateUsesDuckPond.value) {
       syncDuckPonds();
@@ -933,6 +947,62 @@ function destroySnows() {
     instance.destroy();
   }
   snowInstances.clear();
+}
+
+// ── Fireworks ────────────────────────────────────────────────────────────────
+// Same arrangement as the snow: a lazy chunk, instances keyed by their
+// placeholder, settings on CSS custom properties. A product demo is mounted
+// silent; the designer's Midnight scene rehearses the New Year countdown.
+let fireworksModule: typeof import('@/fireworks/fireworksShow') | null = null;
+let fireworksModuleLoading = false;
+const fireworksInstances = new Map<HTMLElement, FireworksInstance>();
+
+function loadFireworksModule() {
+  if (fireworksModule || fireworksModuleLoading) return;
+  fireworksModuleLoading = true;
+  void import('@/fireworks/fireworksShow')
+    .then((mod) => {
+      fireworksModule = mod;
+      syncFireworks();
+    })
+    .catch((err) => {
+      console.warn('fireworks show failed to load', err);
+    })
+    .finally(() => {
+      fireworksModuleLoading = false;
+    });
+}
+
+function syncFireworks() {
+  if (!fireworksModule) {
+    loadFireworksModule();
+    return;
+  }
+  const container = staticContainer.value;
+  if (!container) return;
+
+  const present = new Set<HTMLElement>();
+  for (const el of container.querySelectorAll<HTMLElement>(FIREWORKS_SELECTOR)) {
+    present.add(el);
+    if (!fireworksInstances.has(el)) fireworksInstances.set(el, fireworksModule.mountFireworksShow(el, { silent: Boolean(props.demo) }));
+  }
+  for (const [el, instance] of fireworksInstances) {
+    if (!present.has(el)) {
+      instance.destroy();
+      fireworksInstances.delete(el);
+    }
+  }
+}
+
+function rehearseFireworks() {
+  for (const instance of fireworksInstances.values()) instance.rehearse();
+}
+
+function destroyFireworks() {
+  for (const instance of fireworksInstances.values()) {
+    instance.destroy();
+  }
+  fireworksInstances.clear();
 }
 
 // ── Duck'n Quack pond ────────────────────────────────────────────────────────
@@ -1729,6 +1799,7 @@ onUnmounted(() => {
   destroyGlobes();
   destroyPlinkos();
   destroySnows();
+  destroyFireworks();
   destroyDuckPonds();
   destroyChatArts();
   // Closes the socket, cancels the reconnect backoff and drops any queued
@@ -2061,6 +2132,7 @@ function handlePreviewScene(event: MessageEvent): void {
     if (step.kind === 'control') applyControlUpdate(step.payload);
     else if (step.kind === 'tower') handleTowerUpdated(step.payload);
     else if (step.kind === 'chatArt') playChatArtSample(step.payload.formation, step.payload.start);
+    else if (step.kind === 'fireworks') rehearseFireworks();
     else handleListUpdated(step.payload);
   }
 }

@@ -31,10 +31,18 @@ const SCENE_MS: Record<string, number> = {
 };
 const DEFAULT_SCENE_MS = 4500;
 
-/** A Chat Makes Art scene is one whole made-up round: the stack, the reveal and a breath. */
+/**
+ * The fireworks countdown: twelve seconds to midnight, the message held for
+ * five and a few seconds of finale around it, then the next rehearsal.
+ */
+const FIREWORKS_COUNTDOWN_MS = 26000;
+
+/** How long a scene plays. A Chat Makes Art scene is one whole made-up round: the stack, the reveal and a breath. */
 function sceneMs(scene: DemoScene): number {
-  const art = scene.events.some((e) => (e as { event?: unknown } | null)?.event === 'chat_art.round');
-  return art ? Math.ceil(SAMPLE_CYCLE * 1000) : (SCENE_MS[scene.key] ?? DEFAULT_SCENE_MS);
+  const has = (name: string) => scene.events.some((e) => (e as { event?: unknown } | null)?.event === name);
+  if (has('chat_art.round')) return Math.ceil(SAMPLE_CYCLE * 1000);
+  if (has('fireworks.countdown')) return FIREWORKS_COUNTDOWN_MS;
+  return SCENE_MS[scene.key] ?? DEFAULT_SCENE_MS;
 }
 
 export function initOverlayDemos(): void {

@@ -1,0 +1,183 @@
+<?php
+
+use App\Models\ExternalIntegration;
+use App\Models\OptionSet;
+use App\Models\OverlayControl;
+use App\Models\OverlayTemplate;
+use App\Models\Recipe;
+use App\Models\User;
+use App\Services\Recipes\RecipeCatalog;
+use App\Services\Recipes\RecipeInstaller;
+use App\Services\TemplateDataMapperService;
+use App\Support\OverlayMarkdown;
+use App\Support\ProductDesigner;
+use App\Support\WiringCatalog;
+use App\Support\WiringFacts;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+
+uses(DatabaseTransactions::class);
+
+/**
+ * Fireworks Overlay for OBS reads nothing, like Snow: the overlay is one
+ * `[[[fireworks_show]]]` tag, which the renderer swaps for the
+ * grand-fireworks-js engine the lazy fireworks chunk mounts, set by CSS
+ * custom properties bound to the controls. The New Year countdown runs on the
+ * clock of the computer running OBS. What is pinned here is the install, the
+ * designer and the pages; the show and its clock are pinned in
+ * resources/js/fireworks/fireworks.test.ts.
+ */
+function fireworksUser(): User
+{
+    return User::factory()->create([
+        'twitch_id' => (string) fake()->unique()->randomNumber(9),
+        'twitch_data' => ['login' => 'fireworkstester'.fake()->unique()->randomNumber(5)],
+    ]);
+}
+
+function fireworksRecipe(): Recipe
+{
+    $catalog = app(RecipeCatalog::class);
+
+    return $catalog->sync($catalog->find('fireworks-overlay'));
+}
+
+function fireworksDocument(): array
+{
+    return OverlayMarkdown::parse(file_get_contents(RecipeInstaller::directoryFor('fireworks-overlay').DIRECTORY_SEPARATOR.'fireworks.md'));
+}
+
+it('installs one overlay and nothing else to connect', function () {
+    $manifest = app(RecipeCatalog::class)->find('fireworks-overlay');
+
+    expect($manifest['installs']['overlays'] ?? [])->toHaveCount(1)
+        ->and($manifest['installs']['integrations'] ?? [])->toBe([])
+        ->and($manifest['installs']['lists'] ?? [])->toBe([])
+        ->and($manifest['installs']['bot_commands'] ?? [])->toBe([])
+        ->and($manifest['requires_bot'] ?? false)->toBeFalse();
+});
+
+it('installs the fireworks overlay with its seventeen controls and no other rows', function () {
+    $user = fireworksUser();
+
+    $instance = app(RecipeInstaller::class)->install(fireworksRecipe(), $user, 'fireworks_overlay');
+
+    $template = OverlayTemplate::find($instance->primitive_map['overlays']['fireworks']);
+    expect($template)->not->toBeNull()
+        ->and($template->type)->toBe('static')
+        ->and($template->html)->toContain('[[[fireworks_show]]]')
+        ->and(OverlayControl::where('overlay_template_id', $template->id)->count())->toBe(17)
+        ->and(ExternalIntegration::where('user_id', $user->id)->count())->toBe(0)
+        ->and(OptionSet::where('user_id', $user->id)->count())->toBe(0);
+
+    $controls = OverlayControl::where('overlay_template_id', $template->id)->get()->keyBy('key');
+    expect(collect($controls['when']->config['choices'])->pluck('value')->all())->toBe(['countdown', 'always', 'midnight'])
+        ->and($controls['when']->value)->toBe('countdown')
+        ->and($controls['sound']->value)->toBe('1')
+        ->and($controls['midnight_text']->value)->toBe('HAPPY {year}');
+});
+
+it('binds every fireworks setting the module reads to a control', function () {
+    // fireworksSettings.ts readFireworksSettings() reads these off
+    // .ol-fireworks. A property the CSS stops setting would silently fall
+    // back to its default.
+    $css = fireworksDocument()['css'];
+
+    foreach ([
+        '--fw-look: [[[c:look]]]',
+        '--fw-theme: [[[c:color_theme]]]',
+        '--fw-color-1: [[[c:color_1]]]',
+        '--fw-color-2: [[[c:color_2]]]',
+        '--fw-color-3: [[[c:color_3]]]',
+        '--fw-intensity: [[[c:intensity]]]',
+        '--fw-size: [[[c:size]]]',
+        '--fw-speed: [[[c:speed]]]',
+        '--fw-quality: [[[c:quality]]]',
+        '--fw-sound: [[[c:sound]]]',
+        '--fw-volume: [[[c:volume]]]',
+        '--fw-when: [[[c:when]]]',
+        '--fw-after-minutes: [[[c:after_minutes]]]',
+        'opacity: [[[c:opacity]]]%',
+    ] as $binding) {
+        expect($css)->toContain($binding);
+    }
+
+    // The midnight message is text, so it rides an attribute the show reads
+    // with closest('[data-midnight-text]'), not a CSS string.
+    expect(fireworksDocument()['html'])->toContain('data-midnight-text="[[[c:midnight_text]]]"');
+});
+
+it('declares a designer with presets and the Midnight scene', function () {
+    $manifest = app(RecipeCatalog::class)->find('fireworks-overlay');
+
+    expect(ProductDesigner::declared($manifest))->not->toBeNull()
+        ->and(collect($manifest['designer']['presets'])->pluck('values.when')->unique()->sort()->values()->all())
+        ->toBe(['always', 'countdown', 'midnight'])
+        ->and($manifest['designer']['scenes'][0]['events'])->toBe([['event' => 'fireworks.countdown']]);
+});
+
+it('lists the fireworks tag in the tag catalogue, rendered empty by the server', function () {
+    $mapper = app(TemplateDataMapperService::class);
+
+    expect($mapper->mapTwitchDataForTemplates([], 'Fireworks'))->toHaveKey('fireworks_show', '');
+});
+
+it('has no wires beyond the overlay and its OBS link', function () {
+    $user = fireworksUser();
+    $instance = app(RecipeInstaller::class)->install(fireworksRecipe(), $user, 'fireworks_overlay');
+
+    $states = WiringFacts::productSubject($instance)['states'];
+    expect($states['product.overlay'])->toBe(WiringCatalog::SATISFIED)
+        ->and($states['product.integration'])->toBe(WiringCatalog::NOT_APPLICABLE)
+        ->and($states['product.list'])->toBe(WiringCatalog::NOT_APPLICABLE)
+        ->and($states['product.command'])->toBe(WiringCatalog::NOT_APPLICABLE)
+        ->and($states['product.bot_on'])->toBe(WiringCatalog::NOT_APPLICABLE);
+});
+
+it('ships its hero without a c2pa manifest', function () {
+    $file = public_path('products/fireworks-overlay-hero.jpg');
+
+    expect(app(RecipeCatalog::class)->find('fireworks-overlay')['hero'])->toBe('/products/fireworks-overlay-hero.jpg')
+        ->and(is_file($file))->toBeTrue()
+        ->and(file_get_contents($file))->not->toContain('c2pa');
+});
+
+it('serves a public pitch page that credits the fireworks engine', function () {
+    $manifest = json_decode(file_get_contents(base_path('resources/recipes/fireworks-overlay/manifest.json')), true);
+
+    $this->get(route('products.show', 'fireworks-overlay'))
+        ->assertOk()
+        ->assertSee($manifest['pitch']['tagline'])
+        ->assertSee('Get Fireworks Overlay for OBS')
+        ->assertSee('/products/fireworks-overlay-hero.jpg')
+        // The MIT License asks for the author's notice; the FAQ carries it.
+        ->assertSee('https://github.com/travisjmac/grand-fireworks-js', false)
+        ->assertSee('Travis MacDonald');
+});
+
+it('keeps the engine\'s copyright notice in the built fireworks chunk', function () {
+    // The production minifier strips comments, license comments included, so
+    // the notice rides a string (fireworksShow.ts ENGINE_NOTICE). Same shape
+    // as EmoteLibraryMinificationTest: CI builds before Pest, a local run
+    // without a build skips.
+    $chunks = glob(public_path('build/assets/fireworksShow-*.js')) ?: [];
+    if ($chunks === []) {
+        $this->markTestSkipped('No production build in public/build.');
+    }
+
+    expect(file_get_contents($chunks[0]))->toContain('Copyright (c) 2026 Travis MacDonald, MIT License');
+});
+
+it('demos itself with the real overlay, on the product page and the homepage', function () {
+    $this->get(route('products.show', 'fireworks-overlay'))
+        ->assertOk()
+        ->assertSee(route('products.demo-frame', 'fireworks-overlay'), false)
+        ->assertSee('data-overlay-demo-autostart="1"', false);
+
+    $this->get('/')
+        ->assertOk()
+        ->assertSee(route('products.demo-frame', 'fireworks-overlay'), false);
+
+    $this->getJson('/api/overlay/demo/fireworks-overlay')
+        ->assertOk()
+        ->assertJsonPath('data.c:when', 'countdown');
+});

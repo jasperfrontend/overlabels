@@ -16,6 +16,7 @@
                 'chat-makes-art' => 'art',
                 'chat-plinko' => 'plinko',
                 'snow-overlay' => 'snow',
+                'fireworks-overlay' => 'fireworks',
             ];
             $demo = $demos[$product['slug']] ?? null;
 

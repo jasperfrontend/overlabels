@@ -1,0 +1,312 @@
+{
+  "recipe_format_version": 1,
+  "slug": "fireworks-overlay",
+  "name": "Fireworks Overlay for OBS",
+  "version": 1,
+  "description": "Fireworks over your stream, with sound, as one browser source in OBS. On New Year's Eve it counts down the last ten seconds to midnight in fireworks and greets the new year with your message and a grand finale. Fifteen kinds of shells in eight looks, from classic peonies to willows, palms and spirals, in a color theme or three colors of your own. Choose from design presets and make it your own with the included Designer.",
+  "author": {
+    "name": "Overlabels",
+    "twitch_login": "overlabels"
+  },
+  "changelog": [
+    {
+      "version": 1,
+      "date": "2026-12-20",
+      "summary": "First release: fireworks with sound over your stream, with a New Year countdown, presets and a Designer to make it your own."
+    }
+  ],
+  "min_overlabels_version": 1,
+  "requires_integrations": [],
+  "requires_bot": false,
+  "listed": true,
+  "category": "product",
+  "hero": "/products/fireworks-overlay-hero.jpg",
+  "hero_alt": "Fireworks Overlay for OBS: gold, pink and cyan fireworks bursting across a deep night-blue sky",
+  "obs_hint": "Make the browser source your whole canvas, 1920 by 1080, put it above your camera and game, and tick Control audio via OBS so the fireworks get their own volume slider.",
+  "ready_message": "Your fireworks are ready. Pick a look in the designer below, and press Midnight to see the New Year countdown.",
+  "highlights": [
+    "Fireworks over your stream, with launches, whistles, booms and crackle. Fifteen kinds of shells in eight looks.",
+    "On New Year's Eve it counts down from ten to midnight in fireworks, by your own clock, then writes your message across the sky during a grand finale.",
+    "Nothing to connect and no bot to add. Every change lands in OBS as you make it."
+  ],
+  "pitch": {
+    "meta_title": "Fireworks Overlay for OBS - free New Year countdown fireworks",
+    "meta_description": "A free fireworks overlay for OBS and Twitch, with sound and a New Year's Eve countdown to midnight. Fifteen shell types, eight looks, any colors, as one browser source.",
+    "tagline": "Fireworks over your stream, with a countdown to midnight.",
+    "lede": "Peonies, willows, palms, comets and spirals, with the launches, whistles and booms to go with them. On New Year's Eve the sky counts down the last ten seconds and writes HAPPY 2027 during a grand finale.",
+    "plays_kicker": "How it works",
+    "plays_heading": "Ten, nine, eight...",
+    "plays": [
+      {
+        "title": "Pick a look",
+        "line": "Cinematic, classic, bold or a spectacle of everything at once, in a color theme or three colors of your own.",
+        "art": {
+          "type": "stat",
+          "stats": [
+            {
+              "value": "15",
+              "label": "kinds of shells"
+            }
+          ],
+          "caption": "In eight looks"
+        }
+      },
+      {
+        "title": "Count down together",
+        "line": "Ten seconds before midnight the fireworks count down in the sky, then write your message during a grand finale.",
+        "art": {
+          "type": "stat",
+          "stats": [
+            {
+              "value": "10",
+              "label": "seconds to midnight"
+            }
+          ],
+          "caption": "By your own clock"
+        }
+      },
+      {
+        "title": "Hear it go off",
+        "line": "Launches, whistles, booms and crackle, as loud or quiet as you like, on its own slider in OBS.",
+        "art": {
+          "type": "stat",
+          "stats": [
+            {
+              "value": "1",
+              "label": "browser source"
+            }
+          ],
+          "caption": "Nothing else to set up"
+        }
+      }
+    ],
+    "reasons_heading": "Fireworks that look like fireworks.",
+    "reasons": [
+      {
+        "icon": "clock",
+        "title": "A countdown to midnight",
+        "body": "On New Year's Eve the last ten seconds count down in fireworks, with your message at midnight. Or keep the sky quiet until then and let it all go off at once."
+      },
+      {
+        "icon": "palette",
+        "title": "Your colors",
+        "body": "Seven color themes, or three colors of your own, over a transparent or colored background."
+      },
+      {
+        "icon": "zap",
+        "title": "Nothing to set up",
+        "body": "No bot, no account to connect and no chat to read. It is one browser source in OBS."
+      },
+      {
+        "icon": "eye",
+        "title": "Changes land live",
+        "body": "Every change in the designer reaches OBS as you make it, without reloading the browser source."
+      }
+    ],
+    "looks_heading": "Five shows to start from.",
+    "looks_lede": "Pick one in the designer, then change the look, the colors, the amount and the sound to suit your stream.",
+    "setup_note": "Size the browser source to your whole canvas, 1920 by 1080, put it above your camera and game, and tick Control audio via OBS.",
+    "faq": [
+      {
+        "q": "Whose midnight does it count down to?",
+        "a": "Yours. The countdown uses the clock of the computer running OBS, so it goes off at midnight where you are, wherever your viewers are watching from."
+      },
+      {
+        "q": "Can I see the countdown before New Year's Eve?",
+        "a": "You can! Press Midnight in the designer and the countdown, your message and the finale play right away, exactly as they will at midnight."
+      },
+      {
+        "q": "How do I hear the fireworks?",
+        "a": "In the browser source settings in OBS, tick Control audio via OBS. The fireworks then get their own slider in the audio mixer, so you can set them under your voice. Don't want sound at all? Switch it off in the designer."
+      },
+      {
+        "q": "Will it slow down my stream?",
+        "a": "It shouldn't. Your graphics card draws the fireworks. If OBS ever gets a little grumpy, set Quality a step lower in the designer and you're good."
+      },
+      {
+        "q": "Who made the fireworks?",
+        "a": "The fireworks are drawn by [grand-fireworks-js](https://github.com/travisjmac/grand-fireworks-js), made by Travis MacDonald and shared under the MIT License. Overlabels added the controls, the designer and the New Year countdown."
+      }
+    ],
+    "closing": "Ring in the new year with fireworks on your stream."
+  },
+  "notes": [
+    "The countdown follows the clock of the computer running OBS, so it goes off at your midnight. Press Midnight in the designer to see it now.",
+    "Tick Control audio via OBS in the browser source settings to give the fireworks their own slider in the audio mixer.",
+    "The fireworks are drawn by grand-fireworks-js by Travis MacDonald, MIT License."
+  ],
+  "max_instances_per_user": 1,
+  "designer": {
+    "overlay": "fireworks",
+    "groups": [
+      {
+        "title": "Fireworks",
+        "keys": ["look", "color_theme", "color_1", "color_2", "color_3"]
+      },
+      {
+        "title": "Show",
+        "keys": ["intensity", "size", "speed", "opacity", "quality"]
+      },
+      {
+        "title": "Sound",
+        "keys": ["sound", "volume"]
+      },
+      {
+        "title": "New Year",
+        "keys": ["when", "after_minutes", "midnight_text"]
+      },
+      {
+        "title": "Background",
+        "keys": ["background", "background_color"]
+      }
+    ],
+    "presets": [
+      {
+        "key": "new_year",
+        "label": "New Year's Eve",
+        "blurb": "A colorful show all evening, and a countdown with HAPPY and the new year at midnight.",
+        "values": {
+          "look": "cinematic",
+          "color_theme": "festival",
+          "color_1": "#ff3d7f",
+          "color_2": "#ffd23f",
+          "color_3": "#3ec5ff",
+          "intensity": "60",
+          "size": "100",
+          "speed": "100",
+          "opacity": "100",
+          "quality": "high",
+          "sound": "1",
+          "volume": "50",
+          "when": "countdown",
+          "after_minutes": "5",
+          "midnight_text": "HAPPY {year}",
+          "background": "transparent",
+          "background_color": "#070b1a"
+        }
+      },
+      {
+        "key": "midnight",
+        "label": "Only at midnight",
+        "blurb": "A quiet sky all evening, then the countdown, a grand finale and ten minutes of fireworks.",
+        "values": {
+          "look": "spectacle",
+          "color_theme": "festival",
+          "color_1": "#ff3d7f",
+          "color_2": "#ffd23f",
+          "color_3": "#3ec5ff",
+          "intensity": "80",
+          "size": "100",
+          "speed": "100",
+          "opacity": "100",
+          "quality": "high",
+          "sound": "1",
+          "volume": "60",
+          "when": "midnight",
+          "after_minutes": "10",
+          "midnight_text": "HAPPY {year}",
+          "background": "transparent",
+          "background_color": "#070b1a"
+        }
+      },
+      {
+        "key": "golden",
+        "label": "Golden gala",
+        "blurb": "Big, bold shells in gold and warm white.",
+        "values": {
+          "look": "bold",
+          "color_theme": "goldenSun",
+          "color_1": "#ff3d7f",
+          "color_2": "#ffd23f",
+          "color_3": "#3ec5ff",
+          "intensity": "60",
+          "size": "110",
+          "speed": "100",
+          "opacity": "100",
+          "quality": "high",
+          "sound": "1",
+          "volume": "50",
+          "when": "countdown",
+          "after_minutes": "5",
+          "midnight_text": "HAPPY {year}",
+          "background": "transparent",
+          "background_color": "#070b1a"
+        }
+      },
+      {
+        "key": "classic",
+        "label": "Classic",
+        "blurb": "Round rainbow peonies now and then, the fireworks everyone knows.",
+        "values": {
+          "look": "classic",
+          "color_theme": "default",
+          "color_1": "#ff3d7f",
+          "color_2": "#ffd23f",
+          "color_3": "#3ec5ff",
+          "intensity": "40",
+          "size": "90",
+          "speed": "100",
+          "opacity": "100",
+          "quality": "high",
+          "sound": "1",
+          "volume": "40",
+          "when": "always",
+          "after_minutes": "5",
+          "midnight_text": "HAPPY {year}",
+          "background": "transparent",
+          "background_color": "#070b1a"
+        }
+      },
+      {
+        "key": "night",
+        "label": "Night sky",
+        "blurb": "Every look mixed together on a deep night blue. A full scene for your BRB or starting soon screen.",
+        "values": {
+          "look": "mixed",
+          "color_theme": "default",
+          "color_1": "#ff3d7f",
+          "color_2": "#ffd23f",
+          "color_3": "#3ec5ff",
+          "intensity": "70",
+          "size": "100",
+          "speed": "100",
+          "opacity": "100",
+          "quality": "high",
+          "sound": "1",
+          "volume": "50",
+          "when": "countdown",
+          "after_minutes": "5",
+          "midnight_text": "HAPPY {year}",
+          "background": "color",
+          "background_color": "#070b1a"
+        }
+      }
+    ],
+    "scenes": [
+      {
+        "key": "midnight",
+        "label": "Midnight",
+        "blurb": "Plays the New Year countdown, your message and the finale now, exactly as at midnight. Nothing plays when When is All the time.",
+        "events": [
+          {
+            "event": "fireworks.countdown"
+          }
+        ]
+      }
+    ],
+    "stage": [
+      {
+        "w": 1920,
+        "h": 1080
+      }
+    ]
+  },
+  "installs": {
+    "overlays": [
+      {
+        "ref": "fireworks",
+        "file": "fireworks.md"
+      }
+    ]
+  }
+}

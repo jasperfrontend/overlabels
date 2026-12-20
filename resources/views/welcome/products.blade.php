@@ -37,6 +37,7 @@
         'chat-makes-art' => 'art',
         'chat-plinko' => 'plinko',
         'snow-overlay' => 'snow',
+        'fireworks-overlay' => 'fireworks',
     ];
 @endphp
 <section id="products" class="scroll-mt-(--ol-nav-h) border-b border-b-sidebar-border bg-card py-20 sm:py-24">
