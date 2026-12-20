@@ -114,6 +114,48 @@ export function mountFireworksShow(el: HTMLElement, options: FireworksMountOptio
   clockLabel.className = 'ol-fireworks-clock-label';
   const clockTime = document.createElement('div');
   clockTime.className = 'ol-fireworks-clock-time';
+  const digitMeasure = document.createElement('canvas').getContext('2d');
+
+  /**
+   * The widest of the ten digits in the clock's current font, in em, or null
+   * when it cannot be measured. Most fonts (Albert Sans and Lexend included)
+   * have no tabular digits, so `tabular-nums` changes nothing and the text
+   * would change width every second.
+   */
+  function widestDigitEm(target: HTMLElement): number | null {
+    if (!digitMeasure) return null;
+    const cs = getComputedStyle(target);
+    const size = parseFloat(cs.fontSize);
+    if (!size) return null;
+    digitMeasure.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    let widest = 0;
+    for (const d of '0123456789') widest = Math.max(widest, digitMeasure.measureText(d).width);
+    return widest > 0 ? widest / size : null;
+  }
+
+  /**
+   * Writes the clock with every digit in a box as wide as the widest digit, so
+   * the clock holds still when it is right-aligned or centered. Measured on
+   * every write, so a late-loading or newly picked font corrects itself on the
+   * next second. The box is styled here, not in the template, so overlays
+   * installed before this need no update.
+   */
+  function writeClockDigits(target: HTMLElement, text: string): void {
+    const em = widestDigitEm(target);
+    if (em === null) {
+      target.textContent = text;
+      return;
+    }
+    target.replaceChildren(
+      ...Array.from(text, (ch) => {
+        if (ch < '0' || ch > '9') return document.createTextNode(ch);
+        const cell = document.createElement('span');
+        cell.style.cssText = `display:inline-block;width:${em}em;text-align:center`;
+        cell.textContent = ch;
+        return cell;
+      }),
+    );
+  }
   clockEl.append(clockLabel, clockTime);
   el.append(sky, clockEl);
 
@@ -188,7 +230,7 @@ export function mountFireworksShow(el: HTMLElement, options: FireworksMountOptio
    */
   function drawClock(msToMidnight: number | null): void {
     const text = clockShows(settings.clock, settings.when) ? clockText(msToMidnight) : null;
-    if (text !== null && clockTime.textContent !== text) clockTime.textContent = text;
+    if (text !== null && clockTime.textContent !== text) writeClockDigits(clockTime, text);
     const label = el.closest<HTMLElement>('[data-clock-label]')?.dataset.clockLabel?.trim() ?? '';
     if (clockLabel.textContent !== label) clockLabel.textContent = label;
     clockEl.toggleAttribute('data-visible', text !== null);
