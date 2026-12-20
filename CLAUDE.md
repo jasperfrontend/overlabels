@@ -1321,10 +1321,17 @@ clobbered by a checkout, a stash, or a branch switch that a later step needs to 
   a red CI arriving after the broken commit is live). `deploy.yml` calls `tests.yml` and `lint.yml`
   as reusable workflows and its `deploy` job `needs:` both, mauke's shape; the two no longer
   trigger on a push to `main` themselves. Before that CI ran beside the deploy, blocking nothing.
-  The full local gate still runs before every push and is never skipped unless Jasper says so: `php artisan pint --test && npm run format:check && npm run lint:check && npm test &&
+  The full local gate runs before a push of real work: `php artisan pint --test && npm run format:check && npm run lint:check && npm test &&
   npm run typecheck && npm run build && php artisan test` (build before pest - two tests inspect
   the built assets). Red gate = no push. `/deploy` runs exactly this (renamed from `/ship` on 2026-11-24: Claude Code now ships a built-in `/ship` that opens a PR and watches CI, the opposite of this flow).
-- "Ship it" means `/deploy`: gate, commit, push - one shot, no confirmation pause. Never the built-in `/ship`.
+- **`/deploy` is for big work; `/push` is for the rest** (Jasper, 2026-12-20). `/deploy` (gate,
+  changelog, claim, `/settle`) is for a multi-file logic change, a migration, new PHP behaviour or a
+  real feature that earns a changelog entry. A frontend-only change with no structural change -
+  Vue, CSS, copy, a recipe's text, a control description - goes out with `/push`: commit the tree,
+  pull `--ff-only`, push to main, no gate and no questions. CI still gates the deploy, so a broken
+  push simply does not go live. Pick by the kind of change; do not ask which.
+- "Ship it" means `/deploy` for big work and `/push` for a frontend or copy change: one shot, no
+  confirmation pause. Never the built-in `/ship`.
 - **A claim file is written ONLY when a prose changelog entry is written, or when Jasper asks
   for one** (decided 2026-09-25). There is no path rule any more. The earlier rules - every commit
   from 2026-09-01, then every logic change from 2026-09-17 - produced 135 claims in 25 days, and a
