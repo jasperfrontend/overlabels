@@ -22,6 +22,7 @@ export type FireworksQuality = 'low' | 'medium' | 'high' | 'ultra';
  *   `afterMinutes`, then quiet again.
  */
 export type FireworksWhen = 'always' | 'countdown' | 'midnight';
+export type FireworksBoomStyle = 'classic' | 'deep' | 'artillery' | 'double' | 'rolling' | 'mixed';
 
 export interface FireworksSettings {
   look: FireworksLook;
@@ -33,6 +34,15 @@ export interface FireworksSettings {
   quality: FireworksQuality;
   sound: boolean;
   volume: number;
+  /** The engine's `sound.ambience`: a looping hiss under the show, 0 to 0.12. */
+  ambience: number;
+  stereo: boolean;
+  whistleChance: number;
+  boomStyle: FireworksBoomStyle;
+  boomVariation: number;
+  nearBoomMultiplier: number;
+  finaleRhythm: boolean;
+  maxVoices: number;
   when: FireworksWhen;
   afterMinutes: number;
 }
@@ -41,6 +51,10 @@ export const LOOKS: readonly FireworksLook[] = ['classic', 'oldSchool', 'thin', 
 export const THEMES: readonly FireworksTheme[] = ['default', 'iceBlue', 'emberRed', 'neonGreen', 'goldenSun', 'royalPurple', 'festival', 'custom'];
 export const QUALITIES: readonly FireworksQuality[] = ['low', 'medium', 'high', 'ultra'];
 export const WHENS: readonly FireworksWhen[] = ['always', 'countdown', 'midnight'];
+export const BOOM_STYLES: readonly FireworksBoomStyle[] = ['classic', 'deep', 'artillery', 'double', 'rolling', 'mixed'];
+
+/** The loudest background hiss the engine allows; the control is a percent of it. */
+export const MAX_AMBIENCE = 0.12;
 
 export const DEFAULT_SETTINGS: FireworksSettings = {
   look: 'cinematic',
@@ -52,6 +66,16 @@ export const DEFAULT_SETTINGS: FireworksSettings = {
   quality: 'high',
   sound: true,
   volume: 0.5,
+  // Off, where the engine's own default is a faint hiss that sounds like rain.
+  // An overlay from version 1 has no control for it, so it falls back to this.
+  ambience: 0,
+  stereo: true,
+  whistleChance: 0.03,
+  boomStyle: 'mixed',
+  boomVariation: 0.25,
+  nearBoomMultiplier: 1,
+  finaleRhythm: true,
+  maxVoices: 36,
   when: 'countdown',
   afterMinutes: 5,
 };
@@ -102,6 +126,14 @@ export function readFireworksSettings(get: (name: string) => string): FireworksS
     quality: pick(prop('--fw-quality'), QUALITIES, DEFAULT_SETTINGS.quality),
     sound: flag('--fw-sound', DEFAULT_SETTINGS.sound),
     volume: num('--fw-volume', 50, 0, 100) / 100,
+    ambience: (num('--fw-ambience', 0, 0, 100) / 100) * MAX_AMBIENCE,
+    stereo: flag('--fw-stereo', DEFAULT_SETTINGS.stereo),
+    whistleChance: num('--fw-whistles', 3, 0, 100) / 100,
+    boomStyle: pick(prop('--fw-boom-style'), BOOM_STYLES, DEFAULT_SETTINGS.boomStyle),
+    boomVariation: num('--fw-boom-variation', 25, 0, 50) / 100,
+    nearBoomMultiplier: num('--fw-near-booms', 100, 20, 1000) / 100,
+    finaleRhythm: flag('--fw-finale-rhythm', DEFAULT_SETTINGS.finaleRhythm),
+    maxVoices: Math.round(num('--fw-max-sounds', DEFAULT_SETTINGS.maxVoices, 4, 96)),
     when: pick(prop('--fw-when'), WHENS, DEFAULT_SETTINGS.when),
     afterMinutes: num('--fw-after-minutes', DEFAULT_SETTINGS.afterMinutes, 1, 120),
   };
@@ -132,7 +164,18 @@ export function engineOptions(s: FireworksSettings): Record<string, unknown> {
     performance: { preset: s.quality },
     visuals: { zoom: s.size },
     show: { intensity: s.intensity, launchHorizon: 1 / s.size },
-    sound: { enabled: s.sound, volume: s.volume },
+    sound: {
+      enabled: s.sound,
+      volume: s.volume,
+      ambience: s.ambience,
+      stereo: s.stereo,
+      whistleChance: s.whistleChance,
+      boomStyle: s.boomStyle,
+      boomVariation: s.boomVariation,
+      nearBoomMultiplier: s.nearBoomMultiplier,
+      finaleRhythm: s.finaleRhythm,
+      maxVoices: s.maxVoices,
+    },
   };
 }
 

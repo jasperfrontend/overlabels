@@ -1,5 +1,21 @@
 # Changelog - December 2026
 
+## OL-2612-026 - December 20th, 2026 - feat(products): Fireworks Overlay v2, eight sound controls and no background hiss
+
+The Fireworks Overlay shipped this morning with two sound settings, on and volume, while the engine
+under it has ten. One of the eight left over was audible from the first minute: grand-fireworks-js
+plays a faint looping noise under every show by default, which sounds like rain and does not stop.
+Version 2 hands all eight to the streamer and turns that one off.
+
+- **Eight new controls in the Sound group**: Background hiss, Stereo, Whistles, Booms (mixed,
+  classic, deep, artillery, double or rolling), Boom variety, Close booms, Finale rhythm and Sounds
+  at once. All gray out while Sound is off, and all land live like the rest.
+- **The hiss is off for everyone, updated or not.** Its control starts at 0, and an overlay from
+  version 1, which has no control for it, now sends 0 too instead of leaving the engine's default.
+  The other seven start at the engine's own values, so nothing else sounds different.
+- **The presets carry the default sound settings**, all five of them, so picking one never brings
+  the hiss back.
+
 ## OL-2612-024 - December 20th, 2026 - feat(products): Fireworks Overlay for OBS, with a New Year countdown
 
 Snow Overlay for OBS brought in most of the recent sign-ups, and New Year's Eve is eleven days out,

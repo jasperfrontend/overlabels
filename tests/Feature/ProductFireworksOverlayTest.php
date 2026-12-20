@@ -56,7 +56,7 @@ it('installs one overlay and nothing else to connect', function () {
         ->and($manifest['requires_bot'] ?? false)->toBeFalse();
 });
 
-it('installs the fireworks overlay with its seventeen controls and no other rows', function () {
+it('installs the fireworks overlay with its twenty-five controls and no other rows', function () {
     $user = fireworksUser();
 
     $instance = app(RecipeInstaller::class)->install(fireworksRecipe(), $user, 'fireworks_overlay');
@@ -65,7 +65,7 @@ it('installs the fireworks overlay with its seventeen controls and no other rows
     expect($template)->not->toBeNull()
         ->and($template->type)->toBe('static')
         ->and($template->html)->toContain('[[[fireworks_show]]]')
-        ->and(OverlayControl::where('overlay_template_id', $template->id)->count())->toBe(17)
+        ->and(OverlayControl::where('overlay_template_id', $template->id)->count())->toBe(25)
         ->and(ExternalIntegration::where('user_id', $user->id)->count())->toBe(0)
         ->and(OptionSet::where('user_id', $user->id)->count())->toBe(0);
 
@@ -73,7 +73,12 @@ it('installs the fireworks overlay with its seventeen controls and no other rows
     expect(collect($controls['when']->config['choices'])->pluck('value')->all())->toBe(['countdown', 'always', 'midnight'])
         ->and($controls['when']->value)->toBe('countdown')
         ->and($controls['sound']->value)->toBe('1')
-        ->and($controls['midnight_text']->value)->toBe('HAPPY {year}');
+        ->and($controls['midnight_text']->value)->toBe('HAPPY {year}')
+        // The engine's own default is a faint hiss that sounds like rain.
+        ->and($controls['ambience']->value)->toBe('0')
+        ->and($controls['ambience']->config['enabled_if'])->toBe(['c:sound = 1'])
+        ->and(collect($controls['boom_style']->config['choices'])->pluck('value')->sort()->values()->all())
+        ->toBe(['artillery', 'classic', 'deep', 'double', 'mixed', 'rolling']);
 });
 
 it('binds every fireworks setting the module reads to a control', function () {
@@ -94,6 +99,14 @@ it('binds every fireworks setting the module reads to a control', function () {
         '--fw-quality: [[[c:quality]]]',
         '--fw-sound: [[[c:sound]]]',
         '--fw-volume: [[[c:volume]]]',
+        '--fw-ambience: [[[c:ambience]]]',
+        '--fw-stereo: [[[c:stereo]]]',
+        '--fw-whistles: [[[c:whistle_chance]]]',
+        '--fw-boom-style: [[[c:boom_style]]]',
+        '--fw-boom-variation: [[[c:boom_variation]]]',
+        '--fw-near-booms: [[[c:near_booms]]]',
+        '--fw-finale-rhythm: [[[c:finale_rhythm]]]',
+        '--fw-max-sounds: [[[c:max_sounds]]]',
         '--fw-when: [[[c:when]]]',
         '--fw-after-minutes: [[[c:after_minutes]]]',
         'opacity: [[[c:opacity]]]%',

@@ -40,6 +40,14 @@ describe('readFireworksSettings', () => {
         '--fw-quality': 'ultra',
         '--fw-sound': '0',
         '--fw-volume': '25',
+        '--fw-ambience': '50',
+        '--fw-stereo': '0',
+        '--fw-whistles': '40',
+        '--fw-boom-style': 'rolling',
+        '--fw-boom-variation': '10',
+        '--fw-near-booms': '300',
+        '--fw-finale-rhythm': '0',
+        '--fw-max-sounds': '12',
         '--fw-when': 'midnight',
         '--fw-after-minutes': '10',
       }),
@@ -54,6 +62,14 @@ describe('readFireworksSettings', () => {
       quality: 'ultra',
       sound: false,
       volume: 0.25,
+      ambience: 0.06,
+      stereo: false,
+      whistleChance: 0.4,
+      boomStyle: 'rolling',
+      boomVariation: 0.1,
+      nearBoomMultiplier: 3,
+      finaleRhythm: false,
+      maxVoices: 12,
       when: 'midnight',
       afterMinutes: 10,
     });
@@ -74,9 +90,37 @@ describe('readFireworksSettings', () => {
     const s = readFireworksSettings(props({ '--fw-intensity': '500', '--fw-size': '1', '--fw-speed': '-3' }));
     expect([s.intensity, s.size, s.speed]).toEqual([1, 0.4, 0.25]);
   });
+
+  it('clamps the sound settings to the ranges the engine takes', () => {
+    const s = readFireworksSettings(props({ '--fw-ambience': '400', '--fw-boom-variation': '90', '--fw-near-booms': '5', '--fw-max-sounds': '500' }));
+    expect([s.ambience, s.boomVariation, s.nearBoomMultiplier, s.maxVoices]).toEqual([0.12, 0.5, 0.2, 96]);
+  });
+
+  it('plays no background hiss for an overlay that has no control for it', () => {
+    // Version 1 of the overlay sets no --fw-ambience. The engine's own default
+    // is a faint hiss that sounds like rain, so this must not be left to it.
+    const s = readFireworksSettings(props({ '--fw-sound': '1', '--fw-volume': '50' }));
+    expect(s.ambience).toBe(0);
+    expect((engineOptions(s) as { sound: { ambience: number } }).sound.ambience).toBe(0);
+  });
 });
 
 describe('engine options', () => {
+  it('hands every sound setting to the engine under its own option name', () => {
+    expect(engineOptions(DEFAULT_SETTINGS).sound).toEqual({
+      enabled: true,
+      volume: 0.5,
+      ambience: 0,
+      stereo: true,
+      whistleChance: 0.03,
+      boomStyle: 'mixed',
+      boomVariation: 0.25,
+      nearBoomMultiplier: 1,
+      finaleRhythm: true,
+      maxVoices: 36,
+    });
+  });
+
   it('keeps launches across the whole screen at any size', () => {
     const o = engineOptions({ ...DEFAULT_SETTINGS, size: 2 }) as { visuals: { zoom: number }; show: { launchHorizon: number } };
     expect(o.visuals.zoom).toBe(2);
