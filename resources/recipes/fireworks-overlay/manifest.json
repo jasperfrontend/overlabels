@@ -2,13 +2,18 @@
   "recipe_format_version": 1,
   "slug": "fireworks-overlay",
   "name": "Fireworks Overlay for OBS",
-  "version": 2,
+  "version": 3,
   "description": "Fireworks over your stream, with sound, as one browser source in OBS. On New Year's Eve it counts down the last ten seconds to midnight in fireworks and greets the new year with your message and a grand finale. Fifteen kinds of shells in eight looks, from classic peonies to willows, palms and spirals, in a color theme or three colors of your own. Choose from design presets and make it your own with the included Designer.",
   "author": {
     "name": "Overlabels",
     "twitch_login": "overlabels"
   },
   "changelog": [
+    {
+      "version": 3,
+      "date": "2026-12-20",
+      "summary": "A clock counting down to midnight on New Year's Eve, until the fireworks count the last ten seconds. It shows when the fireworks wait for midnight, or always if you like, in one of nine spots or exactly where you want it."
+    },
     {
       "version": 2,
       "date": "2026-12-20",
@@ -172,6 +177,10 @@
         "keys": ["when", "after_minutes", "midnight_text"]
       },
       {
+        "title": "Clock",
+        "keys": ["clock", "clock_label", "clock_position", "clock_x", "clock_y", "clock_margin", "clock_size", "clock_font", "clock_color"]
+      },
+      {
         "title": "Background",
         "keys": ["background", "background_color"]
       }
@@ -205,6 +214,15 @@
           "when": "countdown",
           "after_minutes": "5",
           "midnight_text": "HAPPY {year}",
+          "clock": "midnight",
+          "clock_label": "",
+          "clock_position": "top-center",
+          "clock_x": "50",
+          "clock_y": "50",
+          "clock_margin": "48",
+          "clock_size": "96",
+          "clock_font": "Albert Sans",
+          "clock_color": "#ffffff",
           "background": "transparent",
           "background_color": "#070b1a"
         }
@@ -237,6 +255,15 @@
           "when": "midnight",
           "after_minutes": "10",
           "midnight_text": "HAPPY {year}",
+          "clock": "midnight",
+          "clock_label": "",
+          "clock_position": "top-center",
+          "clock_x": "50",
+          "clock_y": "50",
+          "clock_margin": "48",
+          "clock_size": "96",
+          "clock_font": "Albert Sans",
+          "clock_color": "#ffffff",
           "background": "transparent",
           "background_color": "#070b1a"
         }
@@ -269,6 +296,15 @@
           "when": "countdown",
           "after_minutes": "5",
           "midnight_text": "HAPPY {year}",
+          "clock": "midnight",
+          "clock_label": "",
+          "clock_position": "top-center",
+          "clock_x": "50",
+          "clock_y": "50",
+          "clock_margin": "48",
+          "clock_size": "96",
+          "clock_font": "Albert Sans",
+          "clock_color": "#ffffff",
           "background": "transparent",
           "background_color": "#070b1a"
         }
@@ -301,6 +337,15 @@
           "when": "always",
           "after_minutes": "5",
           "midnight_text": "HAPPY {year}",
+          "clock": "midnight",
+          "clock_label": "",
+          "clock_position": "top-center",
+          "clock_x": "50",
+          "clock_y": "50",
+          "clock_margin": "48",
+          "clock_size": "96",
+          "clock_font": "Albert Sans",
+          "clock_color": "#ffffff",
           "background": "transparent",
           "background_color": "#070b1a"
         }
@@ -333,6 +378,15 @@
           "when": "countdown",
           "after_minutes": "5",
           "midnight_text": "HAPPY {year}",
+          "clock": "midnight",
+          "clock_label": "",
+          "clock_position": "top-center",
+          "clock_x": "50",
+          "clock_y": "50",
+          "clock_margin": "48",
+          "clock_size": "96",
+          "clock_font": "Albert Sans",
+          "clock_color": "#ffffff",
           "background": "color",
           "background_color": "#070b1a"
         }

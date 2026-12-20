@@ -23,6 +23,14 @@ export type FireworksQuality = 'low' | 'medium' | 'high' | 'ultra';
  */
 export type FireworksWhen = 'always' | 'countdown' | 'midnight';
 export type FireworksBoomStyle = 'classic' | 'deep' | 'artillery' | 'double' | 'rolling' | 'mixed';
+/**
+ * The clock that counts down to midnight on New Year's Eve, until the
+ * fireworks take the last ten seconds over.
+ * midnight: only when When is `midnight`, where the sky is otherwise empty.
+ * on: in both New Year modes.
+ * off: never.
+ */
+export type FireworksClock = 'midnight' | 'on' | 'off';
 
 export interface FireworksSettings {
   look: FireworksLook;
@@ -45,6 +53,7 @@ export interface FireworksSettings {
   maxVoices: number;
   when: FireworksWhen;
   afterMinutes: number;
+  clock: FireworksClock;
 }
 
 export const LOOKS: readonly FireworksLook[] = ['classic', 'oldSchool', 'thin', 'medium', 'cinematic', 'bold', 'spectacle', 'mixed'];
@@ -52,6 +61,7 @@ export const THEMES: readonly FireworksTheme[] = ['default', 'iceBlue', 'emberRe
 export const QUALITIES: readonly FireworksQuality[] = ['low', 'medium', 'high', 'ultra'];
 export const WHENS: readonly FireworksWhen[] = ['always', 'countdown', 'midnight'];
 export const BOOM_STYLES: readonly FireworksBoomStyle[] = ['classic', 'deep', 'artillery', 'double', 'rolling', 'mixed'];
+export const CLOCKS: readonly FireworksClock[] = ['midnight', 'on', 'off'];
 
 /** The loudest background hiss the engine allows; the control is a percent of it. */
 export const MAX_AMBIENCE = 0.12;
@@ -78,6 +88,9 @@ export const DEFAULT_SETTINGS: FireworksSettings = {
   maxVoices: 36,
   when: 'countdown',
   afterMinutes: 5,
+  // Off, where the control's own default is `midnight`: an overlay from before
+  // version 3 has no styles for the clock, so it must never draw one.
+  clock: 'off',
 };
 
 /** The countdown starts this many seconds before midnight. */
@@ -136,6 +149,7 @@ export function readFireworksSettings(get: (name: string) => string): FireworksS
     maxVoices: Math.round(num('--fw-max-sounds', DEFAULT_SETTINGS.maxVoices, 4, 96)),
     when: pick(prop('--fw-when'), WHENS, DEFAULT_SETTINGS.when),
     afterMinutes: num('--fw-after-minutes', DEFAULT_SETTINGS.afterMinutes, 1, 120),
+    clock: pick(prop('--fw-clock'), CLOCKS, DEFAULT_SETTINGS.clock),
   };
 }
 
@@ -220,12 +234,50 @@ export function newYearClock(now: Date): { year: number; msToMidnight: number } 
 }
 
 /**
+ * Whether the clock to midnight is on for these settings. Never when the show
+ * has no New Year at all.
+ */
+export function clockShows(clock: FireworksClock, when: FireworksWhen): boolean {
+  if (when === 'always') return false;
+  return clock === 'on' || (clock === 'midnight' && when === 'midnight');
+}
+
+/**
+ * The clock's text at `msToMidnight`, or null when it is not on screen: before
+ * New Year's Eve, from the last ten seconds on (the fireworks count those),
+ * and after midnight.
+ *
+ * A second shows until it has fully passed (seconds round up), so midnight
+ * itself is the moment "1" ends. The leading unit is unpadded and drops away
+ * as it runs out: `9:59:59`, then `59:59` in the last hour, then `59` in the
+ * last minute, down to `11`.
+ */
+export function clockText(msToMidnight: number | null): string | null {
+  if (msToMidnight === null) return null;
+  const total = Math.ceil(msToMidnight / 1000);
+  if (total <= COUNTDOWN_FROM) return null;
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  if (hours > 0) return `${hours}:${pad(minutes)}:${pad(seconds)}`;
+  if (minutes > 0) return `${minutes}:${pad(seconds)}`;
+  return String(seconds);
+}
+
+/**
+ * How far before midnight the Midnight button starts: long enough to see the
+ * clock count a few seconds and hand over to the fireworks at ten.
+ */
+export const REHEARSAL_SECONDS = 20;
+
+/**
  * A clock offset that makes "now" read as `secondsBefore` seconds before New
  * Year's midnight. The designer's Midnight button and the product demo use it
  * to play the real countdown on any day of the year: the show runs its normal
  * rules against a shifted clock, so nothing in it knows it is a rehearsal.
  */
-export function rehearsalOffset(realNow: number, secondsBefore: number = COUNTDOWN_FROM + 2): number {
+export function rehearsalOffset(realNow: number, secondsBefore: number = REHEARSAL_SECONDS): number {
   const real = new Date(realNow);
   const year = real.getMonth() === 0 && real.getDate() === 1 ? real.getFullYear() : real.getFullYear() + 1;
   const midnight = new Date(year, 0, 1, 0, 0, 0, 0).getTime();

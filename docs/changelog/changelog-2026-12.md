@@ -1,5 +1,27 @@
 # Changelog - December 2026
 
+## OL-2612-027 - December 20th, 2026 - feat(products): Fireworks Overlay v3, a clock counting down to midnight
+
+A friend of Jasper's had a plan for New Year's Eve: go live for ten hours, count down to midnight on
+screen the whole time, and only then let the fireworks go. "Only at midnight" already kept the sky
+empty until the last ten seconds. What it lacked was something to look at in the hours before, so
+version 3 adds a clock.
+
+- **A clock to midnight**, plain text in the overlay: `9:59:59`, then `59:12` in the last hour, then
+  `59` in the last minute. At ten seconds it fades out and the fireworks count the rest. It runs on
+  the clock of the computer running OBS, like the countdown, and only on December 31st.
+- **On when the sky waits for midnight.** By default it shows only when When is Only at midnight,
+  where the screen is otherwise empty; "On" shows it in both New Year modes, and "Off" never.
+- **Nine spots or anywhere.** A position choice (corners, the middle of each edge, the center) with
+  a distance from the edge, or Custom with X and Y in percent of the screen. Size, font, color and
+  an optional line above it ("MIDNIGHT IN") complete the Clock group in the designer.
+- **Opacity fades the fireworks, not the clock.** The fireworks now draw in their own layer beside
+  the clock, and the opacity control moved onto it.
+- **The Midnight button starts 20 seconds out** instead of 12, so a rehearsal shows the clock
+  handing over. The live demos on the product page and the homepage loop 8 seconds longer.
+- **Existing installs see no clock until they update**: their overlay has no styles for one, so the
+  setting reads as off.
+
 ## OL-2612-026 - December 20th, 2026 - feat(products): Fireworks Overlay v2, eight sound controls and no background hiss
 
 The Fireworks Overlay shipped this morning with two sound settings, on and volume, while the engine

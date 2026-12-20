@@ -32,10 +32,11 @@ const SCENE_MS: Record<string, number> = {
 const DEFAULT_SCENE_MS = 4500;
 
 /**
- * The fireworks countdown: twelve seconds to midnight, the message held for
- * five and a few seconds of finale around it, then the next rehearsal.
+ * The fireworks countdown: twenty seconds to midnight (REHEARSAL_SECONDS in
+ * fireworksSettings.ts), the message held for five and a few seconds of
+ * finale around it, then the next rehearsal.
  */
-const FIREWORKS_COUNTDOWN_MS = 26000;
+const FIREWORKS_COUNTDOWN_MS = 34000;
 
 /** How long a scene plays. A Chat Makes Art scene is one whole made-up round: the stack, the reveal and a breath. */
 function sceneMs(scene: DemoScene): number {

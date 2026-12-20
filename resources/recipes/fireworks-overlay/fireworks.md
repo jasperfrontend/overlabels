@@ -28,17 +28,17 @@ Fonts and `<style>` blocks. No scripts - they are stripped on save. Nothing to l
 
 ### `html`
 
-The markup. `[[[fireworks_show]]]` is the show itself: the overlay draws it, and the CSS custom properties on `.ol-fireworks` set it. The class on the stage switches the background on or off, and the midnight message rides an attribute on it.
+The markup. `[[[fireworks_show]]]` is the show itself: the overlay draws it, and the CSS custom properties on `.ol-fireworks` set it. Inside it the overlay makes two layers, `.ol-fireworks-sky` for the fireworks and `.ol-fireworks-clock` for the clock to midnight, which the CSS below styles. The classes on the stage switch the background on or off and place the clock, and the midnight message and the clock's text ride attributes on it.
 
 ```html
-<div class="ol-fireworks-stage bg-[[[c:background]]]" data-midnight-text="[[[c:midnight_text]]]">
+<div class="ol-fireworks-stage bg-[[[c:background]]] clock-at-[[[c:clock_position]]]" data-midnight-text="[[[c:midnight_text]]]" data-clock-label="[[[c:clock_label]]]">
   [[[fireworks_show]]]
 </div>
 ```
 
 ### `css`
 
-The styles. Every fireworks control lands in one custom property on `.ol-fireworks`, which the show reads twice a second. Opacity is plain CSS on the same element, so it fades the whole show.
+The styles. Every fireworks control lands in one custom property on `.ol-fireworks`, which the show reads twice a second. Opacity is plain CSS on the fireworks layer, so it fades the fireworks and not the clock. The clock is plain text: it shows on New Year's Eve until ten seconds before midnight, when the overlay takes `data-visible` off it and the fireworks count the rest.
 
 ```css
 html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
@@ -89,17 +89,64 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: trans
   /* always, countdown or midnight; minutes of show after midnight in midnight mode. */
   --fw-when: [[[c:when]]];
   --fw-after-minutes: [[[c:after_minutes]]];
-  /* Fades the whole show. */
-  opacity: [[[c:opacity]]]%;
+  /* midnight (only when When is midnight), on or off: the clock to midnight. */
+  --fw-clock: [[[c:clock]]];
 
   position: absolute;
   inset: 0;
 }
+
+/* Fades the fireworks, not the clock. */
+.ol-fireworks-sky { opacity: [[[c:opacity]]]%; }
+
+.ol-fireworks-clock {
+  --clock-font: [[[c:clock_font]]];
+  --clock-gap: [[[c:clock_margin]]]px;
+
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  font-family: var(--clock-font), "Albert Sans", system-ui, sans-serif;
+  font-size: [[[c:clock_size]]]px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: [[[c:clock_color]]];
+  text-shadow: 0 0.04em 0.25em rgba(0, 0, 0, 0.55);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+.ol-fireworks-clock[data-visible] { opacity: 1; }
+
+.ol-fireworks-clock-label {
+  font-size: 0.3em;
+  letter-spacing: 0.08em;
+  margin-bottom: 0.2em;
+}
+
+.ol-fireworks-clock-label:empty { display: none; }
+
+/* Where the clock sits: nine spots a gap in from the edges, or custom. */
+.clock-at-top-left .ol-fireworks-clock { top: var(--clock-gap); left: var(--clock-gap); align-items: flex-start; text-align: left; }
+.clock-at-top-center .ol-fireworks-clock { top: var(--clock-gap); left: 50%; transform: translateX(-50%); }
+.clock-at-top-right .ol-fireworks-clock { top: var(--clock-gap); right: var(--clock-gap); align-items: flex-end; text-align: right; }
+.clock-at-middle-left .ol-fireworks-clock { top: 50%; left: var(--clock-gap); transform: translateY(-50%); align-items: flex-start; text-align: left; }
+.clock-at-center .ol-fireworks-clock { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.clock-at-middle-right .ol-fireworks-clock { top: 50%; right: var(--clock-gap); transform: translateY(-50%); align-items: flex-end; text-align: right; }
+.clock-at-bottom-left .ol-fireworks-clock { bottom: var(--clock-gap); left: var(--clock-gap); align-items: flex-start; text-align: left; }
+.clock-at-bottom-center .ol-fireworks-clock { bottom: var(--clock-gap); left: 50%; transform: translateX(-50%); }
+.clock-at-bottom-right .ol-fireworks-clock { bottom: var(--clock-gap); right: var(--clock-gap); align-items: flex-end; text-align: right; }
+/* Custom: the middle of the clock at X and Y percent of the screen. */
+.clock-at-custom .ol-fireworks-clock { left: [[[c:clock_x]]]%; top: [[[c:clock_y]]]%; transform: translate(-50%, -50%); }
 ```
 
 ## Controls
 
-Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`. These 25 are defined by the overlay itself and are recreated, with the default values shown, for anyone who copies it.
+Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`. These 34 are defined by the overlay itself and are recreated, with the default values shown, for anyone who copies it.
 
 | Tag | Type | Label | Default | Referenced in source |
 |---|---|---|---|---|
@@ -126,6 +173,15 @@ Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`
 | `[[[c:when]]]` | text | When | `countdown` | yes |
 | `[[[c:after_minutes]]]` | number | Minutes after midnight | `5` | yes |
 | `[[[c:midnight_text]]]` | text | Midnight message | `HAPPY {year}` | yes |
+| `[[[c:clock]]]` | text | Clock to midnight | `midnight` | yes |
+| `[[[c:clock_label]]]` | text | Clock text |  | yes |
+| `[[[c:clock_position]]]` | text | Clock position | `top-center` | yes |
+| `[[[c:clock_x]]]` | number | Clock X | `50` | yes |
+| `[[[c:clock_y]]]` | number | Clock Y | `50` | yes |
+| `[[[c:clock_margin]]]` | number | Clock distance from the edge | `48` | yes |
+| `[[[c:clock_size]]]` | number | Clock size | `96` | yes |
+| `[[[c:clock_font]]]` | text | Clock font | `Albert Sans` | yes |
+| `[[[c:clock_color]]]` | color | Clock color | `#ffffff` | yes |
 | `[[[c:background]]]` | text | Background | `transparent` | yes |
 | `[[[c:background_color]]]` | color | Background color | `#070b1a` | yes |
 
@@ -176,6 +232,24 @@ Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`
   - min=1, max=120, step=1, reset_value=5, random=false, random_interval=null, enabled_if=["c:when = midnight"]
 - `c:midnight_text` - The message the fireworks write at midnight. {year} becomes the new year.
   - enabled_if=["c:when != always"]
+- `c:clock` - A clock counting down to midnight on New Year's Eve, until the fireworks count the last ten seconds. The time comes from the computer running OBS.
+  - choices=[{"value":"midnight","label":"When only at midnight","hint":"Shows the clock when When is Only at midnight, so the screen is not empty all evening."},{"value":"on","label":"On","hint":"Shows the clock on New Year's Eve in both New Year modes."},{"value":"off","label":"Off","hint":"No clock."}], enabled_if=["c:when != always"]
+- `c:clock_label` - A line above the clock, like Midnight in. Leave it empty for the clock alone.
+  - enabled_if=["c:when != always", "c:clock != off"]
+- `c:clock_position` - Where the clock sits. Custom places its middle at the X and Y below.
+  - choices=[{"value":"top-center","label":"Top center"},{"value":"top-left","label":"Top left"},{"value":"top-right","label":"Top right"},{"value":"middle-left","label":"Middle left"},{"value":"center","label":"Center"},{"value":"middle-right","label":"Middle right"},{"value":"bottom-left","label":"Bottom left"},{"value":"bottom-center","label":"Bottom center"},{"value":"bottom-right","label":"Bottom right"},{"value":"custom","label":"Custom","hint":"Its middle at the X and Y below, in percent of the screen."}], enabled_if=["c:when != always", "c:clock != off"]
+- `c:clock_x` - How far from the left the middle of the clock is, in percent of the screen.
+  - min=0, max=100, step=1, reset_value=50, random=false, random_interval=null, enabled_if=["c:when != always", "c:clock != off", "c:clock_position = custom"]
+- `c:clock_y` - How far from the top the middle of the clock is, in percent of the screen.
+  - min=0, max=100, step=1, reset_value=50, random=false, random_interval=null, enabled_if=["c:when != always", "c:clock != off", "c:clock_position = custom"]
+- `c:clock_margin` - How far the clock stays from the edge of the screen, in pixels.
+  - min=0, max=400, step=4, reset_value=48, random=false, random_interval=null, enabled_if=["c:when != always", "c:clock != off", "c:clock_position != custom"]
+- `c:clock_size` - How big the clock's numbers are, in pixels.
+  - min=16, max=480, step=4, reset_value=96, random=false, random_interval=null, enabled_if=["c:when != always", "c:clock != off"]
+- `c:clock_font` - The clock's font, any family Bunny Fonts serves. The overlay loads it itself.
+  - webfont=true, enabled_if=["c:when != always", "c:clock != off"]
+- `c:clock_color` - The color of the clock and its text.
+  - enabled_if=["c:when != always", "c:clock != off"]
 - `c:background` - `transparent` lays the fireworks over whatever is below them in OBS, `color` paints Background color behind them.
   - choices=[{"value":"transparent","label":"Transparent","hint":"Fireworks over whatever is below them in OBS."},{"value":"color","label":"Color","hint":"Fireworks over Background color."}]
 - `c:background_color` - Behind the fireworks, when Background is Color.
@@ -185,8 +259,8 @@ Every control also exposes a companion `[[[c:<key>_at]]]` holding the Unix times
 
 ## Live data tags used
 
-- `[[[fireworks_show]]]` - the fireworks themselves. The overlay draws them, and the CSS custom properties on `.ol-fireworks` set the look, the colors, the amount, the sound and the New Year countdown. It reads nothing from your stream or chat.
+- `[[[fireworks_show]]]` - the fireworks themselves. The overlay draws them, and the CSS custom properties on `.ol-fireworks` set the look, the colors, the amount, the sound and the New Year countdown. It also holds the clock to midnight. It reads nothing from your stream or chat.
 
 ## Copying this overlay
 
-Installed by the Fireworks Overlay for OBS product at <https://overlabels.com/products/fireworks-overlay>. The install creates your own editable copy of the source above, along with the twenty-five controls listed under Controls.
+Installed by the Fireworks Overlay for OBS product at <https://overlabels.com/products/fireworks-overlay>. The install creates your own editable copy of the source above, along with the thirty-four controls listed under Controls.

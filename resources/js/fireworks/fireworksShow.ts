@@ -21,6 +21,8 @@
 
 import GrandFireworks from 'grand-fireworks-js';
 import {
+  clockShows,
+  clockText,
   engineOptions,
   type FireworksSettings,
   midnightMessage,
@@ -97,8 +99,25 @@ export function mountFireworksShow(el: HTMLElement, options: FireworksMountOptio
   };
 
   let settings = read();
+
+  // Two children of the placeholder, which morphdom leaves alone: the sky the
+  // engine draws in, and the clock to midnight. They are separate so the
+  // template can fade the fireworks (`.ol-fireworks-sky`) and not the clock.
+  // An overlay from before version 3 styles neither and fades the placeholder
+  // itself, which still works: its clock never shows (the setting reads off).
+  const sky = document.createElement('div');
+  sky.className = 'ol-fireworks-sky';
+  const clockEl = document.createElement('div');
+  clockEl.className = 'ol-fireworks-clock';
+  const clockLabel = document.createElement('div');
+  clockLabel.className = 'ol-fireworks-clock-label';
+  const clockTime = document.createElement('div');
+  clockTime.className = 'ol-fireworks-clock-time';
+  clockEl.append(clockLabel, clockTime);
+  el.append(sky, clockEl);
+
   const engine = new GrandFireworks({
-    container: el,
+    container: sky,
     // Fullscreen keeps the engine on WebGL 2; contained mode drops to Canvas 2D.
     // Its root is a fixed layer INSIDE the placeholder, so the template's
     // opacity and stacking still apply to it.
@@ -161,9 +180,23 @@ export function mountFireworksShow(el: HTMLElement, options: FireworksMountOptio
     }
   }
 
+  /**
+   * The clock's text and label are written only when they change; whether it
+   * shows is the `data-visible` attribute, so the template's CSS decides how
+   * it fades in and out.
+   */
+  function drawClock(msToMidnight: number | null): void {
+    const text = clockShows(settings.clock, settings.when) ? clockText(msToMidnight) : null;
+    if (text !== null && clockTime.textContent !== text) clockTime.textContent = text;
+    const label = el.closest<HTMLElement>('[data-clock-label]')?.dataset.clockLabel?.trim() ?? '';
+    if (clockLabel.textContent !== label) clockLabel.textContent = label;
+    clockEl.toggleAttribute('data-visible', text !== null);
+  }
+
   function tickClock(): void {
     const clock = newYearClock(new Date(now()));
     syncRunning(clock ? clock.msToMidnight : null);
+    drawClock(clock ? clock.msToMidnight : null);
     if (!clock) {
       lastSince = null;
       return;
@@ -202,6 +235,8 @@ export function mountFireworksShow(el: HTMLElement, options: FireworksMountOptio
       window.clearInterval(lookTimer);
       window.clearInterval(clockTimer);
       engine.destroy();
+      sky.remove();
+      clockEl.remove();
     },
   };
 }

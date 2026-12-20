@@ -1,6 +1,8 @@
 import { expandScene } from '@/utils/previewScene';
 import { describe, expect, it } from 'vitest';
 import {
+  clockShows,
+  clockText,
   COUNTDOWN_FROM,
   DEFAULT_SETTINGS,
   engineOptions,
@@ -50,6 +52,7 @@ describe('readFireworksSettings', () => {
         '--fw-max-sounds': '12',
         '--fw-when': 'midnight',
         '--fw-after-minutes': '10',
+        '--fw-clock': 'on',
       }),
     );
     expect(s).toEqual({
@@ -72,6 +75,7 @@ describe('readFireworksSettings', () => {
       maxVoices: 12,
       when: 'midnight',
       afterMinutes: 10,
+      clock: 'on',
     });
   });
 
@@ -153,12 +157,48 @@ describe('the New Year clock', () => {
     expect(midnightMessage('  ', 2027)).toBe('HAPPY 2027');
   });
 
-  it('rehearses from twelve seconds before the coming midnight on any day', () => {
+  it('rehearses from twenty seconds before the coming midnight on any day', () => {
     const real = new Date(2026, 5, 15, 14, 30).getTime();
-    expect(newYearClock(new Date(real + rehearsalOffset(real)))).toEqual({ year: 2027, msToMidnight: 12_000 });
+    expect(newYearClock(new Date(real + rehearsalOffset(real)))).toEqual({ year: 2027, msToMidnight: 20_000 });
 
     const newYearsDay = new Date(2027, 0, 1, 9, 0).getTime();
-    expect(newYearClock(new Date(newYearsDay + rehearsalOffset(newYearsDay)))).toEqual({ year: 2027, msToMidnight: 12_000 });
+    expect(newYearClock(new Date(newYearsDay + rehearsalOffset(newYearsDay)))).toEqual({ year: 2027, msToMidnight: 20_000 });
+  });
+});
+
+describe('the clock to midnight', () => {
+  it('drops the hours in the last hour and the minutes in the last minute', () => {
+    expect(clockText(10 * 3600_000)).toBe('10:00:00');
+    expect(clockText(9 * 3600_000 + 59 * 60_000 + 59_000)).toBe('9:59:59');
+    expect(clockText(3600_000)).toBe('1:00:00');
+    expect(clockText(3600_000 - 1)).toBe('1:00:00');
+    expect(clockText(59 * 60_000 + 12_000)).toBe('59:12');
+    expect(clockText(5 * 60_000 + 7_000)).toBe('5:07');
+    expect(clockText(60_000)).toBe('1:00');
+    expect(clockText(59_000)).toBe('59');
+  });
+
+  it('shows a second until it has fully passed, and hands over to the fireworks at ten', () => {
+    expect(clockText(10_500)).toBe('11');
+    expect(clockText(10_001)).toBe('11');
+    expect(clockText(10_000)).toBeNull();
+    expect(clockText(0)).toBeNull();
+    expect(clockText(-60_000)).toBeNull();
+    expect(clockText(null)).toBeNull();
+  });
+
+  it('is on when the fireworks wait for midnight, or in both New Year modes when asked', () => {
+    expect(clockShows('midnight', 'midnight')).toBe(true);
+    expect(clockShows('midnight', 'countdown')).toBe(false);
+    expect(clockShows('on', 'countdown')).toBe(true);
+    expect(clockShows('on', 'always')).toBe(false);
+    expect(clockShows('off', 'midnight')).toBe(false);
+  });
+
+  it('never shows in an overlay from before the clock, which has no styles for it', () => {
+    const s = readFireworksSettings(props({ '--fw-when': 'midnight' }));
+    expect(s.clock).toBe('off');
+    expect(clockShows(s.clock, s.when)).toBe(false);
   });
 });
 

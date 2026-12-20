@@ -56,7 +56,7 @@ it('installs one overlay and nothing else to connect', function () {
         ->and($manifest['requires_bot'] ?? false)->toBeFalse();
 });
 
-it('installs the fireworks overlay with its twenty-five controls and no other rows', function () {
+it('installs the fireworks overlay with its thirty-four controls and no other rows', function () {
     $user = fireworksUser();
 
     $instance = app(RecipeInstaller::class)->install(fireworksRecipe(), $user, 'fireworks_overlay');
@@ -65,7 +65,7 @@ it('installs the fireworks overlay with its twenty-five controls and no other ro
     expect($template)->not->toBeNull()
         ->and($template->type)->toBe('static')
         ->and($template->html)->toContain('[[[fireworks_show]]]')
-        ->and(OverlayControl::where('overlay_template_id', $template->id)->count())->toBe(25)
+        ->and(OverlayControl::where('overlay_template_id', $template->id)->count())->toBe(34)
         ->and(ExternalIntegration::where('user_id', $user->id)->count())->toBe(0)
         ->and(OptionSet::where('user_id', $user->id)->count())->toBe(0);
 
@@ -78,7 +78,38 @@ it('installs the fireworks overlay with its twenty-five controls and no other ro
         ->and($controls['ambience']->value)->toBe('0')
         ->and($controls['ambience']->config['enabled_if'])->toBe(['c:sound = 1'])
         ->and(collect($controls['boom_style']->config['choices'])->pluck('value')->sort()->values()->all())
-        ->toBe(['artillery', 'classic', 'deep', 'double', 'mixed', 'rolling']);
+        ->toBe(['artillery', 'classic', 'deep', 'double', 'mixed', 'rolling'])
+        // The clock: on when the fireworks wait for midnight, nine spots plus custom.
+        ->and($controls['clock']->value)->toBe('midnight')
+        ->and(collect($controls['clock_position']->config['choices'])->pluck('value')->all())->toBe([
+            'top-center', 'top-left', 'top-right', 'middle-left', 'center', 'middle-right',
+            'bottom-left', 'bottom-center', 'bottom-right', 'custom',
+        ])
+        ->and([$controls['clock_x']->config['min'], $controls['clock_x']->config['max']])->toBe([0, 100])
+        ->and([$controls['clock_y']->config['min'], $controls['clock_y']->config['max']])->toBe([0, 100])
+        ->and($controls['clock_x']->config['enabled_if'])->toContain('c:clock_position = custom')
+        ->and($controls['clock_font']->config['webfont'])->toBeTrue();
+});
+
+it('places the clock in every spot its position control offers', function () {
+    // The stage carries clock-at-<position>; a choice with no rule would
+    // leave the clock in the top left corner with no gap.
+    $document = fireworksDocument();
+    $css = $document['css'];
+
+    expect($document['html'])->toContain('clock-at-[[[c:clock_position]]]')
+        ->and($document['html'])->toContain('data-clock-label="[[[c:clock_label]]]"');
+
+    $positions = collect($document['controls'])->firstWhere('key', 'clock_position')['config']['choices'];
+    expect($positions)->toHaveCount(10);
+
+    foreach (collect($positions)->pluck('value') as $position) {
+        expect($css)->toContain(".clock-at-{$position} .ol-fireworks-clock {");
+    }
+
+    // The opacity control fades the fireworks layer, not the clock beside it.
+    expect($css)->toContain('.ol-fireworks-sky { opacity: [[[c:opacity]]]%; }')
+        ->and($css)->toContain('.ol-fireworks-clock[data-visible] { opacity: 1; }');
 });
 
 it('binds every fireworks setting the module reads to a control', function () {
@@ -109,6 +140,7 @@ it('binds every fireworks setting the module reads to a control', function () {
         '--fw-max-sounds: [[[c:max_sounds]]]',
         '--fw-when: [[[c:when]]]',
         '--fw-after-minutes: [[[c:after_minutes]]]',
+        '--fw-clock: [[[c:clock]]]',
         'opacity: [[[c:opacity]]]%',
     ] as $binding) {
         expect($css)->toContain($binding);
