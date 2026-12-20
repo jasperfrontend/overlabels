@@ -118,7 +118,8 @@ it('declares a designer with presets and the Midnight scene', function () {
 it('lists the fireworks tag in the tag catalogue, rendered empty by the server', function () {
     $mapper = app(TemplateDataMapperService::class);
 
-    expect($mapper->mapTwitchDataForTemplates([], 'Fireworks'))->toHaveKey('fireworks_show', '');
+    expect(TemplateDataMapperService::tagCatalog())->toHaveKey('fireworks_show')
+        ->and($mapper->mapTwitchDataForTemplates([], 'Fireworks'))->toHaveKey('fireworks_show', '');
 });
 
 it('has no wires beyond the overlay and its OBS link', function () {
