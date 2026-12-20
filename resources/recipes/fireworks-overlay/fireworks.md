@@ -232,8 +232,8 @@ Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`
   - min=1, max=120, step=1, reset_value=5, random=false, random_interval=null, enabled_if=["c:when = midnight"]
 - `c:midnight_text` - The message the fireworks write at midnight. {year} becomes the new year.
   - enabled_if=["c:when != always"]
-- `c:clock` - A clock counting down to midnight on New Year's Eve, until the fireworks count the last ten seconds. The time comes from the computer running OBS. Shows on December 31st only. Press Midnight above the preview to see it now.
-  - choices=[{"value":"midnight","label":"When only at midnight","hint":"Shows the clock when When is Only at midnight, so the screen is not empty all evening."},{"value":"on","label":"On","hint":"Shows the clock on New Year's Eve in both New Year modes."},{"value":"off","label":"Off","hint":"No clock."}], enabled_if=["c:when != always"]
+- `c:clock` - A clock counting down to New Year's midnight, from any day of the year, until the fireworks count the last ten seconds. The time comes from the computer running OBS. Press Midnight above the preview to see the handover.
+  - choices=[{"value":"midnight","label":"When only at midnight","hint":"Shows the clock when When is Only at midnight, so the screen is not empty while the fireworks wait."},{"value":"on","label":"On","hint":"Shows the clock in both New Year modes."},{"value":"off","label":"Off","hint":"No clock."}], enabled_if=["c:when != always"]
 - `c:clock_label` - A line above the clock, like Midnight in. Leave it empty for the clock alone.
   - enabled_if=["c:when != always", "c:clock != off"]
 - `c:clock_position` - Where the clock sits. Custom places its middle at the X and Y below.

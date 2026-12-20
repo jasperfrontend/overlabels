@@ -26,6 +26,7 @@ import {
   engineOptions,
   type FireworksSettings,
   midnightMessage,
+  msToNextNewYear,
   newYearClock,
   newYearCues,
   paletteFor,
@@ -196,7 +197,8 @@ export function mountFireworksShow(el: HTMLElement, options: FireworksMountOptio
   function tickClock(): void {
     const clock = newYearClock(new Date(now()));
     syncRunning(clock ? clock.msToMidnight : null);
-    drawClock(clock ? clock.msToMidnight : null);
+    // The clock counts to the next New Year from any day, not only on the 31st.
+    drawClock(msToNextNewYear(new Date(now())));
     if (!clock) {
       lastSince = null;
       return;

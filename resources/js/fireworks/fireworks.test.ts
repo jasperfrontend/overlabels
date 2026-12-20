@@ -7,6 +7,7 @@ import {
   DEFAULT_SETTINGS,
   engineOptions,
   midnightMessage,
+  msToNextNewYear,
   newYearClock,
   newYearCues,
   paletteFor,
@@ -167,6 +168,21 @@ describe('the New Year clock', () => {
 });
 
 describe('the clock to midnight', () => {
+  it('counts to the next New Year from any day, but not on New Year itself', () => {
+    expect(msToNextNewYear(new Date(2026, 11, 20, 12, 0, 0))).toBe(new Date(2027, 0, 1).getTime() - new Date(2026, 11, 20, 12).getTime());
+    expect(msToNextNewYear(new Date(2026, 11, 31, 23, 59, 30))).toBe(30_000);
+    expect(msToNextNewYear(new Date(2027, 0, 2, 0, 0, 0))).toBe(new Date(2028, 0, 1).getTime() - new Date(2027, 0, 2).getTime());
+    expect(msToNextNewYear(new Date(2027, 0, 1, 0, 0, 5))).toBeNull();
+  });
+
+  it('leads with the days while there are any', () => {
+    expect(clockText(11 * 86_400_000 + 4 * 3600_000 + 12 * 60_000 + 37_000)).toBe('11 days 04:12:37');
+    expect(clockText(86_400_000 + 5_000)).toBe('1 day 00:00:05');
+    expect(clockText(86_400_000)).toBe('1 day 00:00:00');
+    expect(clockText(86_400_000 - 1)).toBe('1 day 00:00:00');
+    expect(clockText(86_400_000 - 1000)).toBe('23:59:59');
+  });
+
   it('drops the hours in the last hour and the minutes in the last minute', () => {
     expect(clockText(10 * 3600_000)).toBe('10:00:00');
     expect(clockText(9 * 3600_000 + 59 * 60_000 + 59_000)).toBe('9:59:59');

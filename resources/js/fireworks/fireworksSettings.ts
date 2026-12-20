@@ -243,12 +243,24 @@ export function clockShows(clock: FireworksClock, when: FireworksWhen): boolean 
 }
 
 /**
- * The clock's text at `msToMidnight`, or null when it is not on screen: before
- * New Year's Eve, from the last ten seconds on (the fireworks count those),
- * and after midnight.
+ * Milliseconds to the next New Year's midnight, local time, for the clock. Any
+ * day of the year counts down, so the clock can be on screen weeks ahead;
+ * January 1st is the one day with nothing to count (midnight just happened),
+ * so it reads null.
+ */
+export function msToNextNewYear(now: Date): number | null {
+  if (now.getMonth() === 0 && now.getDate() === 1) return null;
+  return new Date(now.getFullYear() + 1, 0, 1, 0, 0, 0, 0).getTime() - now.getTime();
+}
+
+/**
+ * The clock's text at `msToMidnight`, or null when it is not on screen: from
+ * the last ten seconds on (the fireworks count those), and when there is
+ * nothing to count down to.
  *
  * A second shows until it has fully passed (seconds round up), so midnight
- * itself is the moment "1" ends. The leading unit is unpadded and drops away
+ * itself is the moment "1" ends. Days lead while there are any
+ * (`11 days 04:12:37`); after that the leading unit is unpadded and drops away
  * as it runs out: `9:59:59`, then `59:59` in the last hour, then `59` in the
  * last minute, down to `11`.
  */
@@ -256,10 +268,12 @@ export function clockText(msToMidnight: number | null): string | null {
   if (msToMidnight === null) return null;
   const total = Math.ceil(msToMidnight / 1000);
   if (total <= COUNTDOWN_FROM) return null;
-  const hours = Math.floor(total / 3600);
+  const days = Math.floor(total / 86400);
+  const hours = Math.floor((total % 86400) / 3600);
   const minutes = Math.floor((total % 3600) / 60);
   const seconds = total % 60;
   const pad = (n: number): string => String(n).padStart(2, '0');
+  if (days > 0) return `${days} ${days === 1 ? 'day' : 'days'} ${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
   if (hours > 0) return `${hours}:${pad(minutes)}:${pad(seconds)}`;
   if (minutes > 0) return `${minutes}:${pad(seconds)}`;
   return String(seconds);
