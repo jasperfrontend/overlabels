@@ -119,6 +119,18 @@ describe('useExpressionEngine: an expression still sees every change it depends 
     expect(data.value['c:goal']).toBe('1');
   });
 
+  // buildContext() lets nested `c:kofi:*` keys replace a `c:kofi` that holds
+  // null, exactly as it does an absent one.
+  it('picks up a namespaced control under a name that held null', async () => {
+    const data = start({ 'c:kofi': null }, { goal: 'c.kofi.donations_received >= 3' });
+    await nextTick();
+    expect(data.value['c:goal']).toBe('0');
+
+    await write(data, { 'c:kofi:donations_received': '4' });
+
+    expect(data.value['c:goal']).toBe('1');
+  });
+
   it('follows a key chosen at runtime to the new key', async () => {
     const data = start({ 'c:pick': 'a', 'c:a': '1', 'c:b': '2' }, { picked: 'c[c.pick]' });
     await nextTick();

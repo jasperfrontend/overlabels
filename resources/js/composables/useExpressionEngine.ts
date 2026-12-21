@@ -45,8 +45,9 @@ export { ARG_FUNCTIONS, buildContext, containsNowCall, evaluate, resultToString,
 // The rules follow buildContext's shape: `c:x` is `c.x`, `c:ns:y` is
 // `c.ns.y`, one level of nesting, a scalar `c:ns` beats nested `c:ns:*` keys.
 //  - A property read records its data key and raw value.
-//  - A first-level name that is absent records its whole `c:name:` prefix too,
-//    since a nested key arriving later turns it into a namespace.
+//  - A first-level name that is absent or null records its whole `c:name:`
+//    prefix too, since a nested key arriving later turns it into a namespace
+//    (buildContext lets nested keys replace a null as well as a missing one).
 //  - Anything that enumerates a namespace (ownKeys) or reads it by a symbol
 //    (string conversion) records the whole prefix.
 //  - Enumerating the root context records everything.
@@ -101,8 +102,8 @@ function createReadRecorder(raw: Record<string, unknown>) {
 
     const value = target[prop];
     if (depth === 1) {
-      if (value === undefined) prefix(`${key}:`);
-      else if (value !== null && typeof value === 'object') return namespace(value as Record<string, unknown>, `${key}:`, 2);
+      if (value === undefined || value === null) prefix(`${key}:`);
+      else if (typeof value === 'object') return namespace(value as Record<string, unknown>, `${key}:`, 2);
     }
     return value;
   }
