@@ -1,5 +1,26 @@
 # Changelog - December 2026
 
+## OL-2612-029 - December 21st, 2026 - perf(expressions): re-run an expression only when a key it read changes
+
+Every product writes into one shared overlay data object: chat messages, tower blocks, checkin
+pins, Lists, timers, and the expressions themselves. Every Expression Control used to re-run on
+every one of those writes, whether or not anything it reads had changed. An overlay with a
+`now_ms()` expression writes 60 times a second, so a game like Follower Bowling re-ran all nineteen
+of its expressions on every frame for nothing.
+
+- **An expression now re-runs only when a key it read last time has changed.** It still evaluates
+  through the shared engine's own context, so results cannot drift from the server's; the overlay
+  only records which keys each run read.
+- **Measured on the local dev build:** a write in Follower Bowling went from 2.4 ms to 0.49 ms.
+  With a 50-message chat window in the same overlay it went from 19.5 ms to 1.55 ms, and the
+  overlay went from 38 fps with visible stutter back to a steady 60. Chat Tower with 50 blocks went
+  from 4.4 ms to 1.6 ms per write.
+- **Nothing an overlay shows changes.** A control that appears later, a key picked at runtime, a
+  removed key and one expression reading another all still update, and an overwritten result is
+  still put back. Each case has a test.
+- **Not in this change:** the template is still recompiled on every write, and the shared data
+  object stays as it is. Both are written up in the OverlayRenderer refactor doc as later steps.
+
 ## OL-2612-027 - December 20th, 2026 - feat(products): Fireworks Overlay v3, a clock counting down to midnight
 
 A friend of Jasper's had a plan for New Year's Eve: go live for ten hours, count down to midnight on
