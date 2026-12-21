@@ -67,7 +67,6 @@ import type { GlobeInstance } from '@/globe/checkinGlobe';
 import { DEFAULT_PLINKO_COMMAND, isDropCommand, PLINKO_SELECTOR, replacePlinkoTags, sourceUsesPlinko } from '@/plinko/plinkoTag';
 import type { PlinkoInstance } from '@/plinko/plinkoBoard';
 import { replaceSnowTags, SNOW_SELECTOR, sourceUsesSnow } from '@/snow/snowTag';
-import type { SnowInstance } from '@/snow/snowScene';
 import { FIREWORKS_SELECTOR, replaceFireworksTags, sourceUsesFireworks } from '@/fireworks/fireworksTag';
 import type { FireworksInstance } from '@/fireworks/fireworksShow';
 import { DUCK_POND_SELECTOR, replaceDuckPondTags, sourceUsesDuckPond } from '@/ducks/duckPondTag';
@@ -85,6 +84,7 @@ import { useCssCustomProperties } from '@/composables/useCssCustomProperties';
 import { EVENT_RULES } from '@/composables/useTwitchEventRules';
 import { compileCssBindings, replaceTagsWithFormatting } from '@/utils/tagParser';
 import { createTemplateMemo } from '@/utils/templateMemo';
+import { createWidgetSlot, type WidgetInstance, type WidgetSlot } from '@/utils/widgetSlot';
 import { listItemValues } from '@/utils/listItems';
 
 // Canonical set of tag names declared by EVENT_RULES. These are the "twitch"
@@ -221,12 +221,6 @@ const templateUsesGlobe = computed(() => sourceUsesGlobe(rawHtml.value ?? ''));
  * messages read straight from Twitch, like the chat feed.
  */
 const templateUsesPlinko = computed(() => sourceUsesPlinko(rawHtml.value ?? ''));
-
-/**
- * Does this template embed the snowfall? Gates the placeholder pre-pass and
- * the lazy three.js snow chunk. Snow reads nothing from chat or the server.
- */
-const templateUsesSnow = computed(() => sourceUsesSnow(rawHtml.value ?? ''));
 
 /**
  * Does this template embed the fireworks show? Gates the placeholder pre-pass
@@ -698,7 +692,7 @@ const compiledHtml = computed(() => {
   let source = rawHtml.value;
   if (templateUsesGlobe.value) source = replaceGlobeTags(source);
   if (templateUsesPlinko.value) source = replacePlinkoTags(source);
-  if (templateUsesSnow.value) source = replaceSnowTags(source);
+  for (const slot of usedWidgets.value) source = slot.definition.replaceTags(source);
   if (templateUsesFireworks.value) source = replaceFireworksTags(source);
   if (templateUsesDuckPond.value) source = replaceDuckPondTags(source);
   if (templateUsesChatArt.value) source = replaceChatArtTags(source);
@@ -760,7 +754,7 @@ watchEffect(
       onBeforeElChildrenUpdated: (fromEl) =>
         !fromEl.hasAttribute('data-checkin-globe') &&
         !fromEl.hasAttribute('data-plinko-board') &&
-        !fromEl.hasAttribute('data-snow-scene') &&
+        !widgetSlots.some((slot) => slot.holds(fromEl)) &&
         !fromEl.hasAttribute('data-fireworks-show') &&
         !fromEl.hasAttribute('data-duck-pond') &&
         !fromEl.hasAttribute('data-chat-art'),
@@ -772,9 +766,7 @@ watchEffect(
     if (templateUsesPlinko.value) {
       syncPlinkos();
     }
-    if (templateUsesSnow.value) {
-      syncSnows();
-    }
+    for (const slot of usedWidgets.value) slot.sync();
     if (templateUsesFireworks.value) {
       syncFireworks();
     }
@@ -909,56 +901,25 @@ function destroyPlinkos() {
 }
 
 // ── Snowfall ─────────────────────────────────────────────────────────────────
-// Same arrangement as the globe and the board: a lazy chunk, instances keyed
-// by their placeholder. The settings ride CSS custom properties, so nothing
-// here feeds it after mount.
-let snowModule: typeof import('@/snow/snowScene') | null = null;
-let snowModuleLoading = false;
-const snowInstances = new Map<HTMLElement, SnowInstance>();
+// The settings ride CSS custom properties, so nothing here feeds it after mount.
+const snowSlot = createWidgetSlot(
+  {
+    name: 'snow scene',
+    uses: sourceUsesSnow,
+    replaceTags: replaceSnowTags,
+    selector: SNOW_SELECTOR,
+    load: () => import('@/snow/snowScene').then((m) => m.mountSnowScene),
+  },
+  () => staticContainer.value,
+);
 
-function loadSnowModule() {
-  if (snowModule || snowModuleLoading) return;
-  snowModuleLoading = true;
-  void import('@/snow/snowScene')
-    .then((mod) => {
-      snowModule = mod;
-      syncSnows();
-    })
-    .catch((err) => {
-      console.warn('snow scene failed to load', err);
-    })
-    .finally(() => {
-      snowModuleLoading = false;
-    });
-}
+// ── The drawn widgets ────────────────────────────────────────────────────────
+// Every widget an overlay can draw, each a lazy chunk mounted into the
+// placeholder its tag compiles to. See utils/widgetSlot.
+const widgetSlots: WidgetSlot<WidgetInstance>[] = [snowSlot];
 
-function syncSnows() {
-  if (!snowModule) {
-    loadSnowModule();
-    return;
-  }
-  const container = staticContainer.value;
-  if (!container) return;
-
-  const present = new Set<HTMLElement>();
-  for (const el of container.querySelectorAll<HTMLElement>(SNOW_SELECTOR)) {
-    present.add(el);
-    if (!snowInstances.has(el)) snowInstances.set(el, snowModule.mountSnowScene(el));
-  }
-  for (const [el, instance] of snowInstances) {
-    if (!present.has(el)) {
-      instance.destroy();
-      snowInstances.delete(el);
-    }
-  }
-}
-
-function destroySnows() {
-  for (const instance of snowInstances.values()) {
-    instance.destroy();
-  }
-  snowInstances.clear();
-}
+/** The widgets this template uses: only their chunks ever download. */
+const usedWidgets = computed(() => widgetSlots.filter((slot) => slot.definition.uses(rawHtml.value ?? '')));
 
 // ── Fireworks ────────────────────────────────────────────────────────────────
 // Same arrangement as the snow: a lazy chunk, instances keyed by their
@@ -1809,7 +1770,7 @@ onUnmounted(() => {
   // an OBS source that reloads would otherwise leak a context per reload.
   destroyGlobes();
   destroyPlinkos();
-  destroySnows();
+  for (const slot of widgetSlots) slot.destroy();
   destroyFireworks();
   destroyDuckPonds();
   destroyChatArts();
