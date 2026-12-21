@@ -1,6 +1,6 @@
 import { createPinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, nextTick, type App } from 'vue';
+import { createApp, isReactive, nextTick, type App } from 'vue';
 
 /**
  * OverlayRenderer mounted for real in happy-dom, with its edges faked (the
@@ -103,6 +103,19 @@ describe('OverlayRenderer template renders', () => {
     }
 
     expect(templatePasses).toBe(before);
+  });
+
+  // Every write copies the whole data object. Through Vue's deep proxy that
+  // copy read each key through a tracking trap: 0.70 ms of a 0.73 ms write
+  // with a 50-message chat window, against 0.21 ms for a plain copy.
+  it('keeps the overlay data a plain object, not a deep reactive proxy', async () => {
+    await mountRenderer();
+    control('title', 'Strike lane');
+    await nextTick();
+
+    const state = (app as unknown as { _instance: { setupState: { data: unknown } } })._instance.setupState;
+    expect(state.data).toBeTypeOf('object');
+    expect(isReactive(state.data)).toBe(false);
   });
 
   it('renders the new value when a control the template shows changes', async () => {

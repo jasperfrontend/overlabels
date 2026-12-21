@@ -1,5 +1,25 @@
 # Changelog - December 2026
 
+## OL-2612-031 - December 21st, 2026 - perf(overlay): keep the overlay data a shallowRef
+
+The last of today's three overlay speedups (after OL-2612-029 and OL-2612-030). What was left of a
+write was the copy every writer makes of the overlay data, and nearly all of that was Vue: the data
+was a deep `ref`, so each copy read every key through Vue's tracking proxy.
+
+- **The data is a `shallowRef` now.** One line. No writer changed: they already replaced the whole
+  object on every write, which is all a `shallowRef` needs to notice a change.
+- **Measured on the local dev build:** a write in Follower Bowling with a 50-message chat window
+  went from 0.73 ms to 0.023 ms; Chat Tower with 50 blocks from 0.63 ms to 0.040 ms. That same
+  Bowling write was 19.5 ms this morning.
+- **The rule it rests on is now written down where the data is declared:** a change reaches the
+  screen only by replacing the whole object, never by editing it in place. Nothing edits it in
+  place today, and the expression engine and template memo from the earlier two changes depend on
+  the same rule.
+- **Considered and not done:** the refactor doc's original step 4, changing every writer to edit in
+  place and signal per key. It touches about 30 writers across six features and would have undone
+  the change detection the other two speedups rely on, for a cost that turned out to be almost
+  entirely the proxy.
+
 ## OL-2612-030 - December 21st, 2026 - perf(overlay): skip a template render when nothing it read changed
 
 The follow-up to OL-2612-029. With expressions no longer re-running for nothing, the biggest cost

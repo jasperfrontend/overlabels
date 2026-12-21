@@ -31,7 +31,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, toRaw, watch, watchEffect, onMounted, onUnmounted } from 'vue';
+import { ref, shallowRef, computed, toRaw, watch, watchEffect, onMounted, onUnmounted } from 'vue';
 import morphdom from 'morphdom';
 import { useEventSub } from '@/composables/useEventSub';
 import { useEventsStore } from '@/stores/overlayState';
@@ -152,7 +152,13 @@ const alertSoundPreload = ref<Record<string, string>>({});
 // at mount for every alert that can fire here, kept current from broadcasts
 // and fetches. Not reactive: only read at fire time. See utils/alertSources.
 let alertSources: AlertSourceMap = {};
-const data = ref<Record<string, any> | undefined>(undefined);
+// The overlay's data, shared by every product on it. A shallowRef: a change
+// reaches the screen ONLY by replacing the whole object
+// (`data.value = { ...data.value, key: value }`), never by editing it in place.
+// The expression engine and the template memo (utils/templateMemo) rely on
+// that too, to tell what changed. A deep ref made every one of those copies
+// read each key through Vue's tracking proxy (OL-2612-031).
+const data = shallowRef<Record<string, any>>();
 const userLocale = ref<string>('en-US');
 const error = ref('');
 const templateTags = ref<string[]>([]);
