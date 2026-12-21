@@ -1,5 +1,26 @@
 # Changelog - December 2026
 
+## OL-2612-030 - December 21st, 2026 - perf(overlay): skip a template render when nothing it read changed
+
+The follow-up to OL-2612-029. With expressions no longer re-running for nothing, the biggest cost
+left in a write was the template: every write to the overlay data ran the block engine and the tag
+pass over the whole template again, even when the write was a `now_ms()` expression ticking a value
+the template never shows.
+
+- **A render now repeats only when something it read has changed.** Each render records the keys it
+  looked up, and whether it walked the whole key set (a foreach does, to find its items). A write
+  that changes none of them gets the last result back. A key appearing or disappearing still
+  re-renders a template that loops.
+- **Measured on the local dev build:** a write in Follower Bowling went from 0.40 ms to 0.094 ms,
+  down from 2.4 ms this morning. Chat Tower with 50 blocks went from 1.6 ms to 0.63 ms, and
+  Follower Bowling with a 50-message chat window from 1.43 ms to 0.77 ms.
+- **Nothing an overlay shows changes.** The template engine reads no clock and rolls no dice, so a
+  render depends only on the template, the data and the locale. In Chrome the result matched a
+  fresh render on every one of 329 checks across both games, and a test compares the two after
+  each of 500 random writes.
+- **Not in this change:** copying the whole data object on every write, which is most of what is
+  left with a chat window. That is step 4 in the OverlayRenderer refactor doc.
+
 ## OL-2612-029 - December 21st, 2026 - perf(expressions): re-run an expression only when a key it read changes
 
 Every product writes into one shared overlay data object: chat messages, tower blocks, checkin

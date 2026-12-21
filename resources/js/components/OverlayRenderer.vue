@@ -31,7 +31,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, watchEffect, onMounted, onUnmounted } from 'vue';
+import { ref, computed, toRaw, watch, watchEffect, onMounted, onUnmounted } from 'vue';
 import morphdom from 'morphdom';
 import { useEventSub } from '@/composables/useEventSub';
 import { useEventsStore } from '@/stores/overlayState';
@@ -84,6 +84,7 @@ import { useExpressionEngine } from '@/composables/useExpressionEngine';
 import { useCssCustomProperties } from '@/composables/useCssCustomProperties';
 import { EVENT_RULES } from '@/composables/useTwitchEventRules';
 import { compileCssBindings, replaceTagsWithFormatting } from '@/utils/tagParser';
+import { createTemplateMemo } from '@/utils/templateMemo';
 import { listItemValues } from '@/utils/listItems';
 
 // Canonical set of tag names declared by EVENT_RULES. These are the "twitch"
@@ -668,16 +669,20 @@ const userId = ref<string | null>(null);
  */
 const HTML_SAFE_FOREACH_FIELDS = { chat: ['html', 'badge_images'], emotes: ['html'] } as const;
 
+// The last HTML pass and the last CSS pass, each reused while nothing it read
+// has changed. See utils/templateMemo.
+const htmlPass = createTemplateMemo();
+const cssPass = createTemplateMemo();
+
 function parseSource(source: string | null | undefined, encode: boolean = true): string {
   if (!source) return '';
-  let result = source;
+  if (!data.value || typeof data.value !== 'object') return source;
 
-  if (data.value && typeof data.value === 'object') {
-    result = processTemplate(result, data.value, { locale: userLocale.value, encode, htmlSafeFields: HTML_SAFE_FOREACH_FIELDS });
-    result = replaceTagsWithFormatting(result, data.value, userLocale.value, encode);
-  }
-
-  return result;
+  const locale = userLocale.value;
+  return (encode ? htmlPass : cssPass)(source, toRaw(data.value), `${locale}|${encode}`, (current) => {
+    const result = processTemplate(source, current, { locale, encode, htmlSafeFields: HTML_SAFE_FOREACH_FIELDS });
+    return replaceTagsWithFormatting(result, current, locale, encode);
+  });
 }
 
 // The globe tag is a literal pre-pass over the AUTHORED source, before the
