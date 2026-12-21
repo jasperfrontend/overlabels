@@ -1,5 +1,26 @@
 # Changelog - December 2026
 
+## OL-2612-032 - December 22nd, 2026 - refactor(overlay): the six drawn widgets share one slot helper
+
+The first structural step in cleaning up `OverlayRenderer.vue`. The six widgets an overlay can draw
+(the checkin globe, Plinko, snow, fireworks, the duck pond and Chat Makes Art) were six copies of the
+same 60-line block, and a seventh meant touching seven places in the renderer.
+
+- **Tests first.** A new test file mounts the real renderer with all six widgets faked and pins what
+  each one does today: it loads only when its tag is in the template, mounts once, keeps what it
+  drew through re-renders, disappears behind an `[[[if]]]` and comes back, is destroyed on unmount,
+  and gets its live data (pins, ducks, art rounds, `!drop` from chat). It also covers presence
+  channels, product demos and an alert firing. Breaking the old renderer on purpose in five places
+  failed one test each.
+- **One helper, `createWidgetSlot()`** (`utils/widgetSlot.ts`), does the lazy loading, the instances
+  keyed by placeholder, the sync and the destroy. Each widget is now a short definition built from
+  its existing tag helpers, plus what is its own: the globe's pins, the pond's ducks, the art round,
+  silent fireworks in a demo, the Plinko sample burst.
+- **The renderer keeps one list.** The tag replacement, the guard that stops a re-render wiping a
+  widget, the sync and the unmount each became a single loop. A new widget is one more entry.
+- **Nothing on screen changes.** All six widgets were checked drawing on the local dev build. The
+  file went from 2,544 to 2,250 lines.
+
 ## OL-2612-031 - December 21st, 2026 - perf(overlay): keep the overlay data a shallowRef
 
 The last of today's three overlay speedups (after OL-2612-029 and OL-2612-030). What was left of a

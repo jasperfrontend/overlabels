@@ -63,21 +63,16 @@ import {
   withTowerSlots,
 } from '@/utils/towerSlots';
 import { GLOBE_SELECTOR, replaceGlobeTags, sourceUsesGlobe } from '@/globe/globeTag';
-import type { GlobeInstance } from '@/globe/checkinGlobe';
 import { DEFAULT_PLINKO_COMMAND, isDropCommand, PLINKO_SELECTOR, replacePlinkoTags, sourceUsesPlinko } from '@/plinko/plinkoTag';
-import type { PlinkoInstance } from '@/plinko/plinkoBoard';
 import { replaceSnowTags, SNOW_SELECTOR, sourceUsesSnow } from '@/snow/snowTag';
 import { FIREWORKS_SELECTOR, replaceFireworksTags, sourceUsesFireworks } from '@/fireworks/fireworksTag';
-import type { FireworksInstance } from '@/fireworks/fireworksShow';
 import { DUCK_POND_SELECTOR, replaceDuckPondTags, sourceUsesDuckPond } from '@/ducks/duckPondTag';
 import { applyDuckUpdate, EMPTY_POND, pondFromPayload } from '@/ducks/duckPondState';
 import { SAMPLE_DUCKS_DEFAULT, sampleDuckPond, stepSampleGame } from '@/ducks/duckSample';
 import type { PondState } from '@/ducks/duckPondState';
-import type { DuckPondInstance } from '@/ducks/duckPond';
 import { CHAT_ART_SELECTOR, replaceChatArtTags, sourceUsesChatArt } from '@/chatArt/chatArtTag';
 import { applyArtUpdate, artFromPayload, EMPTY_ART, type ChatArtState } from '@/chatArt/chatArtState';
 import { sampleRound } from '@/chatArt/chatArtSample';
-import type { ChatArtInstance } from '@/chatArt/chatArtStage';
 import type { ChatMessage } from '@/utils/ircParser';
 import { useExpressionEngine } from '@/composables/useExpressionEngine';
 import { useCssCustomProperties } from '@/composables/useCssCustomProperties';
@@ -208,39 +203,23 @@ const templateUsesBadgeArt = computed(() => {
   return /\[\[\[[\w]+\.badge_images\b/.test(source);
 });
 
-/**
- * Does this template embed the 3D checkin globe? Gates both the literal
- * placeholder pre-pass in compiledHtml and the lazy three.js chunk - the
- * same source-gating discipline as chat and badge art above.
- */
+// Which drawn widgets the template uses. Their placeholders and lazy chunks go
+// through `usedWidgets` (see "The drawn widgets"); these four gate the wiring
+// around them that lives outside a widget.
+
+/** The checkin globe: re-synced after a checkin even when the HTML is unchanged. */
 const templateUsesGlobe = computed(() => sourceUsesGlobe(rawHtml.value ?? ''));
 
-/**
- * Does this template embed the Plinko board? Gates the placeholder pre-pass,
- * the lazy board chunk, and joining chat: the board is fed by `!drop`
- * messages read straight from Twitch, like the chat feed.
- */
+/** The Plinko board: joins chat, since the board is fed by `!drop` read straight from Twitch. */
 const templateUsesPlinko = computed(() => sourceUsesPlinko(rawHtml.value ?? ''));
 
 /**
- * Does this template embed the fireworks show? Gates the placeholder pre-pass
- * and the lazy fireworks chunk. Like the snow it reads nothing from chat or
- * the server.
- */
-const templateUsesFireworks = computed(() => sourceUsesFireworks(rawHtml.value ?? ''));
-
-/**
- * Does this template draw a Duck'n Quack pond? Gates the placeholder pre-pass
- * and the lazy three.js pond chunk. The pond is a consumer: the server sends
- * the ducks (render payload, then duck.updated deltas) and decides everything.
+ * A Duck'n Quack pond: reads the pond from the render payload and joins the
+ * presence channel. A consumer: the server sends the ducks and decides everything.
  */
 const templateUsesDuckPond = computed(() => sourceUsesDuckPond(rawHtml.value ?? ''));
 
-/**
- * Does this template draw Chat Makes Art? Gates the placeholder pre-pass and
- * the lazy canvas chunk. Like the pond, a consumer: the server sends the round
- * (render payload, then chat_art.updated) and decides everything.
- */
+/** Chat Makes Art: the duck pond's arrangement, with the round in place of the ducks. */
 const templateUsesChatArt = computed(() => sourceUsesChatArt(rawHtml.value ?? ''));
 
 /**
@@ -690,12 +669,7 @@ function parseSource(source: string | null | undefined, encode: boolean = true):
 // render HTML-encoded, absent values render ''). See globeTag.ts.
 const compiledHtml = computed(() => {
   let source = rawHtml.value;
-  if (templateUsesGlobe.value) source = replaceGlobeTags(source);
-  if (templateUsesPlinko.value) source = replacePlinkoTags(source);
   for (const slot of usedWidgets.value) source = slot.definition.replaceTags(source);
-  if (templateUsesFireworks.value) source = replaceFireworksTags(source);
-  if (templateUsesDuckPond.value) source = replaceDuckPondTags(source);
-  if (templateUsesChatArt.value) source = replaceChatArtTags(source);
   return parseSource(source, true);
 });
 // On the fast path, compiledCss resolves to the statically-rewritten stylesheet
@@ -748,160 +722,56 @@ watchEffect(
     morphdom(el, template, {
       childrenOnly: true,
       getNodeKey: getMorphNodeKey,
-      // The globe mounts a canvas + label layer INSIDE its placeholder, while
-      // the compiled HTML always contains the placeholder empty - without
-      // this guard every data write would wipe the mounted globe.
-      onBeforeElChildrenUpdated: (fromEl) =>
-        !fromEl.hasAttribute('data-checkin-globe') &&
-        !fromEl.hasAttribute('data-plinko-board') &&
-        !widgetSlots.some((slot) => slot.holds(fromEl)) &&
-        !fromEl.hasAttribute('data-fireworks-show') &&
-        !fromEl.hasAttribute('data-duck-pond') &&
-        !fromEl.hasAttribute('data-chat-art'),
+      // A widget mounts its canvas INSIDE its placeholder, while the compiled
+      // HTML always contains the placeholder empty - without this guard every
+      // data write would wipe every mounted widget.
+      onBeforeElChildrenUpdated: (fromEl) => !widgetSlots.some((slot) => slot.holds(fromEl)),
     });
 
-    if (templateUsesGlobe.value) {
-      syncGlobes();
-    }
-    if (templateUsesPlinko.value) {
-      syncPlinkos();
-    }
     for (const slot of usedWidgets.value) slot.sync();
-    if (templateUsesFireworks.value) {
-      syncFireworks();
-    }
-    if (templateUsesDuckPond.value) {
-      syncDuckPonds();
-    }
-    if (templateUsesChatArt.value) {
-      syncChatArts();
-    }
   },
   { flush: 'post' },
 );
 
-// ── Checkin globe ────────────────────────────────────────────────────────────
-// three.js only ever downloads when the template contains the globe tag (the
-// emote-library discipline). Instances are keyed by their placeholder element
-// so morphdom re-renders (guarded above) and template edits both stay clean.
-let globeModule: typeof import('@/globe/checkinGlobe') | null = null;
-let globeModuleLoading = false;
-const globeInstances = new Map<HTMLElement, GlobeInstance>();
+// ── The drawn widgets ────────────────────────────────────────────────────────
+// Every widget an overlay can draw, each a lazy chunk mounted into the
+// placeholder its tag compiles to, keyed by that placeholder so re-renders
+// (guarded above) and template edits both stay clean. A chunk only ever
+// downloads when the template uses its tag (the emote-library discipline), and
+// one that fails to load leaves an empty placeholder rather than killing the
+// overlay. See utils/widgetSlot. A new widget is one more slot in the list.
+const widgetContainer = () => staticContainer.value;
 
-function loadGlobeModule() {
-  if (globeModule || globeModuleLoading) return;
-  globeModuleLoading = true;
-  void import('@/globe/checkinGlobe')
-    .then((mod) => {
-      globeModule = mod;
-      syncGlobes();
-    })
-    .catch((err) => {
-      // A failed chunk degrades to an empty placeholder rather than killing
-      // the overlay - same contract as the emote library.
-      console.warn('checkin globe failed to load', err);
-    })
-    .finally(() => {
-      globeModuleLoading = false;
-    });
-}
+// Checkin globe: handed the checkin pins on every sync.
+const globeSlot = createWidgetSlot(
+  {
+    name: 'checkin globe',
+    uses: sourceUsesGlobe,
+    replaceTags: replaceGlobeTags,
+    selector: GLOBE_SELECTOR,
+    load: () => import('@/globe/checkinGlobe').then((m) => m.mountCheckinGlobe),
+    update: (instance) => instance.update(data.value ? pinsFromData(data.value) : []),
+  },
+  widgetContainer,
+);
 
-function syncGlobes() {
-  if (!globeModule) {
-    loadGlobeModule();
-    return;
-  }
-  const container = staticContainer.value;
-  if (!container) return;
+// Plinko board: drops come from the chat tap below, not from the render data.
+const plinkoSlot = createWidgetSlot(
+  {
+    name: 'plinko board',
+    uses: sourceUsesPlinko,
+    replaceTags: replacePlinkoTags,
+    selector: PLINKO_SELECTOR,
+    load: () => import('@/plinko/plinkoBoard').then((m) => m.mountPlinkoBoard),
+    // The sample feed's opening burst can land before the lazy board is here
+    // to catch it, so a board that mounts into a running preview gets one of
+    // its own.
+    onMount: () => sampleFeed?.burst(SAMPLE_BURST),
+  },
+  widgetContainer,
+);
 
-  const pins = data.value ? pinsFromData(data.value) : [];
-  const present = new Set<HTMLElement>();
-
-  for (const el of container.querySelectorAll<HTMLElement>(GLOBE_SELECTOR)) {
-    present.add(el);
-    let instance = globeInstances.get(el);
-    if (!instance) {
-      instance = globeModule.mountCheckinGlobe(el);
-      globeInstances.set(el, instance);
-    }
-    instance.update(pins);
-  }
-
-  for (const [el, instance] of globeInstances) {
-    if (!present.has(el)) {
-      instance.destroy();
-      globeInstances.delete(el);
-    }
-  }
-}
-
-function destroyGlobes() {
-  for (const instance of globeInstances.values()) {
-    instance.destroy();
-  }
-  globeInstances.clear();
-}
-
-// ── Plinko board ─────────────────────────────────────────────────────────────
-// Same arrangement as the globe: a lazy chunk, instances keyed by their
-// placeholder. Drops come from the chat tap below, not from the render data.
-let plinkoModule: typeof import('@/plinko/plinkoBoard') | null = null;
-let plinkoModuleLoading = false;
-const plinkoInstances = new Map<HTMLElement, PlinkoInstance>();
-
-function loadPlinkoModule() {
-  if (plinkoModule || plinkoModuleLoading) return;
-  plinkoModuleLoading = true;
-  void import('@/plinko/plinkoBoard')
-    .then((mod) => {
-      plinkoModule = mod;
-      syncPlinkos();
-    })
-    .catch((err) => {
-      console.warn('plinko board failed to load', err);
-    })
-    .finally(() => {
-      plinkoModuleLoading = false;
-    });
-}
-
-function syncPlinkos() {
-  if (!plinkoModule) {
-    loadPlinkoModule();
-    return;
-  }
-  const container = staticContainer.value;
-  if (!container) return;
-
-  const present = new Set<HTMLElement>();
-  let mounted = false;
-  for (const el of container.querySelectorAll<HTMLElement>(PLINKO_SELECTOR)) {
-    present.add(el);
-    if (!plinkoInstances.has(el)) {
-      plinkoInstances.set(el, plinkoModule.mountPlinkoBoard(el));
-      mounted = true;
-    }
-  }
-  // The sample feed's opening burst can land before the lazy board is here to
-  // catch it, so a board that mounts into a running preview gets one of its own.
-  if (mounted) sampleFeed?.burst(SAMPLE_BURST);
-  for (const [el, instance] of plinkoInstances) {
-    if (!present.has(el)) {
-      instance.destroy();
-      plinkoInstances.delete(el);
-    }
-  }
-}
-
-function destroyPlinkos() {
-  for (const instance of plinkoInstances.values()) {
-    instance.destroy();
-  }
-  plinkoInstances.clear();
-}
-
-// ── Snowfall ─────────────────────────────────────────────────────────────────
-// The settings ride CSS custom properties, so nothing here feeds it after mount.
+// Snowfall: the settings ride CSS custom properties, so nothing feeds it after mount.
 const snowSlot = createWidgetSlot(
   {
     name: 'snow scene',
@@ -910,134 +780,46 @@ const snowSlot = createWidgetSlot(
     selector: SNOW_SELECTOR,
     load: () => import('@/snow/snowScene').then((m) => m.mountSnowScene),
   },
-  () => staticContainer.value,
+  widgetContainer,
 );
 
-// ── The drawn widgets ────────────────────────────────────────────────────────
-// Every widget an overlay can draw, each a lazy chunk mounted into the
-// placeholder its tag compiles to. See utils/widgetSlot.
-const widgetSlots: WidgetSlot<WidgetInstance>[] = [snowSlot];
-
-/** The widgets this template uses: only their chunks ever download. */
-const usedWidgets = computed(() => widgetSlots.filter((slot) => slot.definition.uses(rawHtml.value ?? '')));
-
-// ── Fireworks ────────────────────────────────────────────────────────────────
-// Same arrangement as the snow: a lazy chunk, instances keyed by their
-// placeholder, settings on CSS custom properties. A product demo is mounted
-// silent; the designer's Midnight scene rehearses the New Year countdown.
-let fireworksModule: typeof import('@/fireworks/fireworksShow') | null = null;
-let fireworksModuleLoading = false;
-const fireworksInstances = new Map<HTMLElement, FireworksInstance>();
-
-function loadFireworksModule() {
-  if (fireworksModule || fireworksModuleLoading) return;
-  fireworksModuleLoading = true;
-  void import('@/fireworks/fireworksShow')
-    .then((mod) => {
-      fireworksModule = mod;
-      syncFireworks();
-    })
-    .catch((err) => {
-      console.warn('fireworks show failed to load', err);
-    })
-    .finally(() => {
-      fireworksModuleLoading = false;
-    });
-}
-
-function syncFireworks() {
-  if (!fireworksModule) {
-    loadFireworksModule();
-    return;
-  }
-  const container = staticContainer.value;
-  if (!container) return;
-
-  const present = new Set<HTMLElement>();
-  for (const el of container.querySelectorAll<HTMLElement>(FIREWORKS_SELECTOR)) {
-    present.add(el);
-    if (!fireworksInstances.has(el)) fireworksInstances.set(el, fireworksModule.mountFireworksShow(el, { silent: Boolean(props.demo) }));
-  }
-  for (const [el, instance] of fireworksInstances) {
-    if (!present.has(el)) {
-      instance.destroy();
-      fireworksInstances.delete(el);
-    }
-  }
-}
+// Fireworks: settings on CSS custom properties, like the snow. A product demo
+// is mounted silent; the designer's Midnight scene rehearses the New Year
+// countdown.
+const fireworksSlot = createWidgetSlot(
+  {
+    name: 'fireworks show',
+    uses: sourceUsesFireworks,
+    replaceTags: replaceFireworksTags,
+    selector: FIREWORKS_SELECTOR,
+    load: () => import('@/fireworks/fireworksShow').then((m) => (el: HTMLElement) => m.mountFireworksShow(el, { silent: Boolean(props.demo) })),
+  },
+  widgetContainer,
+);
 
 function rehearseFireworks() {
-  for (const instance of fireworksInstances.values()) instance.rehearse();
+  for (const instance of fireworksSlot.instances()) instance.rehearse();
 }
 
-function destroyFireworks() {
-  for (const instance of fireworksInstances.values()) {
-    instance.destroy();
-  }
-  fireworksInstances.clear();
-}
-
-// ── Duck'n Quack pond ────────────────────────────────────────────────────────
-// Same arrangement as the snow: a lazy chunk, instances keyed by their
-// placeholder. Unlike the snow it is fed: the pond state comes from the render
-// payload and duck.updated deltas, and every instance is handed the latest.
-let duckPondModule: typeof import('@/ducks/duckPond') | null = null;
-let duckPondModuleLoading = false;
-const duckPondInstances = new Map<HTMLElement, DuckPondInstance>();
+// Duck'n Quack pond: fed. The pond state comes from the render payload and
+// duck.updated deltas, and every instance is handed the latest.
 let duckPond: PondState = EMPTY_POND;
 
-function loadDuckPondModule() {
-  if (duckPondModule || duckPondModuleLoading) return;
-  duckPondModuleLoading = true;
-  void import('@/ducks/duckPond')
-    .then((mod) => {
-      duckPondModule = mod;
-      syncDuckPonds();
-    })
-    .catch((err) => {
-      console.warn('duck pond failed to load', err);
-    })
-    .finally(() => {
-      duckPondModuleLoading = false;
-    });
-}
-
-function syncDuckPonds() {
-  if (!duckPondModule) {
-    loadDuckPondModule();
-    return;
-  }
-  const container = staticContainer.value;
-  if (!container) return;
-
-  const present = new Set<HTMLElement>();
-  for (const el of container.querySelectorAll<HTMLElement>(DUCK_POND_SELECTOR)) {
-    present.add(el);
-    let instance = duckPondInstances.get(el);
-    if (!instance) {
-      instance = duckPondModule.mountDuckPond(el);
-      duckPondInstances.set(el, instance);
-    }
-    instance.setPond(duckPond);
-  }
-  for (const [el, instance] of duckPondInstances) {
-    if (!present.has(el)) {
-      instance.destroy();
-      duckPondInstances.delete(el);
-    }
-  }
-}
+const duckPondSlot = createWidgetSlot(
+  {
+    name: 'duck pond',
+    uses: sourceUsesDuckPond,
+    replaceTags: replaceDuckPondTags,
+    selector: DUCK_POND_SELECTOR,
+    load: () => import('@/ducks/duckPond').then((m) => m.mountDuckPond),
+    update: (instance) => instance.setPond(duckPond),
+  },
+  widgetContainer,
+);
 
 function setDuckPond(next: PondState) {
   duckPond = next;
-  for (const instance of duckPondInstances.values()) instance.setPond(next);
-}
-
-function destroyDuckPonds() {
-  for (const instance of duckPondInstances.values()) {
-    instance.destroy();
-  }
-  duckPondInstances.clear();
+  for (const instance of duckPondSlot.instances()) instance.setPond(next);
 }
 
 function handleDuckUpdated(event: unknown) {
@@ -1046,75 +828,38 @@ function handleDuckUpdated(event: unknown) {
   setDuckPond(applyDuckUpdate(duckPond, event, Date.now() / 1000 + duckPond.clockOffset));
 }
 
-// ── Chat Makes Art ───────────────────────────────────────────────────────────
-// The duck pond's arrangement: a lazy chunk, instances keyed by placeholder,
-// every instance handed the latest round. In sample mode (the designer's
-// preview) the instances draw made-up rounds from the clock instead.
-let chatArtModule: typeof import('@/chatArt/chatArtStage') | null = null;
-let chatArtModuleLoading = false;
-const chatArtInstances = new Map<HTMLElement, ChatArtInstance>();
+// Chat Makes Art: the duck pond's arrangement, every instance handed the
+// latest round. In sample mode (the designer's preview) the instances draw
+// made-up rounds from the clock instead.
 let chatArt: ChatArtState = EMPTY_ART;
 let chatArtSample: (now: number) => ReturnType<typeof sampleRound> = (now) => sampleRound(now);
+
+const chatArtSlot = createWidgetSlot(
+  {
+    name: 'chat art',
+    uses: sourceUsesChatArt,
+    replaceTags: replaceChatArtTags,
+    selector: CHAT_ART_SELECTOR,
+    load: () => import('@/chatArt/chatArtStage').then((m) => m.mountChatArt),
+    // The designer's preview and a product demo draw made-up rounds: there is
+    // no server round behind them.
+    onMount: (instance) => {
+      if (props.sample || props.demo) instance.setSample(chatArtSample);
+    },
+    update: (instance) => instance.setState(chatArt),
+  },
+  widgetContainer,
+);
 
 /** A preview scene: made-up rounds from `start`, every one flying into `formation`. */
 function playChatArtSample(formation: string, start: number) {
   chatArtSample = (now) => sampleRound(now, { start, formation });
-  for (const instance of chatArtInstances.values()) instance.setSample(chatArtSample);
-}
-
-function loadChatArtModule() {
-  if (chatArtModule || chatArtModuleLoading) return;
-  chatArtModuleLoading = true;
-  void import('@/chatArt/chatArtStage')
-    .then((mod) => {
-      chatArtModule = mod;
-      syncChatArts();
-    })
-    .catch((err) => {
-      console.warn('chat art failed to load', err);
-    })
-    .finally(() => {
-      chatArtModuleLoading = false;
-    });
-}
-
-function syncChatArts() {
-  if (!chatArtModule) {
-    loadChatArtModule();
-    return;
-  }
-  const container = staticContainer.value;
-  if (!container) return;
-
-  const present = new Set<HTMLElement>();
-  for (const el of container.querySelectorAll<HTMLElement>(CHAT_ART_SELECTOR)) {
-    present.add(el);
-    let instance = chatArtInstances.get(el);
-    if (!instance) {
-      instance = chatArtModule.mountChatArt(el);
-      // The designer's preview and a product demo draw made-up rounds: there
-      // is no server round behind them.
-      if (props.sample || props.demo) instance.setSample(chatArtSample);
-      chatArtInstances.set(el, instance);
-    }
-    instance.setState(chatArt);
-  }
-  for (const [el, instance] of chatArtInstances) {
-    if (!present.has(el)) {
-      instance.destroy();
-      chatArtInstances.delete(el);
-    }
-  }
+  for (const instance of chatArtSlot.instances()) instance.setSample(chatArtSample);
 }
 
 function setChatArt(next: ChatArtState) {
   chatArt = next;
-  for (const instance of chatArtInstances.values()) instance.setState(next);
-}
-
-function destroyChatArts() {
-  for (const instance of chatArtInstances.values()) instance.destroy();
-  chatArtInstances.clear();
+  for (const instance of chatArtSlot.instances()) instance.setState(next);
 }
 
 function handleChatArtUpdated(event: unknown) {
@@ -1123,6 +868,11 @@ function handleChatArtUpdated(event: unknown) {
   setChatArt(applyArtUpdate(chatArt, event));
 }
 
+const widgetSlots: WidgetSlot<WidgetInstance>[] = [globeSlot, plinkoSlot, snowSlot, fireworksSlot, duckPondSlot, chatArtSlot];
+
+/** The widgets this template uses: only their chunks ever download. */
+const usedWidgets = computed(() => widgetSlots.filter((slot) => slot.definition.uses(rawHtml.value ?? '')));
+
 // The streamer's command word, from the render payload (settings.integrations.plinko).
 // The default covers an older server that does not send it yet.
 const plinkoCommand = ref(DEFAULT_PLINKO_COMMAND);
@@ -1130,13 +880,13 @@ const plinkoCommand = ref(DEFAULT_PLINKO_COMMAND);
 // Every `!<command>` in chat becomes a ball, in the order it arrived. A board
 // that has not mounted yet simply misses it, like a feed that is not drawn yet.
 twitchChat.onMessage((message) => {
-  if (plinkoInstances.size === 0 || !isDropCommand(message.text, plinkoCommand.value)) return;
-  for (const instance of plinkoInstances.values()) {
+  if (plinkoSlot.size === 0 || !isDropCommand(message.text, plinkoCommand.value)) return;
+  for (const instance of plinkoSlot.instances()) {
     instance.drop({ id: message.id, userId: message.userId, login: message.login, name: message.author || message.login, color: message.color });
   }
 });
 twitchChat.onModeration((action) => {
-  for (const instance of plinkoInstances.values()) instance.moderate(action);
+  for (const instance of plinkoSlot.instances()) instance.moderate(action);
 });
 
 // Alert overlay gets the same treatment below, once compiledAlertHtml is
@@ -1766,14 +1516,9 @@ onUnmounted(() => {
   health.destroy();
   expressionEngine.destroy();
   cssApplier.teardown();
-  // Cancels the globes' animation frames and disposes their WebGL contexts;
+  // Cancels the widgets' animation frames and disposes their WebGL contexts;
   // an OBS source that reloads would otherwise leak a context per reload.
-  destroyGlobes();
-  destroyPlinkos();
   for (const slot of widgetSlots) slot.destroy();
-  destroyFireworks();
-  destroyDuckPonds();
-  destroyChatArts();
   // Closes the socket, cancels the reconnect backoff and drops any queued
   // flush. Without this an OBS source that reloads leaks a connection per
   // reload, and the backoff timer keeps reopening one after the component dies.
@@ -1965,7 +1710,7 @@ function handleCheckinsUpdated(event: any) {
   // HUD and pin list off a checkin changes nothing in it: tell it directly.
   // Without this a real checkin stayed off the globe until the browser source
   // reloaded (OverlayRenderer.dom.test.ts).
-  if (templateUsesGlobe.value) syncGlobes();
+  if (templateUsesGlobe.value) globeSlot.sync();
 }
 
 // A topple keeps the fallen blocks in the data for TOPPLE_HOLD_MS with
@@ -2086,7 +1831,7 @@ async function handleCheckinSample(event: MessageEvent): Promise<void> {
   bump();
   // The globe is only re-synced when the compiled HTML changes, and with the
   // HUD and pin list off, pins alone change nothing in it: tell it directly.
-  if (templateUsesGlobe.value) syncGlobes();
+  if (templateUsesGlobe.value) globeSlot.sync();
 }
 
 /**
