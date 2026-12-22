@@ -198,13 +198,18 @@ describe('OverlayRenderer alerts', () => {
   it('holds a voice that arrives while its alert waits, and plays it its delay after the alert shows', async () => {
     await mountRenderer();
     handlers['.alert.triggered'](follow({ alert_id: 'first' }));
-    handlers['.alert.triggered'](follow({ alert_id: 'second', tts_delay_ms: 200 }));
+    handlers['.alert.triggered'](follow({ alert_id: 'second', tts_delay_ms: 200, data: { 'event.user_name': 'grace' } }));
     handlers['.tts.ready']({ alert_id: 'second', audio_url: 'https://voice.example/second.mp3' });
 
     await vi.waitFor(() => expect(shown()).toBe('ada followed Lane'));
     expect(played).toEqual([]);
 
+    await vi.waitFor(() => expect(shown()).toBe('grace followed Lane'), { timeout: 2000, interval: 5 });
+    const secondShownAt = Date.now();
+
     await vi.waitFor(() => expect(played.map((p) => p.src)).toEqual(['https://voice.example/second.mp3']), { timeout: 2500 });
+    // The voice waits its 200 ms after the alert shows, less the poll above.
+    expect(played[0].at - secondShownAt).toBeGreaterThanOrEqual(150);
   });
 
   it('ignores a voice targeted at other overlays', async () => {
