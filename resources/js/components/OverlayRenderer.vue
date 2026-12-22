@@ -284,6 +284,8 @@ async function startSampleChat(): Promise<void> {
  */
 let emoteLoadStarted = false;
 let emoteIdleHandle: number | null = null;
+// Where there is no requestIdleCallback.
+let emoteFallbackTimer: ReturnType<typeof setTimeout> | null = null;
 
 function loadEmoteParser(): void {
   if (emoteLoadStarted || !userId.value) return;
@@ -300,7 +302,7 @@ function loadEmoteParser(): void {
 }
 
 function scheduleEmoteParser(): void {
-  if (emoteLoadStarted || emoteIdleHandle !== null) return;
+  if (emoteLoadStarted || emoteIdleHandle !== null || emoteFallbackTimer !== null) return;
 
   // The timeout is a ceiling, not a target: it guarantees the load happens even
   // on an overlay that never goes idle, which a busy animated one might not.
@@ -313,7 +315,22 @@ function scheduleEmoteParser(): void {
       { timeout: 2000 },
     );
   } else {
-    setTimeout(loadEmoteParser, 500);
+    emoteFallbackTimer = setTimeout(() => {
+      emoteFallbackTimer = null;
+      loadEmoteParser();
+    }, 500);
+  }
+}
+
+// On unmount: a load still waiting for its moment must not start.
+function cancelEmoteParserSchedule(): void {
+  if (emoteIdleHandle !== null) {
+    if (typeof cancelIdleCallback === 'function') cancelIdleCallback(emoteIdleHandle);
+    emoteIdleHandle = null;
+  }
+  if (emoteFallbackTimer !== null) {
+    clearTimeout(emoteFallbackTimer);
+    emoteFallbackTimer = null;
   }
 }
 
@@ -1130,7 +1147,7 @@ onMounted(async () => {
     document.getElementById('loading')?.remove();
   }
 
-  useEventSub(userId.value, (event) => {
+  const stopEventSub = useEventSub(userId.value, (event) => {
     if (!data.value || typeof data.value !== 'object') data.value = {};
 
     const restructuredEvent = {
@@ -1156,9 +1173,19 @@ onMounted(async () => {
     // Update template data
     data.value = { ...data.value, ...(normalisedEvent.raw?.event || {}) };
   });
+  if (stopEventSub) echoCleanup.push(stopEventSub);
 });
 
 onUnmounted(() => {
+  // Nothing scheduled or subscribed may write into this overlay once it is
+  // gone: its Echo listeners and presence channels, a topple's hold, an emote
+  // library load still waiting for its moment.
+  stopEcho();
+  if (toppleHold) {
+    clearTimeout(toppleHold);
+    toppleHold = null;
+  }
+  cancelEmoteParserSchedule();
   alerts.destroy();
   health.destroy();
   expressionEngine.destroy();
@@ -1182,6 +1209,13 @@ onUnmounted(() => {
   ticking.destroy();
 });
 
+// What setupAlertListener() and useEventSub() registered, undone on unmount.
+const echoCleanup: Array<() => void> = [];
+
+function stopEcho(): void {
+  for (const undo of echoCleanup.splice(0)) undo();
+}
+
 // Set up alert listener for broadcasted alerts
 function setupAlertListener() {
   if (!window.Echo) {
@@ -1201,58 +1235,71 @@ function setupAlertListener() {
 
   const channel = window.Echo.private(channelName);
 
+  // Every listener added here comes off again on unmount (stopEcho). The
+  // channel itself is not left: other code on the page may listen on it too.
+  const listen = (event: string, handler: (payload: any) => void) => {
+    channel.listen(event, handler);
+    echoCleanup.push(() => channel.stopListening(event, handler));
+  };
+  // A presence signal is this overlay's alone, and being joined IS the
+  // signal, so these are left on unmount.
+  const joinPresence = (name: string) => {
+    window.Echo.private(name);
+    echoCleanup.push(() => window.Echo.leave(name));
+  };
+
   // Listen for alert broadcasts (Laravel Echo requires dot prefix)
-  channel.listen('.alert.triggered', alerts.handleAlertTriggered);
+  listen('.alert.triggered', alerts.handleAlertTriggered);
 
   // Duck'n Quack: the OBS pond (never the designer preview or a product demo)
   // joins its own channel and listens to nothing on it. Being there is the
   // signal: the server asks Reverb whether anyone is, and only starts rounds
   // while a pond is on screen. Nothing is sent; see DuckPondGate.
   if (templateUsesDuckPond.value && !props.sample && !props.demo) {
-    window.Echo.private(`duck-pond.${userId.value}`);
+    joinPresence(`duck-pond.${userId.value}`);
   }
 
   // Chat Makes Art's presence signal, the same arrangement (ChatArtGate).
   if (templateUsesChatArt.value && !props.sample && !props.demo) {
-    window.Echo.private(`chat-art.${userId.value}`);
+    joinPresence(`chat-art.${userId.value}`);
   }
 
   // Pre-synthesized TTS audio for a previously-triggered alert. Arrives
   // asynchronously (synthesis takes ~700ms-2s); we correlate by alert_id
   // and play after the alert's tts_delay_ms relative to when the alert fired.
-  channel.listen('.tts.ready', alerts.handleTtsAudioReady);
+  listen('.tts.ready', alerts.handleTtsAudioReady);
 
   // Listen for control value updates. Single updates (.control.updated) come
   // from user actions; batched updates (.control.batch) collapse a service
   // tick's many key changes (e.g. a GPS ping) into one event to kill fan-out.
-  channel.listen('.control.updated', handleControlUpdated);
-  channel.listen('.control.batch', handleControlBatch);
+  listen('.control.updated', handleControlUpdated);
+  listen('.control.batch', handleControlBatch);
 
   // Listen for user-managed List saves/deletes (the new Lists feature).
   // Lists ship as c:list:<slug> = JSON array string + c:list:<slug>.N
   // indexed scalars + .count, so both bare-tag usage and foreach loops
   // update without an overlay refresh.
-  channel.listen('.list.updated', handleListUpdated);
-  channel.listen('.list.deleted', handleListDeleted);
+  listen('.list.updated', handleListUpdated);
+  listen('.list.deleted', handleListDeleted);
 
   // Checkin pin deltas: one pin per broadcast plus the authoritative window
   // count, upserted into the checkins.* keys client-side. `cleared` is the
   // go-live wipe for per-stream globes.
-  channel.listen('.checkins.updated', handleCheckinsUpdated);
+  listen('.checkins.updated', handleCheckinsUpdated);
 
   // Tower block deltas: one block per broadcast plus the authoritative
   // height, appended to the tower.* keys client-side and trimmed from the
   // bottom. `cleared` is a topple, the go-live wipe or the settings reset.
-  channel.listen('.tower.updated', handleTowerUpdated);
+  listen('.tower.updated', handleTowerUpdated);
 
   // Duck'n Quack: one duck per broadcast, applied to the pond state.
-  channel.listen('.duck.updated', handleDuckUpdated);
+  listen('.duck.updated', handleDuckUpdated);
 
   // Chat Makes Art: the whole round in every broadcast, in place of the one held.
-  channel.listen('.chat_art.updated', handleChatArtUpdated);
+  listen('.chat_art.updated', handleChatArtUpdated);
 
   // Hard-reload when the template itself is saved
-  channel.listen('.template.updated', (event: any) => {
+  listen('.template.updated', (event: any) => {
     if (event.overlay_slug === props.slug) {
       window.location.reload();
     }

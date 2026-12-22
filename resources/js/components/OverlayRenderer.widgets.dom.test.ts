@@ -77,6 +77,9 @@ const ALL_WIDGETS =
 
 let handlers: Record<string, (event: unknown) => void> = {};
 let joined: string[] = [];
+// Every Echo listener still registered, and every channel left.
+let listening: Array<{ channel: string; event: string; handler: unknown }> = [];
+let left: string[] = [];
 
 /** A stand-in for whatever Echo is asked for that this test does not care about. */
 function inert(): unknown {
@@ -86,24 +89,37 @@ function inert(): unknown {
 }
 
 function fakeEcho() {
-  const channel = {
-    listen(name: string, handler: (event: unknown) => void) {
-      handlers[name] = handler;
-      return channel;
-    },
-    subscribed: () => channel,
-    error: () => channel,
-    stopListening: () => channel,
-    listenForWhisper: () => channel,
-    notification: () => channel,
-  };
+  // One channel object per name, so a listener is known by the channel it is on.
+  const channels = new Map<string, unknown>();
+  function channelFor(channelName: string) {
+    if (channels.has(channelName)) return channels.get(channelName);
+    const channel = {
+      listen(name: string, handler: (event: unknown) => void) {
+        handlers[name] = handler;
+        listening.push({ channel: channelName, event: name, handler });
+        return channel;
+      },
+      stopListening(name: string, handler?: (event: unknown) => void) {
+        listening = listening.filter((l) => !(l.channel === channelName && l.event === name && (!handler || l.handler === handler)));
+        return channel;
+      },
+      subscribed: () => channel,
+      error: () => channel,
+      listenForWhisper: () => channel,
+      notification: () => channel,
+    };
+    channels.set(channelName, channel);
+    return channel;
+  }
   return {
     private: (name: string) => {
       joined.push(name);
-      return channel;
+      return channelFor(name);
     },
-    channel: () => channel,
-    leave: () => {},
+    channel: (name: string) => channelFor(name),
+    leave: (name: string) => {
+      left.push(name);
+    },
     leaveChannel: () => {},
     connector: inert(),
     socketId: () => 'test',
@@ -156,6 +172,8 @@ beforeEach(() => {
   fakes.loaded.clear();
   handlers = {};
   joined = [];
+  listening = [];
+  left = [];
   sockets = [];
   (window as unknown as { Echo: unknown }).Echo = fakeEcho();
   vi.stubGlobal('WebSocket', FakeSocket);
@@ -307,6 +325,25 @@ describe('OverlayRenderer widgets', () => {
 
     expect(joined).toContain('duck-pond.1234');
     expect(joined).toContain('chat-art.1234');
+  });
+
+  // An overlay that is unmounted must leave nothing listening: the handlers
+  // would keep writing into a dead component, and a presence channel kept
+  // joined tells the server a pond or an art stage is still on screen.
+  it('on unmount, stops every Echo listener it added and leaves the presence channels', async () => {
+    await mountRenderer(ALL_WIDGETS);
+    await vi.waitFor(() => expect(handlers['.alert.triggered']).toBeTypeOf('function'));
+    expect(listening.filter((l) => l.channel === 'alerts.1234').length).toBeGreaterThan(10);
+    expect(listening.some((l) => l.channel === 'twitch-events.1234')).toBe(true);
+
+    app?.unmount();
+    app = null;
+
+    expect(listening).toEqual([]);
+    expect(left).toEqual(expect.arrayContaining(['duck-pond.1234', 'chat-art.1234']));
+    // The alerts channel is shared with whatever else on the page listens on
+    // it, so only this overlay's own listeners come off; the channel stays.
+    expect(left).not.toContain('alerts.1234');
   });
 
   it('in a product demo: joins no presence channel, mounts fireworks silent, draws sample art, plays preview scenes', async () => {

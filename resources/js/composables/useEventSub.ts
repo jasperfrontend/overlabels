@@ -51,7 +51,16 @@ export function useEventSub(twitchId: string | number | null | undefined, onMapp
     return;
   }
 
-  echo.private(`twitch-events.${twitchId}`).listen('.twitch.event', (event: any) => {
+  const channel = echo.private(`twitch-events.${twitchId}`);
+  const handler = (event: any) => {
     onMapped?.(event);
-  });
+  };
+  channel.listen('.twitch.event', handler);
+
+  // Takes this listener off again, for an overlay that unmounts, and lets a
+  // later call subscribe anew.
+  return () => {
+    channel.stopListening('.twitch.event', handler);
+    initialized = false;
+  };
 }
