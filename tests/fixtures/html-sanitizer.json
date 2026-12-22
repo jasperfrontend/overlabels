@@ -1,0 +1,178 @@
+{
+    "removed": [
+        {
+            "name": "slash before the handler",
+            "in": "<svg/onload=alert(location.hash)>",
+            "out": "<svg>"
+        },
+        {
+            "name": "slashes as the only separators",
+            "in": "<img/src=x/onerror=alert(location.hash)>",
+            "out": "<img>"
+        },
+        {
+            "name": "a script tag split around another",
+            "in": "<scr<script></script>ipt>alert(location.hash)</scr</script>ipt>",
+            "out": ""
+        },
+        {
+            "name": "a tab inside the scheme",
+            "in": "<a href=\"java&#x09;script:alert(location.hash)\">x</a>",
+            "out": "<a>x</a>"
+        },
+        {
+            "name": "an SVG animation writing a link",
+            "in": "<svg><a href=\"https://ok.test\"><animate attributeName=\"href\" values=\"javascript:alert(1)\"/></a></svg>",
+            "out": "<svg><a href=\"https://ok.test\"></a></svg>"
+        },
+        {
+            "name": "quoted value, then a slash",
+            "in": "<img src=\"x\"/onerror=a()>",
+            "out": "<img src=\"x\">"
+        },
+        {
+            "name": "quoted value, then nothing",
+            "in": "<img src=\"x\"onerror=a()>",
+            "out": "<img src=\"x\">"
+        },
+        {
+            "name": "handler after another tag inside a value",
+            "in": "<p title=\"<img src=x onerror=a()>\">x</p>",
+            "out": "<p title=\"<img src=x>\">x</p>"
+        },
+        {
+            "name": "handler hidden in a comment",
+            "in": "<!-- <img src=x onerror=a()> -->",
+            "out": "<!-- <img src=x> -->"
+        },
+        {
+            "name": "comment that ends early",
+            "in": "<!--><img src=x onerror=a()>-->",
+            "out": "<!--><img src=x>-->"
+        },
+        {
+            "name": "style element inside svg",
+            "in": "<svg><style><img src=x onerror=a()></style></svg>",
+            "out": "<svg><style><img src=x></style></svg>"
+        },
+        {
+            "name": "noscript is read two ways",
+            "in": "<noscript><p title=\"</noscript><img src=x onerror=a()>\"></noscript>",
+            "out": "<p title=\"<img src=x>\">"
+        },
+        {
+            "name": "line breaks around the equals sign",
+            "in": "<img src=x onerror\n=\n\"a()\">",
+            "out": "<img src=x>"
+        },
+        {
+            "name": "form feed as a separator",
+            "in": "<svg\fonload=a()>",
+            "out": "<svg>"
+        },
+        {
+            "name": "mixed case",
+            "in": "<SvG OnLoAd=a()>",
+            "out": "<SvG>"
+        },
+        {
+            "name": "entity without a semicolon",
+            "in": "<a href=\"&#106avascript:a()\">x</a>",
+            "out": "<a>x</a>"
+        },
+        {
+            "name": "named entities",
+            "in": "<a href=\"java&Tab;script&colon;a()\">x</a>",
+            "out": "<a>x</a>"
+        },
+        {
+            "name": "leading control character",
+            "in": "<a href=\"&#1;javascript:a()\">x</a>",
+            "out": "<a>x</a>"
+        },
+        {
+            "name": "unquoted link",
+            "in": "<a href=java&#10;script:a()>x</a>",
+            "out": "<a>x</a>"
+        },
+        {
+            "name": "xlink link",
+            "in": "<svg><a xlink:href=\"javascript:a()\">x</a></svg>",
+            "out": "<svg><a>x</a></svg>"
+        },
+        {
+            "name": "set writing a handler",
+            "in": "<svg><set attributeName=\"onclick\" to=\"a()\"/></svg>",
+            "out": "<svg></svg>"
+        },
+        {
+            "name": "encoded attributeName",
+            "in": "<svg><animate attributeName=\"&#104;ref\" to=\"x\"/></svg>",
+            "out": "<svg></svg>"
+        },
+        {
+            "name": "script that never ends",
+            "in": "<script>a()",
+            "out": "a()"
+        },
+        {
+            "name": "script in svg",
+            "in": "<svg><script href=\"x.js\"/></svg>",
+            "out": "<svg></svg>"
+        },
+        {
+            "name": "stray closing script",
+            "in": "a</script >b",
+            "out": "ab"
+        },
+        {
+            "name": "script split three deep",
+            "in": "<sc<scr<script></script>ipt></script>ript>a()</script>",
+            "out": "a()"
+        },
+        {
+            "name": "frame with a document inside",
+            "in": "<iframe srcdoc=\"<b>x</b>\"></iframe>y",
+            "out": "y"
+        },
+        {
+            "name": "base",
+            "in": "<base href=\"https://x.test/\"><p>y</p>",
+            "out": "<p>y</p>"
+        },
+        {
+            "name": "any meta refresh",
+            "in": "<meta http-equiv=refresh content=\"0;url=https://x.test\">",
+            "out": ""
+        },
+        {
+            "name": "tag of ours inside the handler name",
+            "in": "<img src=x on[[[if:c:a]]][[[endif]]]error=a()>",
+            "out": "<img src=x>"
+        },
+        {
+            "name": "tag of ours holding a > before the handler",
+            "in": "<img src=x [[[if:c:a > 1]]]onerror=a()[[[endif]]]>",
+            "out": "<img src=x [[[if:c:a > 1]]][[[endif]]]>"
+        },
+        {
+            "name": "tag of ours inside the scheme",
+            "in": "<a href=\"java[[[c:x]]]script:a()\">x</a>",
+            "out": "<a>x</a>"
+        }
+    ],
+    "kept": [
+        "[[[if:c:hp < 5]]]<b>low</b>[[[elseif:c:hp >= 50]]]ok[[[endif]]]",
+        "<div class=\"a [[[if:c:x > 3]]]b[[[endif]]]\" [[[if:c:y]]]hidden[[[endif]]]>x</div>",
+        "<table>[[[foreach:c:list:a as b]]]<tr><td>[[[b]]]</td></tr>[[[endforeach]]]</table>",
+        "<div style='--w:[[[c:pct|round]]]%' data-key=\"k-[[[msg.id]]]\">a & b &amp; c < d</div>",
+        "<svg viewBox=\"0 0 10 10\"><animate attributeName=\"opacity\" values=\"0;1\" dur=\"1s\"/><use href=\"#a\"/></svg>",
+        "<dotlottie-wc src=\"data:application/json;base64,e30=\" autoplay loop></dotlottie-wc>",
+        "<link rel=\"stylesheet\" href=\"https://fonts.bunny.net/css?family=a:400&display=swap\"><meta charset=\"utf-8\">",
+        "<p>Song on = off, one=1, on air</p><!-- a comment --><br/>\r\n<IMG SRC='x.png'>",
+        "<a href=\"https://x.test/?q=javascript:1\">javascript: the good parts</a>",
+        "<style>.a > .b { width: 1px } @media (width < 600px) { p { color: red } }</style>",
+        "<div>unclosed <b",
+        "I <3 you"
+    ]
+}

@@ -47,6 +47,7 @@ import type { ChatSampleFeed } from '@/utils/chatSample';
 import { expandScene } from '@/utils/previewScene';
 import { withChatSlots } from '@/utils/chatSlots';
 import { withEmoteSlots } from '@/utils/emoteSlots';
+import { parseOverlayHead, parseOverlayMarkup } from '@/utils/overlayMarkup';
 import { DEFAULT_CHECKINS_WINDOW, clampCheckinsWindow, pinsFromData, toPin, upsertPin, withCheckinSlots } from '@/utils/checkinSlots';
 import type { CheckinPin } from '@/utils/checkinSlots';
 import {
@@ -555,10 +556,7 @@ watchEffect(
     const el = staticContainer.value;
     if (!el) return;
 
-    const template = document.createElement('div');
-    template.innerHTML = html;
-
-    morphdom(el, template, {
+    morphdom(el, parseOverlayMarkup(html), {
       childrenOnly: true,
       getNodeKey: getMorphNodeKey,
       // A widget mounts its canvas INSIDE its placeholder, while the compiled
@@ -812,16 +810,11 @@ function injectCompiledStyle(styleString: string) {
 function injectHead(headString: string | null) {
   if (!headString) return;
 
-  // Parse the head HTML string to extract individual elements
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(`<head>${headString}</head>`, 'text/html');
-  const headElements = doc.head.children;
-
   // Remove any previously injected custom head elements
   document.querySelectorAll('[data-overlay-head]').forEach((el) => el.remove());
 
   // Inject each element from the template head into the actual document head
-  Array.from(headElements).forEach((element) => {
+  parseOverlayHead(headString).forEach((element) => {
     const clonedElement = element.cloneNode(true) as Element;
     clonedElement.setAttribute('data-overlay-head', 'true');
     document.head.appendChild(clonedElement);

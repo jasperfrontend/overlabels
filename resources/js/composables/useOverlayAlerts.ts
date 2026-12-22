@@ -1,6 +1,7 @@
 import { useConditionalTemplates } from '@/composables/useConditionalTemplates';
 import { createAlertQueue } from '@/utils/alertQueue';
 import { headStylesheetHrefs, planAlertSource, toAlertSource, toAlertSourceMap, type AlertSource, type AlertSourceMap } from '@/utils/alertSources';
+import { parseOverlayHead, parseOverlayMarkup } from '@/utils/overlayMarkup';
 import { replaceTagsWithFormatting } from '@/utils/tagParser';
 import morphdom from 'morphdom';
 import { computed, ref, watchEffect, type Ref } from 'vue';
@@ -170,10 +171,7 @@ export function useOverlayAlerts(options: OverlayAlertsOptions) {
       const el = container.value;
       if (!el) return;
 
-      const template = document.createElement('div');
-      template.innerHTML = html;
-
-      morphdom(el, template, {
+      morphdom(el, parseOverlayMarkup(html), {
         childrenOnly: true,
         getNodeKey,
       });
@@ -224,8 +222,7 @@ export function useOverlayAlerts(options: OverlayAlertsOptions) {
     injectedAlertHead = headString;
     document.querySelectorAll('[data-alert-head]').forEach((el) => el.remove());
     if (!headString) return;
-    const doc = new DOMParser().parseFromString(`<head>${headString}</head>`, 'text/html');
-    for (const element of Array.from(doc.head.children)) {
+    for (const element of parseOverlayHead(headString)) {
       const clone = element.cloneNode(true) as Element;
       clone.setAttribute('data-alert-head', 'true');
       document.head.appendChild(clone);

@@ -1,5 +1,21 @@
 # Changelog - December 2026
 
+## OL-2612-037 - December 22nd, 2026 - feat(overlay): sanitize overlays with an HTML parser instead of regexes
+
+Overlays are display only: no scripts, no handlers, no forms, no embedded pages. Until now a list of
+regular expressions kept them that way. Now the rules are applied to what a browser reads, not to
+what the text looks like.
+
+- **On save**, the server reads tags the way the HTML standard describes and takes out only the
+  forbidden pieces. PHP's own HTML5 parser then judges the result. The rest of your source stays
+  exactly as you typed it, conditions like `[[[if:c:hp < 5]]]` included.
+- **On screen**, the overlay is parsed in a separate document where nothing loads or runs, cleaned,
+  and only then shown. This covers overlays saved long ago, and what an overlay's own logic puts
+  together while it runs.
+- **Nobody's overlay changes.** Every saved overlay and every version in its history came through
+  the new code byte for byte the same.
+- The editor and the server now run the same list of cases, so they cannot drift apart.
+
 ## OL-2612-036 - December 22nd, 2026 - feat(overlay): add a Content-Security-Policy to the overlay page
 
 The hosted overlay page now tells the browser which scripts it may run: our own build, the page's

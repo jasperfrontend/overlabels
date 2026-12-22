@@ -169,3 +169,30 @@ test('sanitizeTemplateFields only processes relevant fields', function () {
         ->and($result['css'])->toBe('body { color: red; }')
         ->and($result['type'])->toBe('static');
 });
+
+// --- The cases shared with the editor's twin (resources/js/utils/sanitize.ts) ---
+
+function sanitizerCases(): array
+{
+    return json_decode(file_get_contents(__DIR__.'/../fixtures/html-sanitizer.json'), true, flags: JSON_THROW_ON_ERROR);
+}
+
+test('removes only the forbidden piece', function (string $in, string $out) {
+    expect(HtmlSanitizationService::sanitize($in))->toBe($out);
+})->with(fn () => collect(sanitizerCases()['removed'])->mapWithKeys(fn ($case) => [$case['name'] => [$case['in'], $case['out']]])->all());
+
+test('leaves overlay source exactly as typed', function (string $source) {
+    expect(HtmlSanitizationService::sanitize($source))->toBe($source);
+})->with(fn () => array_map(fn ($source) => [$source], sanitizerCases()['kept']));
+
+test('forbidden pieces nested past any reason leave nothing', function () {
+    $nested = str_repeat('<scr', 40).'<script></script>'.str_repeat('ipt></script>', 40).'<svg/onload=a()>';
+
+    expect(HtmlSanitizationService::sanitize($nested))->toBe('');
+});
+
+test('a stylesheet keeps its characters', function () {
+    $css = '.a > .b { color: red } @media (width < 600px) { .c { background: url("data:image/svg+xml,<svg xmlns=\'x\'/>") } }';
+
+    expect(HtmlSanitizationService::sanitizeTemplateFields(['css' => $css])['css'])->toBe($css);
+});

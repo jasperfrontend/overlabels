@@ -1,125 +1,177 @@
-const SCRIPT_TAG_PATTERN = /<script\b[^>]*>[\s\S]*?<\/script\s*>/gi;
-
 /**
- * Strips interactive/input elements entirely. Overlays are display-only
- * and should never contain form controls or embeddable objects.
+ * The editor's half of the overlay sanitizer: removes what an overlay may not
+ * contain and counts it, so the page can say so. The server does the same on
+ * save and has the last word.
+ *
+ * The rules and the cutting are the twin of App\Services\HtmlSanitizationService,
+ * where the reasoning is written down. Both are held to
+ * tests/fixtures/html-sanitizer.json; change them together.
  */
-const FORM_TAG_PATTERN = /<form\b[^>]*>[\s\S]*?<\/form\s*>/gi;
-const BUTTON_TAG_PATTERN = /<button\b[^>]*>[\s\S]*?<\/button\s*>/gi;
-const TEXTAREA_TAG_PATTERN = /<textarea\b[^>]*>[\s\S]*?<\/textarea\s*>/gi;
-const OBJECT_TAG_PATTERN = /<object\b[^>]*>[\s\S]*?<\/object\s*>/gi;
-const SELECT_TAG_PATTERN = /<select\b[^>]*>[\s\S]*?<\/select\s*>/gi;
-const INPUT_TAG_PATTERN = /<input\b[^>]*\/?>/gi;
-const IFRAME_TAG_PATTERN = /<iframe\b[^>]*>[\s\S]*?<\/iframe\s*>/gi;
-const IFRAME_SELFCLOSE_PATTERN = /<iframe\b[^>]*\/?>/gi;
-const EMBED_TAG_PATTERN = /<embed\b[^>]*\/?>/gi;
 
-/**
- * Strips inline event-handler attributes (onclick, onload, onerror, etc.)
- * from HTML tags. Matches on<word>="..." or on<word>='...' or unquoted.
- */
-const EVENT_HANDLER_PATTERN = /\s+on\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi;
+/** Removed together with everything inside them. */
+const ELEMENTS = new Set(['script', 'form', 'button', 'textarea', 'select', 'object', 'iframe', 'audio', 'video']);
 
-/**
- * Strips attributes whose value starts with javascript: (href, action, src,
- * data, formaction, xlink:href, etc.). Handles optional whitespace and mixed
- * case around the colon.
- */
-const URI_ATTRS = 'href|action|src|data|formaction|xlink:href';
+/** Only the tag itself is removed. */
+const TAGS = new Set(['input', 'embed', 'source', 'base', 'noscript', 'frame', 'frameset', 'applet']);
 
-const JAVASCRIPT_URI_PATTERN = new RegExp(
-  `\\s+(?:${URI_ATTRS})\\s*=\\s*(?:"javascript\\s*:[^"]*"|'javascript\\s*:[^']*'|javascript\\s*:[^\\s>]+)`,
-  'gi',
-);
+const SMIL = new Set(['animate', 'set', 'animatemotion', 'animatetransform']);
 
-/**
- * Matches dangerous attributes whose values may contain HTML-entity-encoded
- * javascript: URIs. We decode and check in a callback.
- */
-const ENCODED_URI_PATTERN = new RegExp(`(\\s+(?:${URI_ATTRS})\\s*=\\s*)("[^"]*"|'[^']*')`, 'gi');
+const MAX_PASSES = 25;
 
-/**
- * Matches <meta http-equiv="refresh"> with javascript: or data: in the URL.
- */
-const META_REFRESH_PATTERN =
-  /<meta\s[^>]*http-equiv\s*=\s*["']?refresh["']?[^>]*content\s*=\s*["'][^"']*url\s*=\s*(?:javascript|data)\s*:[^"']*["'][^>]*>/gi;
+const NAMED_ENTITIES: Record<string, string> = { tab: '\t', newline: '\n', colon: ':' };
 
-/**
- * Matches javascript: inside CSS url() expressions.
- */
-const CSS_JS_URL_PATTERN = /url\s*\(\s*["']?\s*javascript\s*:[^)]*["']?\s*\)/gi;
+/** A value as a browser compares it: entities decoded, no whitespace or control characters. */
+function plain(value: string): string {
+  return value
+    .replace(/&#(?:x([0-9a-f]+)|([0-9]+));?/gi, (_, hex, dec) => {
+      const code = hex ? parseInt(hex, 16) : parseInt(dec, 10);
+      return code <= 0x10ffff ? String.fromCodePoint(code) : '';
+    })
+    .replace(/&(tab|newline|colon);/gi, (_, name) => NAMED_ENTITIES[name.toLowerCase()])
+    .replace(/[\x00-\x20]+/g, '')
+    .toLowerCase();
+}
 
-/**
- * Decode HTML entities (decimal &#106; and hex &#x6A; forms) in a string.
- * Only handles numeric entities since those are the encoding trick.
- */
-function decodeHtmlEntities(str: string): string {
-  return str
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
-    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)));
+/** Both names lowercase. `attribute` reads one of the element's own attributes. */
+export function forbidsElement(name: string, attribute: (name: string) => string | null | undefined): boolean {
+  if (ELEMENTS.has(name) || TAGS.has(name)) return true;
+  if (name === 'meta') return plain(attribute('http-equiv') ?? '') === 'refresh';
+  // An SVG animation can write a link or a handler after the fact.
+  return SMIL.has(name) && /^(?:(?:xlink:)?href$|on)/.test(plain(attribute('attributename') ?? ''));
+}
+
+export function forbidsAttribute(name: string, value: string): boolean {
+  if (/^on./s.test(name) || name === 'srcdoc') return true;
+  // Overlays redraw often and nearly no value starts like this, so most skip the decoding.
+  return /^[\x00-\x20]*[jv&]/i.test(value) && /^(?:javascript|vbscript):/.test(plain(value));
+}
+
+/** `attribute`: the space before it goes too. */
+interface Cut {
+  start: number;
+  end: number;
+  attribute: boolean;
+}
+
+function findCuts(value: string): Cut[] {
+  const cuts: Cut[] = [];
+  const closings = new Map<string, { start: number; end: number } | null>();
+  let budget = 200_000 + 4 * value.length;
+
+  const closingTagEnd = (name: string, from: number): number | null => {
+    let known = closings.get(name);
+    if (known === undefined || (known !== null && known.start < from)) {
+      const closing = new RegExp(`</${name}(?=[\\t\\n\\f\\r />])[^>]*>`, 'gi');
+      closing.lastIndex = from;
+      const match = closing.exec(value);
+      known = match ? { start: match.index, end: closing.lastIndex } : null;
+      closings.set(name, known);
+    }
+    return known?.end ?? null;
+  };
+
+  for (const tag of value.matchAll(/<(?=(\/?)([a-z][^\t\n\f\r />]*))/gi)) {
+    const name = tag[2].toLowerCase();
+    const attributes = new Map<string, string>();
+    const found: { name: string; value: string; start: number; end: number; smuggles: boolean }[] = [];
+    const next =
+      /[\t\n\f\r /]*(?:(>)|(=?[^\t\n\f\r />=]+|=)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"([^"]*)"|'([^']*)'|([^\t\n\f\r >"'][^\t\n\f\r >]*))?)?)/dy;
+    next.lastIndex = tag.index + 1 + tag[1].length + tag[2].length;
+    let end: number | null = null;
+
+    for (let match = next.exec(value); match; match = next.exec(value)) {
+      if (--budget < 0) return cuts;
+      if (match[1]) {
+        end = next.lastIndex;
+        break;
+      }
+      const attribute = match[2].toLowerCase();
+      const content = match[3] ?? match[4] ?? match[5] ?? '';
+      if (!attributes.has(attribute)) attributes.set(attribute, content);
+      // `src=x/onerror=y` is one harmless value to a browser, but nobody writes it by accident.
+      const smuggles = /\/on[a-z]+=/i.test(match[5] ?? '');
+      found.push({ name: attribute, value: content, start: match.indices![2]![0], end: next.lastIndex, smuggles });
+    }
+
+    if (end === null) continue; // never closed, so a browser drops it
+
+    if (forbidsElement(name, (key) => attributes.get(key))) {
+      if (!tag[1] && ELEMENTS.has(name)) end = closingTagEnd(name, end) ?? end;
+      cuts.push({ start: tag.index, end, attribute: false });
+      continue;
+    }
+
+    for (const item of found) {
+      if (item.smuggles || forbidsAttribute(item.name, item.value)) cuts.push({ start: item.start, end: item.end, attribute: true });
+    }
+  }
+
+  return cuts;
+}
+
+/** The same search with every [[[...]]] taken out first, so a tag of ours in the middle of a word does not hide the word. */
+function findCutsBetweenTags(value: string): Cut[] {
+  const starts: [bare: number, original: number][] = [];
+  let bare = '';
+  let from = 0;
+  for (const tag of value.matchAll(/\[\[\[[^\r\n[\]]{1,500}]]]/g)) {
+    starts.push([bare.length, from]);
+    bare += value.slice(from, tag.index);
+    from = tag.index + tag[0].length;
+  }
+  if (starts.length === 0) return [];
+  starts.push([bare.length, from]);
+  bare += value.slice(from);
+
+  const original = (offset: number): number => {
+    const [bareStart, start] = starts.findLast(([at]) => at <= offset)!;
+    return start + offset - bareStart;
+  };
+  return findCuts(bare).map((cut) => ({ ...cut, start: original(cut.start), end: original(cut.end - 1) + 1 }));
+}
+
+/** Cuts can overlap (a script and its closing tag), and then count as one. */
+function applyCuts(value: string, cuts: Cut[]): { value: string; removed: number } {
+  const ranges = cuts.map(({ start, end, attribute }) => {
+    while (attribute && start > 0 && '\t\n\f\r /'.includes(value[start - 1])) start--;
+    return { start, end };
+  });
+  ranges.sort((a, b) => a.start - b.start || a.end - b.end);
+
+  let kept = '';
+  let from = 0;
+  let removed = 0;
+  for (const { start, end } of ranges) {
+    if (end > from) removed++;
+    if (start > from) kept += value.slice(from, start);
+    from = Math.max(from, end);
+  }
+  return { value: kept + value.slice(from), removed };
 }
 
 /**
- * Sanitize a single HTML string by stripping dangerous constructs:
- * - <script> tags (including content)
- * - Interactive/embeddable elements: <form>, <button>, <input>, <textarea>, <select>, <object>, <iframe>, <embed>
- * - Inline event handlers (on*)
- * - javascript: URIs (plain and HTML-entity-encoded)
- * - <meta http-equiv="refresh"> with javascript:/data: URIs
- * - javascript: inside CSS url()
- *
- * Returns { value, removed } where removed is the total number of
- * dangerous constructs that were stripped.
+ * Returns the string without what an overlay may not contain, every other
+ * character as typed, and how many pieces were removed.
  */
 export function sanitizeHtml(value: string): { value: string; removed: number } {
   let removed = 0;
 
-  const countAndReplace = (input: string, pattern: RegExp): string => {
-    // Reset lastIndex for stateful global regexes
-    pattern.lastIndex = 0;
-    const matches = input.match(pattern);
-    if (matches) removed += matches.length;
-    // Reset again before replace (match advances lastIndex)
-    pattern.lastIndex = 0;
-    return input.replace(pattern, '');
-  };
-
-  let result = countAndReplace(value, SCRIPT_TAG_PATTERN);
-  result = countAndReplace(result, FORM_TAG_PATTERN);
-  result = countAndReplace(result, BUTTON_TAG_PATTERN);
-  result = countAndReplace(result, TEXTAREA_TAG_PATTERN);
-  result = countAndReplace(result, OBJECT_TAG_PATTERN);
-  result = countAndReplace(result, SELECT_TAG_PATTERN);
-  result = countAndReplace(result, INPUT_TAG_PATTERN);
-  result = countAndReplace(result, IFRAME_TAG_PATTERN);
-  result = countAndReplace(result, IFRAME_SELFCLOSE_PATTERN);
-  result = countAndReplace(result, EMBED_TAG_PATTERN);
-  result = countAndReplace(result, EVENT_HANDLER_PATTERN);
-  result = countAndReplace(result, JAVASCRIPT_URI_PATTERN);
-
-  // Catch HTML-entity-encoded javascript: URIs (e.g. &#106;avascript:)
-  ENCODED_URI_PATTERN.lastIndex = 0;
-  result = result.replace(ENCODED_URI_PATTERN, (match, _prefix, attrValue) => {
-    const decoded = decodeHtmlEntities(attrValue);
-    const inner = decoded.replace(/^['"]|['"]$/g, '').trim();
-    if (/^\s*javascript\s*:/i.test(inner)) {
+  for (let pass = 0; pass < MAX_PASSES; pass++) {
+    value = value.replace(/url\s*\(\s*["']?\s*javascript\s*:[^)]*["']?\s*\)/gi, () => {
       removed++;
-      return '';
-    }
-    return match;
-  });
+      return 'url(about:blank)';
+    });
 
-  // Strip <meta http-equiv="refresh"> with javascript:/data: URIs
-  result = countAndReplace(result, META_REFRESH_PATTERN);
+    let cuts = findCuts(value);
+    if (cuts.length === 0) cuts = findCutsBetweenTags(value);
+    if (cuts.length === 0) return { value, removed };
+    const result = applyCuts(value, cuts);
+    value = result.value;
+    removed += result.removed;
+  }
 
-  // Strip javascript: inside CSS url()
-  CSS_JS_URL_PATTERN.lastIndex = 0;
-  const cssMatches = result.match(CSS_JS_URL_PATTERN);
-  if (cssMatches) removed += cssMatches.length;
-  CSS_JS_URL_PATTERN.lastIndex = 0;
-  result = result.replace(CSS_JS_URL_PATTERN, 'url(about:blank)');
-
-  return { value: result, removed };
+  // Forbidden pieces wrapped in forbidden pieces, dozens deep: not an overlay.
+  return { value: '', removed };
 }
 
 /**
