@@ -13,19 +13,17 @@
     </div>
   </div>
 
-  <div v-if="error" class="error">{{ error }}</div>
-
   <!-- Static Overlay Content -->
   <!-- Rendered via morphdom so existing DOM nodes are preserved across data updates.
        Give repeated elements a [[[choice.id]]] (or similar stable value) in data-key
        to unlock CSS transitions on foreach-rendered children. -->
-  <div v-else ref="staticContainer" class="overlay-static-root" />
+  <div ref="staticContainer" class="overlay-static-root" />
 
   <!-- Dynamic Alert Overlay -->
   <!-- Alert contents are morphed too, so live-updating alerts (e.g. poll.progress
        firing alert.triggered repeatedly) reuse data-key'd children instead of
        replacing them on every payload. -->
-  <div v-if="!error && currentAlert" class="alert-overlay">
+  <div v-if="currentAlert" class="alert-overlay">
     <div ref="alertContainer" class="alert-content" :id="`alert-content-${currentAlert.timestamp}`" />
   </div>
 </template>
@@ -95,17 +93,6 @@ const TWITCH_TAG_NAMES: ReadonlySet<string> = (() => {
   return names;
 })();
 
-let lastUpdate = 0;
-const MIN_INTERVAL = 16; // ~ 60fps
-
-function bump() {
-  const now = performance.now();
-  if (now - lastUpdate < MIN_INTERVAL) return;
-  lastUpdate = now;
-  // trigger a benign write-action to keep computed re-evaluations sane
-  data.value = { ...data.value };
-}
-
 const props = defineProps<{
   slug: string;
   token: string;
@@ -132,7 +119,6 @@ const compiledCssRaw = ref<string>('');
 // read each key through Vue's tracking proxy (OL-2612-031).
 const data = shallowRef<Record<string, any>>();
 const userLocale = ref<string>('en-US');
-const error = ref('');
 const templateTags = ref<string[]>([]);
 const eventStore = useEventsStore();
 const eventHandler = useEventHandler();
@@ -449,9 +435,6 @@ watch(
 // substitution).
 const cssOnFastPath = ref(false);
 const cssCompiledStatic = ref<string>('');
-
-// Stream live state — Twitch source controls are muted when offline
-const streamLive = ref(false);
 
 // Timer and random controls tick here, in the overlay. See useTickingControls.
 const ticking = useTickingControls(data);
@@ -1085,9 +1068,6 @@ onMounted(async () => {
     // Initialise user locale for pipe formatters
     userLocale.value = json.locale ?? 'en-US';
 
-    // Initialise stream live state
-    streamLive.value = json.stream_live ?? false;
-
     // Start local ticking for any timer controls that are currently running
     if (json.timer_states && typeof json.timer_states === 'object') {
       for (const [key, state] of Object.entries(json.timer_states)) {
@@ -1175,7 +1155,6 @@ onMounted(async () => {
     eventStore.addEvent(normalisedEvent);
     // Update template data
     data.value = { ...data.value, ...(normalisedEvent.raw?.event || {}) };
-    bump();
   });
 });
 
@@ -1272,11 +1251,6 @@ function setupAlertListener() {
   // Chat Makes Art: the whole round in every broadcast, in place of the one held.
   channel.listen('.chat_art.updated', handleChatArtUpdated);
 
-  // Listen for stream online/offline status
-  channel.listen('.stream.status', (event: any) => {
-    streamLive.value = Boolean(event.live);
-  });
-
   // Hard-reload when the template itself is saved
   channel.listen('.template.updated', (event: any) => {
     if (event.overlay_slug === props.slug) {
@@ -1368,7 +1342,6 @@ function handleCheckinsUpdated(event: any) {
   }
 
   data.value = withCheckinSlots(data.value, pins, count);
-  bump();
   // The globe is only re-synced when the compiled HTML changes, and with the
   // HUD and pin list off a checkin changes nothing in it: tell it directly.
   // Without this a real checkin stayed off the globe until the browser source
@@ -1401,13 +1374,11 @@ function handleTowerUpdated(event: any) {
     if (culprit) held = appendBlock(held, culprit, towerWindow.value);
 
     data.value = withTowerSlots(data.value, held, held.length ? Number(held[held.length - 1].position) : 0, toppleSlots(event.toppled, true));
-    bump();
 
     toppleHold = setTimeout(() => {
       toppleHold = null;
       if (!data.value || typeof data.value !== 'object') return;
       data.value = withTowerSlots(data.value, [], 0, toppleSlots(event.toppled, false));
-      bump();
     }, TOPPLE_HOLD_MS);
     return;
   }
@@ -1423,7 +1394,6 @@ function handleTowerUpdated(event: any) {
   }
 
   data.value = withTowerSlots(data.value, blocks, height);
-  bump();
 }
 
 /** A product demo's sample payload (see the `demo` prop). */
@@ -1491,7 +1461,6 @@ async function handleCheckinSample(event: MessageEvent): Promise<void> {
     const pins = sampleCheckinPins(Math.min(payload.count, checkinsWindow.value), Math.floor(Date.now() / 1000));
     data.value = withCheckinSlots(data.value, pins, pins.length);
   }
-  bump();
   // The globe is only re-synced when the compiled HTML changes, and with the
   // HUD and pin list off, pins alone change nothing in it: tell it directly.
   if (templateUsesGlobe.value) globeSlot.sync();
