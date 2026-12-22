@@ -244,12 +244,19 @@ describe('OverlayRenderer ticking controls on unmount', () => {
       random_controls: [{ key: 'dice', min: 1, max: 6, interval: 100 }],
     });
     const random = vi.spyOn(Math, 'random');
+    const setInterval = vi.spyOn(window, 'setInterval');
+    const clearInterval = vi.spyOn(window, 'clearInterval');
     await mountRenderer();
     await vi.waitFor(() => expect(text('.dice')).toMatch(/^[1-6]$/));
+
+    // A timer ticks every 250 ms; nothing else in the overlay uses that period.
+    const timerIds = setInterval.mock.results.filter((_, i) => setInterval.mock.calls[i][1] === 250).map((r) => r.value);
+    expect(timerIds).toHaveLength(1);
 
     app?.unmount();
     app = null;
 
+    expect(clearInterval.mock.calls.map(([id]) => id)).toEqual(expect.arrayContaining(timerIds));
     const calls = random.mock.calls.length;
     await advance(2000);
     expect(random.mock.calls.length).toBe(calls);
