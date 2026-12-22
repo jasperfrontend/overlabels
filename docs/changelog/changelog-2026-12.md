@@ -1,5 +1,25 @@
 # Changelog - December 2026
 
+## OL-2612-035 - December 22nd, 2026 - refactor(overlay): timer and random controls move out of the renderer
+
+The third structural step in cleaning up `OverlayRenderer.vue`, after the widget slots
+(OL-2612-032) and alerts (OL-2612-033). Timer and random controls tick in the overlay itself: the
+server sends a timer's state or a random control's range once, and the overlay counts and rolls on
+its own clock. That code had no tests on the client.
+
+- **Tests first.** A new test file runs the real renderer on a faked clock and pins today's
+  behaviour: count-up, a countdown stopping at 0, a count-to-a-moment that stops its interval when
+  it gets there, a paused timer that starts no interval, timers started and paused from a broadcast,
+  a List's expiry countdown that blanks when the expiry is cleared, random rolls in range on every
+  interval and with an upside-down range, a plain value stopping a roll, and everything stopping on
+  unmount. Eight deliberate breaks of the old renderer failed one test each.
+- **The code is now `useTickingControls`** (`composables/useTickingControls.ts`), moved byte for
+  byte. The renderer kept four call sites: it creates it, stops it on unmount, asks whether a key is
+  rolling (`isRandom`) and whether a List countdown already arrived (`hasTimer`). It went from 1,748
+  to 1,645 lines.
+- **Nothing on screen changes.** Checked in Chrome on the Follower Bowling demo: a count-up
+  counted, a count-to reached 0, a random control rolled all six values, and stopping each worked.
+
 ## OL-2612-033 - December 22nd, 2026 - refactor(overlay): alerts move out of the renderer, two alert bugs fixed
 
 The second structural step in cleaning up `OverlayRenderer.vue`, after the widget slots
