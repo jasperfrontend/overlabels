@@ -1,5 +1,16 @@
 # Changelog - December 2026
 
+## OL-2612-036 - December 22nd, 2026 - feat(overlay): add a Content-Security-Policy to the overlay page
+
+The hosted overlay page now tells the browser which scripts it may run: our own build, the page's
+one inline script, and Cloudflare's analytics. Overlays have always been display only, and the
+browser now holds them to it.
+
+- **Nothing to do for streamers.** The policy comes with the page, so it covers every overlay,
+  including ones saved long ago.
+- **Only script is restricted.** Styles, fonts, images and connections work as before, and so do
+  Lottie animations and everything Overlabels draws itself.
+
 ## OL-2612-035 - December 22nd, 2026 - refactor(overlay): timer and random controls move out of the renderer
 
 The third structural step in cleaning up `OverlayRenderer.vue`, after the widget slots

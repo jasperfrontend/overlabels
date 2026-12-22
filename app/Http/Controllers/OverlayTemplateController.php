@@ -30,6 +30,7 @@ use App\Support\BunnyFonts;
 use App\Support\Conditionals;
 use App\Support\HelpContext;
 use App\Support\ListItems;
+use App\Support\OverlayContentSecurityPolicy;
 use App\Support\OverlayMarkdown;
 use App\Support\ProductDesigner;
 use Exception;
@@ -39,6 +40,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -612,9 +614,11 @@ class OverlayTemplateController extends Controller
     {
         // Get token from fragment (handled by JavaScript)
         // The fragment (#token) isn't sent to the server, so we need JavaScript to handle it
-        return view('overlay.authenticate', [
-            'slug' => $slug,
-        ]);
+        $nonce = Str::random(32);
+
+        return response()
+            ->view('overlay.authenticate', ['slug' => $slug, 'nonce' => $nonce])
+            ->header('Content-Security-Policy', OverlayContentSecurityPolicy::forNonce($nonce));
     }
 
     /**
