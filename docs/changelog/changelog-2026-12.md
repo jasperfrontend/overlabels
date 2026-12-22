@@ -15,6 +15,8 @@ what the text looks like.
 - **Nobody's overlay changes.** Every saved overlay and every version in its history came through
   the new code byte for byte the same.
 - The editor and the server now run the same list of cases, so they cannot drift apart.
+- Credit to Ugur Celik (ucsurf) - [https://uc.surf](https://uc.surf) for safely reporting this vulnerability through 
+  the correct channel.
 
 ## OL-2612-036 - December 22nd, 2026 - feat(overlay): add a Content-Security-Policy to the overlay page
 
