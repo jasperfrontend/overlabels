@@ -1,5 +1,29 @@
 # Changelog - December 2026
 
+## OL-2612-033 - December 22nd, 2026 - refactor(overlay): alerts move out of the renderer, two alert bugs fixed
+
+The second structural step in cleaning up `OverlayRenderer.vue`, after the widget slots
+(OL-2612-032). Everything an overlay does with an alert lived in the renderer, spread over six
+places in the file: the queue alerts take turns in, the source an alert renders from, its styles
+and head, its sound and its voice.
+
+- **Tests first.** A new test file fires alerts at the real renderer and pins what happens today:
+  the alert renders with the overlay's data and its own head, its compiled CSS sits before its own
+  CSS, chat message fields are not encoded twice, targeting holds for alerts and for voices, alerts
+  take turns, the sound plays when an alert reaches the screen, a voice waits for its alert and
+  then for its delay, and an alert that arrived without its source fetches it. Six deliberate
+  breaks of the old renderer failed one test each.
+- **The alert code is now `useOverlayAlerts`** (`composables/useOverlayAlerts.ts`). It was cut out
+  of the renderer by line range rather than retyped; the only changes to it are eight names that
+  now come from the composable's options. The renderer keeps the element alerts render into, the
+  two channel listeners, one call at mount and one at unmount. It went from 2,250 to 1,748 lines.
+- **Fixed: an alert without CSS of its own wore the last alert's.** The old style tag was only
+  replaced when the new alert brought CSS. It is now removed every time, as the compiled CSS
+  already was.
+- **Fixed: a reloaded overlay could keep talking.** On unmount only the queue was cleared. A voice
+  still waiting for its delay played anyway, and the sound and voice already playing went on. When
+  an OBS browser source reloads, all three now stop.
+
 ## OL-2612-032 - December 22nd, 2026 - refactor(overlay): the six drawn widgets share one slot helper
 
 The first structural step in cleaning up `OverlayRenderer.vue`. The six widgets an overlay can draw
