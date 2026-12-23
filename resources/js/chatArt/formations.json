@@ -2,12 +2,13 @@
   "timeline": {
     "scatterEnd": 800,
     "splitStart": 3000,
-    "flyStart": 3800,
+    "splitEnd": 3800,
+    "flyStart": 4800,
     "flyPerTriangle": 1400,
     "flyStagger": 800,
-    "holdStart": 5800,
-    "exitStart": 12000,
-    "end": 13500
+    "holdStart": 6800,
+    "exitStart": 13000,
+    "end": 14500
   },
   "formations": [
     { "id": "sunflower", "name": "Sunflower", "rarity": "common" },

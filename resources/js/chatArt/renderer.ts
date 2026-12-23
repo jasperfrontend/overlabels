@@ -214,7 +214,7 @@ export function createArtRenderer(round: ArtRound, { batched = false }: ArtRende
   function stackPose(tri: PreparedTriangle, t: number, look: ArtLook, stage: Stage): Pose {
     const s = shapeAt(tri.shape, t, look, stage);
     const heading = fanHeading(shapes[tri.shape].points, tri.k, s.rotation);
-    const gap = t < T.splitStart ? 0 : easeOut(clamp01((t - T.splitStart) / (T.flyStart - T.splitStart))) * s.r * SPLIT_GAP;
+    const gap = t < T.splitStart ? 0 : easeOut(clamp01((t - T.splitStart) / (T.splitEnd - T.splitStart))) * s.r * SPLIT_GAP;
     return { x: s.x + Math.cos(heading) * gap, y: s.y + Math.sin(heading) * gap, angle: heading, length: s.r };
   }
 

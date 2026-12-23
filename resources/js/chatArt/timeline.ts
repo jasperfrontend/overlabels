@@ -10,6 +10,8 @@ export interface Timeline {
   scatterEnd: number;
   /** Act 2 starts: every polygon splits into its triangles. */
   splitStart: number;
+  /** The triangles have finished pulling apart. They keep circling until act 3. */
+  splitEnd: number;
   /** Act 3 starts: the triangles fly into the formation. */
   flyStart: number;
   /** How long one triangle's flight takes. */

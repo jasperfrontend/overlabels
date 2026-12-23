@@ -195,7 +195,7 @@ describe('timeline', () => {
   it('runs the five acts in order', () => {
     const marks = [0, TIMELINE.scatterEnd, TIMELINE.splitStart, TIMELINE.flyStart, TIMELINE.holdStart, TIMELINE.exitStart, TIMELINE.end];
     expect([...marks].sort((a, b) => a - b)).toEqual(marks);
-    expect(['spin', 'split', 'fly', 'hold', 'exit', 'done'].map((_, i) => actAt([1, 3000, 3800, 5800, 12000, 13500][i]))).toEqual([
+    expect(['spin', 'split', 'fly', 'hold', 'exit', 'done'].map((_, i) => actAt([1, 3000, 4800, 6800, 13000, 14500][i]))).toEqual([
       'spin',
       'split',
       'fly',
@@ -203,6 +203,29 @@ describe('timeline', () => {
       'exit',
       'done',
     ]);
+  });
+});
+
+describe('the split act', () => {
+  it('pulls the triangles apart, then holds them apart while they circle', () => {
+    const round: ArtRound = { seed: 5, formation: 'bloom', palette: PALETTE, shapes: [{ points: 6, color: 1, opacity: 1, chatter: 'a' }] };
+    // Each triangle's first corner is its tip; how far the tips sit from their shared middle is the gap.
+    const tips = (t: number) =>
+      frame(round, t)
+        .log.filter((l) => l.startsWith('m '))
+        .map((l) => l.split(' ').slice(1).map(Number));
+    const spread = (points: number[][]) => {
+      const x = points.reduce((sum, p) => sum + p[0], 0) / points.length;
+      const y = points.reduce((sum, p) => sum + p[1], 0) / points.length;
+      return Math.hypot(points[0][0] - x, points[0][1] - y);
+    };
+
+    const apart = tips(TIMELINE.splitEnd);
+    const later = tips(TIMELINE.flyStart - 1);
+    expect(TIMELINE.flyStart - TIMELINE.splitEnd).toBe(1000);
+    expect(spread(tips(TIMELINE.splitStart + 100))).toBeLessThan(spread(apart));
+    expect(spread(later)).toBeCloseTo(spread(apart), 2);
+    expect(later).not.toEqual(apart);
   });
 });
 

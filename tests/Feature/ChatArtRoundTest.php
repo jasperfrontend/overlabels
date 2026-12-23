@@ -361,6 +361,6 @@ test('the server reads the same catalogue the renderer does', function () {
         ->sort()->values()->all();
 
     expect(collect($ids)->sort()->values()->all())->toBe($files)
-        ->and(ChatArtCatalogue::revealSeconds())->toBe(13.5)
+        ->and(ChatArtCatalogue::revealSeconds())->toBe(14.5)
         ->and(array_column(ChatArtCatalogue::palettes(), 'id'))->toBe(['neon', 'candy', 'ocean', 'sunset', 'forest']);
 });
