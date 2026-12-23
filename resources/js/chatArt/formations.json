@@ -18,6 +18,9 @@
     { "id": "vortex", "name": "Vortex", "rarity": "common" },
     { "id": "galaxy", "name": "Galaxy", "rarity": "rare", "odds": 30 },
     { "id": "compass_rose", "name": "Compass Rose", "rarity": "common" },
-    { "id": "heart", "name": "Heart", "rarity": "rare", "odds": 60 }
+    { "id": "heart", "name": "Heart", "rarity": "rare", "odds": 60 },
+    { "id": "fireworks", "name": "Fireworks", "rarity": "candidate" },
+    { "id": "spirograph", "name": "Spirograph", "rarity": "candidate" },
+    { "id": "butterfly", "name": "Butterfly", "rarity": "candidate" }
   ]
 }

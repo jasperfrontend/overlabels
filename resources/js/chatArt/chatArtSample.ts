@@ -28,7 +28,7 @@ export interface SampleOptions {
   formation?: string;
 }
 
-/** The sample round at `now` (Unix seconds). Every formation gets its turn, rare ones included. */
+/** The sample round at `now` (Unix seconds). Every released formation gets its turn, rare ones included; candidates never do. */
 export function sampleRound(now: number, { start = 0, formation }: SampleOptions = {}): OverlayRound {
   const index = Math.floor((now - start) / SAMPLE_CYCLE);
   const roundStart = start + index * SAMPLE_CYCLE;
@@ -36,7 +36,7 @@ export function sampleRound(now: number, { start = 0, formation }: SampleOptions
   // A scene's rounds still differ from each other and from the last scene's.
   const variety = index + Math.floor(start);
   const palette = palettes.palettes[((variety % palettes.palettes.length) + palettes.palettes.length) % palettes.palettes.length];
-  const formations = catalogue.formations;
+  const formations = catalogue.formations.filter((f) => f.rarity !== 'candidate');
   const roll = seededStream(variety + 1);
 
   const shapes = CHATTERS.map((chatter, i) => ({

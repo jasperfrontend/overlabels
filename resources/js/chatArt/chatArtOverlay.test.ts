@@ -82,12 +82,13 @@ describe('the look', () => {
 });
 
 describe('the sample rounds', () => {
-  it('build a stack, then reveal it, and give every formation a turn', () => {
+  it('build a stack, then reveal it, and give every released formation a turn and no candidate', () => {
     expect(sampleRound(0.1).state).toBe('collecting');
     expect(sampleRound(SAMPLE_CYCLE - 0.5).state).toBe('revealing');
+    const released = FORMATION_CATALOGUE.filter((f) => f.rarity !== 'candidate').map((f) => f.id);
     const seen = new Set<string | null>();
     for (let i = 0; i < FORMATION_CATALOGUE.length; i++) seen.add(sampleRound(i * SAMPLE_CYCLE + SAMPLE_CYCLE - 0.5).formation);
-    expect(seen.size).toBe(FORMATION_CATALOGUE.length);
+    expect([...seen].sort()).toEqual(released.sort());
   });
 
   it('start from the first shape when a preview scene starts them, and fly into the formation it names', () => {
