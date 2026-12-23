@@ -27,8 +27,8 @@
   "ready_message": "Your chat can type !shape 5 3 right now. The art starts when the stack is full, or 30 seconds after the last shape.",
   "highlights": [
     "Every viewer adds one shape with !shape: a number of points and a color from the palette on screen.",
-    "When the stack is full, or chat goes quiet, the shapes spin, split into triangles and fly into one of nine formations.",
-    "Two rare formations turn up about once every 20 rounds, and the bot makes a big deal of them in chat."
+    "When the stack is full, or chat goes quiet, the shapes spin, split into triangles and fly into one of twelve formations.",
+    "Three rare formations turn up about once every 15 rounds, and the bot makes a big deal of them in chat."
   ],
   "pitch": {
     "meta_title": "Chat Makes Art - a Twitch chat game that turns shapes into art",
@@ -68,16 +68,16 @@
           "type": "stat",
           "stats": [
             {
-              "value": "9",
+              "value": "12",
               "label": "formations"
             }
           ],
-          "caption": "Seven to see every round, two rare finds"
+          "caption": "Nine that take turns, three rare finds"
         }
       },
       {
         "title": "A rare one, now and then",
-        "line": "The Galaxy and the Heart turn up at their own odds, and chat hears about it.",
+        "line": "The Galaxy, the Heart and the Butterfly turn up at their own odds, and chat hears about it.",
         "art": {
           "type": "chat",
           "lines": [

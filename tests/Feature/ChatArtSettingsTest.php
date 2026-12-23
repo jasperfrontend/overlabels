@@ -77,7 +77,7 @@ it('shows the rules, the palettes and the formations once installed', function (
             ->where('art.test_mode', false)
             ->where('art.palette_mode', 'random')
             ->has('art.palettes', 5)
-            ->has('art.formations', 9)
+            ->has('art.formations', 12)
             ->where('art.limits.budget_min', ChatArtService::BUDGET_MIN)
             ->where('art.limits.budget_max', ChatArtService::BUDGET_MAX)
             ->where('art.round', null)

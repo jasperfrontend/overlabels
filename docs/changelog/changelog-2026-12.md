@@ -1,5 +1,19 @@
 # Changelog - December 2026
 
+## OL-2612-039 - December 23rd, 2026 - feat(chat-art): three new formations, a longer split, and a new Bloom
+
+Chat Makes Art has three more things your chat's shapes can turn into.
+
+- **Fireworks** bursts in several places at once, and **Spirograph** draws a new looping figure every
+  round. Both take turns with the others.
+- **Butterfly** is a third rare find, about 1 round in 60.
+- **The split lasts longer.** Once the shapes have broken into triangles, they circle for a second
+  before flying into the formation. A reveal now takes 14.5 seconds.
+- **Bloom is rebuilt.** It often came out lopsided or thin, mostly in small rounds. It now lays even
+  layers of petals around a small heart.
+- If you saved your formation list earlier, switch the three new ones on in the settings. Refresh
+  the browser source in OBS once to get them.
+
 ## OL-2612-037 - December 22nd, 2026 - feat(overlay): sanitize overlays with an HTML parser instead of regexes
 
 Overlays are display only: no scripts, no handlers, no forms, no embedded pages. Until now a list of

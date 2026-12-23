@@ -1066,8 +1066,8 @@ Then: `php artisan help:build-index` (so local search sees it) and `php artisan 
   canvas. Default 200, range 30-600; the shape that goes over shrinks to what is left (minimum 3) and
   starts the reveal. Measured in OBS 33: 200 held about 37 fps worst case on a busy machine, 300+ fell
   to 32. The settings page carries the frame-rate sentence; keep it if the field moves.
-- **Formations**: seven commons dealt from a bag (`formation_bag` on the row, refilled so a new bag
-  never opens with the one just shown), Galaxy 1 in 30 and Heart 1 in 60 rolled first, odds in
+- **Formations**: nine commons dealt from a bag (`formation_bag` on the row, refilled so a new bag
+  never opens with the one just shown), Galaxy 1 in 30, Heart and Butterfly 1 in 60 each rolled first, odds in
   `resources/js/chatArt/formations.json` (shared by PHP via `ChatArtCatalogue`). The announcement goes
   through `BotChatOutbox` only when the bot is enabled and `BotModeratedChannels` says moderator;
   `ChatArtFormations::announcement()` and the overlay's `rareLine()` are the same sentence, pinned both sides.

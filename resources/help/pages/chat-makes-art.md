@@ -58,13 +58,15 @@ The word `shape` is yours to change on the settings page.
 
 ## Formations
 
-Seven formations take turns: Sunflower, Kaleidoscope, Bloom, Starburst, Snowflake, Vortex and Compass
-Rose. Chat sees each one before any of them comes back.
+Nine formations take turns: Sunflower, Kaleidoscope, Bloom, Starburst, Snowflake, Vortex, Compass
+Rose, Fireworks and Spirograph. Chat sees each one before any of them comes back.
 
-Two are rare and turn up by chance instead: the **Galaxy**, about 1 round in 30, and the **Heart**,
-about 1 round in 60. When one shows, the overlay and the bot both make a big deal of it.
+Three are rare and turn up by chance instead: the **Galaxy**, about 1 round in 30, and the **Heart**
+and the **Butterfly**, about 1 round in 60 each. When one shows, the overlay and the bot both make a
+big deal of it.
 
-You can switch any formation off on the settings page, as long as one of the seven stays on.
+You can switch any formation off on the settings page, as long as one of the nine stays on. If you
+saved your formation list before a new one arrived, switch the new one on there.
 
 ## The point budget
 
