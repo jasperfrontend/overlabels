@@ -126,6 +126,49 @@ test('live, one shape per chatter holds even with Test mode left on', function (
     expect(artRound($this->user)->shapes)->toHaveCount(1);
 });
 
+test('with more shapes allowed a chatter stops at their own limit, and others still add theirs', function () {
+    installArt($this->user, ['max_stack' => 10, 'multi_shape' => true, 'max_per_chatter' => 3]);
+    foreach (['3 1', '4 1', '5 1', '6 1'] as $args) {
+        shapeCommand($args, 'quietfox', '1');
+    }
+    shapeCommand('7 2', 'noodlebyte', '2');
+
+    $shapes = artRound($this->user)->shapes;
+    expect(array_column($shapes, 'chatter'))->toBe(['quietfox', 'quietfox', 'quietfox', 'noodlebyte'])
+        ->and(array_column($shapes, 'points'))->toBe([3, 4, 5, 7]);
+});
+
+test('the per chatter limit counts per stack, so the next round starts at zero', function () {
+    installArt($this->user, ['max_stack' => 3, 'multi_shape' => true, 'max_per_chatter' => 2]);
+    shapeCommand('3 1', 'quietfox', '1');
+    shapeCommand('4 1', 'quietfox', '1');
+    shapeCommand('5 1', 'noodlebyte', '2');
+    travelSeconds(ChatArtService::REVEAL_LEAD + ChatArtCatalogue::revealSeconds());
+
+    shapeCommand('6 1', 'quietfox', '1');
+
+    expect(artRound($this->user)->number)->toBe(2)
+        ->and(artRound($this->user)->shapes)->toHaveCount(1);
+});
+
+test('a chatter never fills a stack alone, whatever limit is stored', function () {
+    installArt($this->user, ['max_stack' => 3, 'multi_shape' => true, 'max_per_chatter' => 9]);
+    foreach (['3 1', '4 1', '5 1'] as $args) {
+        shapeCommand($args);
+    }
+
+    expect(artRound($this->user)->shapes)->toHaveCount(2)
+        ->and(artRound($this->user)->state)->toBe(ChatArtRound::COLLECTING);
+});
+
+test('the stored limit is not used while more shapes are switched off', function () {
+    installArt($this->user, ['multi_shape' => false, 'max_per_chatter' => 5]);
+    shapeCommand('3 1');
+    shapeCommand('4 1');
+
+    expect(artRound($this->user)->shapes)->toHaveCount(1);
+});
+
 test('a wrong command is ignored silently', function (string $args) {
     // Neon has six colors, so 7 is out of range.
     installArt($this->user, ['palette_mode' => 'fixed', 'fixed_palette' => 'neon']);

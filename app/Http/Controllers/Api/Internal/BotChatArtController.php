@@ -16,10 +16,10 @@ use Illuminate\Http\Request;
  * The bot is a thin relay: it sends the chatter and the words after the
  * command, and ChatArtService parses, validates and referees. The reply is
  * always null: the art speaks on the overlay, and a shape that does nothing
- * (a wrong command, a second shape, a closed gate, a reveal running) is
+ * (a wrong command, a shape over the limit, a closed gate, a reveal running) is
  * ignored silently (D4), because a reply per ignored command is itself spam.
  *
- * No cooldown anywhere: one shape per chatter per stack is the real limit,
+ * No cooldown anywhere: the shapes per chatter per stack are the real limit,
  * and a channel cooldown would drop most of a busy chat's shapes.
  */
 class BotChatArtController extends Controller

@@ -26,7 +26,8 @@ use Random\Randomizer;
  * broadcast. Nothing on screen decides.
  *
  * The round loop needs nobody at the keyboard:
- *   collecting - each `!shape` adds one shape (one per chatter, any number
+ *   collecting - each `!shape` adds one shape (one per chatter, or up to the
+ *                streamer's own limit when more are allowed; any number
  *                while Test mode plays offline) and restarts
  *                the idle timer. The reveal starts when the stack is full
  *                (max stack size), the point budget is spent, or the idle
@@ -60,6 +61,9 @@ final class ChatArtService
 
     public const int MAX_STACK_LIMIT = 20;
 
+    /** The lowest per-chatter limit that means anything more than the default of one. */
+    public const int PER_CHATTER_MIN = 2;
+
     public const int BUDGET_MIN = 30;
 
     /** 20 shapes of 30 points: the most a stack can hold anyway. */
@@ -76,6 +80,8 @@ final class ChatArtService
     public const array DEFAULTS = [
         'command' => self::DEFAULT_COMMAND,
         'max_stack' => 10,
+        'multi_shape' => false,
+        'max_per_chatter' => self::PER_CHATTER_MIN,
         'budget' => 200,
         'idle_seconds' => 30,
         'cooldown_seconds' => 0,
@@ -102,11 +108,11 @@ final class ChatArtService
 
     /**
      * A chatter's `!shape <points> <color> [opacity]`. Silent whatever
-     * happens (D4): a wrong command, a second shape from the same chatter, a
-     * closed gate or a running reveal change nothing and return null.
+     * happens (D4): a wrong command, a shape over the chatter's limit for this
+     * stack, a closed gate or a running reveal change nothing and return null.
      *
      * While Test mode plays offline, one chatter may add any number of shapes,
-     * so a streamer can fill a stack alone. Live, the rule holds even with
+     * so a streamer can fill a stack alone. Live, the limit holds even with
      * Test mode left on.
      *
      * @return array{points: int, color: int, opacity: float, chatter: string, at: float}|null the shape added
@@ -131,7 +137,8 @@ final class ChatArtService
             $this->advance($streamer, $round, $settings, $now, gateOpen: true);
 
             $shapes = $round->shapes ?? [];
-            $shape = $round->state === ChatArtRound::COLLECTING && ($alone || ! collect($shapes)->contains('chatter', $login))
+            $mine = collect($shapes)->where('chatter', $login)->count();
+            $shape = $round->state === ChatArtRound::COLLECTING && ($alone || $mine < self::perChatterLimit($settings))
                 ? self::parse($args, count($round->palette['colors'] ?? []))
                 : null;
             $left = self::pointsLeft($shapes, $settings['budget']);
@@ -439,6 +446,18 @@ final class ChatArtService
     }
 
     /**
+     * How many shapes one chatter may have in a stack: one, unless the
+     * streamer allows more. Always lower than the stack size, so a stack is
+     * never one chatter's alone, whatever is stored.
+     *
+     * @param  array{multi_shape: bool, max_per_chatter: int, max_stack: int}  $settings
+     */
+    public static function perChatterLimit(array $settings): int
+    {
+        return $settings['multi_shape'] ? max(1, min($settings['max_per_chatter'], $settings['max_stack'] - 1)) : 1;
+    }
+
+    /**
      * Points still free in a stack (budget.ts pointsLeft, the same rule).
      *
      * @param  list<array{points: int}>  $shapes
@@ -452,7 +471,7 @@ final class ChatArtService
      * The integration's settings with their defaults. A stored value out of
      * range falls back to the default rather than breaking a round.
      *
-     * @return array{command: string|null, max_stack: int, budget: int, idle_seconds: int, cooldown_seconds: int}&array<string, mixed>
+     * @return array{command: string|null, max_stack: int, multi_shape: bool, max_per_chatter: int, budget: int, idle_seconds: int, cooldown_seconds: int}&array<string, mixed>
      */
     public function settings(User $streamer): array
     {
@@ -465,6 +484,8 @@ final class ChatArtService
         return [
             'command' => is_string($command) && preg_match(self::COMMAND_PATTERN, $command) === 1 ? $command : null,
             'max_stack' => $int('max_stack', 1, self::MAX_STACK_LIMIT),
+            'multi_shape' => (bool) ($stored['multi_shape'] ?? self::DEFAULTS['multi_shape']),
+            'max_per_chatter' => $int('max_per_chatter', self::PER_CHATTER_MIN, self::MAX_STACK_LIMIT - 1),
             'budget' => $int('budget', self::BUDGET_MIN, self::BUDGET_MAX),
             'idle_seconds' => $int('idle_seconds', self::IDLE_MIN, self::IDLE_MAX),
             'cooldown_seconds' => $int('cooldown_seconds', 0, self::COOLDOWN_MAX),

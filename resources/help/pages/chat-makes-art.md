@@ -38,9 +38,9 @@ palette on screen.
 - `!shape 5 3` is a pentagon in color 3.
 - `!shape 12 4 40` adds a third number, from 5 to 100: how see-through the shape is. 100 is solid.
 
-Every viewer gets one shape per round. A command with a number out of range, a color the palette does
-not have, or a second shape from the same viewer does nothing, and the bot stays quiet about it, so
-chat is never flooded with error messages.
+Every viewer gets one shape per round, unless you allow more in the settings. A command with a number
+out of range, a color the palette does not have, or one shape more than a viewer is allowed does
+nothing, and the bot stays quiet about it, so chat is never flooded with error messages.
 
 The word `shape` is yours to change on the settings page.
 
@@ -83,6 +83,8 @@ On the [Chat Makes Art settings](/settings/integrations/chat-makes-art):
 
 - **Chat command.** The word after the `!`. Default `shape`.
 - **Shapes per round.** The art starts once the stack has this many shapes, 1 to 20. Default 10.
+- **Allow more than 1 shape per stack.** Off by default. Switch it on and set **Shapes per viewer**,
+  the most one viewer can add to a stack: from 2 up to one less than Shapes per round.
 - **Point budget.** See above. Default 200.
 - **Seconds to wait for the next shape.** How long the countdown bar runs after each shape. Default
   30.
@@ -93,7 +95,7 @@ On the [Chat Makes Art settings](/settings/integrations/chat-makes-art):
   to five palettes of your own, with 2 to 12 colors each. Saving one tells you when two colors look
   too much alike, or when your blend mode will hide the dark ones.
 - **Formations.** Which ones can show, and whether the bot names them in chat.
-- **Test mode.** Lets chat play while you are offline, with no limit of one shape per viewer.
+- **Test mode.** Lets chat play while you are offline, with no limit per viewer.
 
 A change applies from the next round. The round chat is building keeps what it was shown.
 

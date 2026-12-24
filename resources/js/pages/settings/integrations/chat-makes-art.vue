@@ -32,6 +32,8 @@ interface ArtData {
   test_mode: boolean;
   command: string | null;
   max_stack: number;
+  multi_shape: boolean;
+  max_per_chatter: number;
   budget: number;
   idle_seconds: number;
   cooldown_seconds: number;
@@ -45,6 +47,7 @@ interface ArtData {
   round: { state: 'collecting' | 'revealing' | 'cooldown'; number: number; shapes: number } | null;
   limits: {
     max_stack: number;
+    per_chatter_min: number;
     budget_min: number;
     budget_max: number;
     idle_min: number;
@@ -83,11 +86,19 @@ const word = computed(() => props.art.command ?? 'shape');
 // Game rules
 const rulesForm = useForm({
   max_stack: props.art.max_stack,
+  multi_shape: props.art.multi_shape,
+  max_per_chatter: props.art.max_per_chatter,
   budget: props.art.budget,
   idle_seconds: props.art.idle_seconds,
   cooldown_seconds: props.art.cooldown_seconds,
 });
 const saveRules = () => rulesForm.post(`${base}/rules`, { preserveScroll: true });
+
+const intro = computed(() => {
+  const shapes = props.art.multi_shape ? `up to ${props.art.max_per_chatter} shapes` : 'one shape';
+  const each = props.art.multi_shape ? 'each with ' : '';
+  return `Every viewer adds ${shapes} with !${word.value}, ${each}a number of points and a color from the palette on screen. When the stack is full, or nobody adds a shape for a while, the shapes turn into art.`;
+});
 
 // Palettes
 const choiceForm = useForm({
@@ -164,10 +175,7 @@ const roundLine = computed(() => {
 
     <SettingsLayout>
       <div class="space-y-6">
-        <HeadingSmall
-          title="Chat Makes Art"
-          :description="`Every viewer adds one shape with !${word}, a number of points and a color from the palette on screen. When the stack is full, or nobody adds a shape for a while, the shapes turn into art.`"
-        />
+        <HeadingSmall title="Chat Makes Art" :description="intro" />
 
         <ProductSettingsBack v-if="back" :back="back" />
 
@@ -212,7 +220,7 @@ const roundLine = computed(() => {
 
           <div class="space-y-2">
             <Label for="max_stack">Shapes per round</Label>
-            <p class="text-sm text-muted-foreground">The art starts as soon as the stack has this many shapes. One shape per viewer per round.</p>
+            <p class="text-sm text-muted-foreground">The art starts as soon as the stack has this many shapes.</p>
             <input
               id="max_stack"
               v-model.number="rulesForm.max_stack"
@@ -222,6 +230,28 @@ const roundLine = computed(() => {
               class="input-border h-10 w-32 px-3"
             />
             <p v-if="rulesForm.errors.max_stack" class="text-sm text-destructive">{{ rulesForm.errors.max_stack }}</p>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center gap-3">
+              <SettingSwitch id="multi_shape" v-model="rulesForm.multi_shape" label="Allow more than 1 shape per stack" />
+              <label for="multi_shape" class="cursor-pointer text-sm font-medium text-foreground">Allow more than 1 shape per stack</label>
+            </div>
+            <p class="text-sm text-muted-foreground">Switched off, every viewer adds one shape per round.</p>
+          </div>
+
+          <div v-if="rulesForm.multi_shape" class="space-y-2">
+            <Label for="max_per_chatter">Shapes per viewer</Label>
+            <p class="text-sm text-muted-foreground">The most one viewer can add to a stack. It has to be lower than Shapes per round.</p>
+            <input
+              id="max_per_chatter"
+              v-model.number="rulesForm.max_per_chatter"
+              type="number"
+              :min="art.limits.per_chatter_min"
+              :max="rulesForm.max_stack - 1"
+              class="input-border h-10 w-32 px-3"
+            />
+            <p v-if="rulesForm.errors.max_per_chatter" class="text-sm text-destructive">{{ rulesForm.errors.max_per_chatter }}</p>
           </div>
 
           <div class="space-y-2">

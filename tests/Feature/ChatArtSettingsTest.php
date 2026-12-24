@@ -74,6 +74,8 @@ it('shows the rules, the palettes and the formations once installed', function (
             ->component('settings/integrations/chat-makes-art')
             ->where('art.command', 'shape')
             ->where('art.budget', 200)
+            ->where('art.multi_shape', false)
+            ->where('art.max_per_chatter', ChatArtService::PER_CHATTER_MIN)
             ->where('art.test_mode', false)
             ->where('art.palette_mode', 'random')
             ->has('art.palettes', 5)
@@ -99,6 +101,28 @@ it('saves the game rules and refuses a budget out of range', function () {
         ->assertSessionHasErrors('budget');
 
     expect(app(ChatArtService::class)->settings($this->user)['budget'])->toBe(300);
+});
+
+it('saves more shapes per viewer, lower than the shapes per round', function () {
+    installChatArtForSettings($this->user);
+    $as = $this->actingAs($this->user);
+    $rules = fn (array $over) => $over + ['max_stack' => 6, 'budget' => 200, 'idle_seconds' => 30, 'cooldown_seconds' => 0, 'multi_shape' => true];
+    $url = '/settings/integrations/chat-makes-art/rules';
+
+    $as->post($url, $rules(['max_per_chatter' => 5]))->assertSessionHasNoErrors();
+    expect(chatArtSettingsOf($this->user))->toMatchArray(['multi_shape' => true, 'max_per_chatter' => 5]);
+
+    $as->post($url, $rules(['max_per_chatter' => 6]))
+        ->assertSessionHasErrors(['max_per_chatter' => 'Pick a number from 2 to 5, lower than Shapes per round.']);
+    $as->post($url, $rules(['max_per_chatter' => 1]))->assertSessionHasErrors('max_per_chatter');
+    $as->post($url, $rules(['max_per_chatter' => null]))->assertSessionHasErrors('max_per_chatter');
+    $as->post($url, $rules(['max_stack' => 2, 'max_per_chatter' => 2]))
+        ->assertSessionHasErrors(['max_per_chatter' => 'Set Shapes per round to 3 or more to allow more than one shape per viewer.']);
+    expect(chatArtSettingsOf($this->user))->toMatchArray(['max_stack' => 6, 'max_per_chatter' => 5]);
+
+    // Switched off, the number is kept as it was and not judged.
+    $as->post($url, $rules(['max_stack' => 2, 'multi_shape' => false, 'max_per_chatter' => null]))->assertSessionHasNoErrors();
+    expect(chatArtSettingsOf($this->user))->toMatchArray(['max_stack' => 2, 'multi_shape' => false, 'max_per_chatter' => 5]);
 });
 
 it('changes the command word through the service, which refuses two words', function () {

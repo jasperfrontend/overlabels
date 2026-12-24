@@ -43,6 +43,8 @@ class ChatArtSettingsController extends Controller
                 'test_mode' => (bool) $integration->test_mode,
                 'command' => $settings['command'],
                 'max_stack' => $settings['max_stack'],
+                'multi_shape' => $settings['multi_shape'],
+                'max_per_chatter' => $settings['max_per_chatter'],
                 'budget' => $settings['budget'],
                 'idle_seconds' => $settings['idle_seconds'],
                 'cooldown_seconds' => $settings['cooldown_seconds'],
@@ -61,6 +63,7 @@ class ChatArtSettingsController extends Controller
                 'round' => $round ? ['state' => $round->state, 'number' => $round->number, 'shapes' => count($round->shapes ?? [])] : null,
                 'limits' => [
                     'max_stack' => ChatArtService::MAX_STACK_LIMIT,
+                    'per_chatter_min' => ChatArtService::PER_CHATTER_MIN,
                     'budget_min' => ChatArtService::BUDGET_MIN,
                     'budget_max' => ChatArtService::BUDGET_MAX,
                     'idle_min' => ChatArtService::IDLE_MIN,
@@ -88,12 +91,27 @@ class ChatArtSettingsController extends Controller
     public function saveRules(Request $request): RedirectResponse
     {
         $this->integration($request->user());
+        // Switched off, the number is left as it was stored and not judged.
+        $multi = $request->boolean('multi_shape');
+        $highest = (int) $request->input('max_stack') - 1;
+        $range = $highest < ChatArtService::PER_CHATTER_MIN
+            ? 'Set Shapes per round to '.(ChatArtService::PER_CHATTER_MIN + 1).' or more to allow more than one shape per viewer.'
+            : 'Pick a number from '.ChatArtService::PER_CHATTER_MIN." to {$highest}, lower than Shapes per round.";
         $data = $request->validate([
             'max_stack' => ['required', 'integer', 'min:1', 'max:'.ChatArtService::MAX_STACK_LIMIT],
+            'multi_shape' => ['sometimes', 'boolean'],
+            'max_per_chatter' => $multi ? ['required', 'integer', 'min:'.ChatArtService::PER_CHATTER_MIN, 'lt:max_stack'] : ['exclude'],
             'budget' => ['required', 'integer', 'min:'.ChatArtService::BUDGET_MIN, 'max:'.ChatArtService::BUDGET_MAX],
             'idle_seconds' => ['required', 'integer', 'min:'.ChatArtService::IDLE_MIN, 'max:'.ChatArtService::IDLE_MAX],
             'cooldown_seconds' => ['required', 'integer', 'min:0', 'max:'.ChatArtService::COOLDOWN_MAX],
+        ], [
+            'max_per_chatter.required' => $range,
+            'max_per_chatter.min' => $range,
+            'max_per_chatter.lt' => $range,
         ]);
+        if (array_key_exists('multi_shape', $data)) {
+            $data['multi_shape'] = (bool) $data['multi_shape'];
+        }
         $this->art->saveSettings($request->user(), $data);
 
         return back()->with('success', 'Rules saved.');

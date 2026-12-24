@@ -1,5 +1,16 @@
 # Changelog - December 2026
 
+## OL-2612-040 - December 24th, 2026 - feat(chat-art): let viewers add more than one shape per stack
+
+In Chat Makes Art every viewer added one shape to a stack. You can now let them add more.
+
+- **A new switch** in the Chat Makes Art settings, under Game rules: "Allow more than 1 shape per
+  stack". It is off until you switch it on.
+- **You set the limit** with Shapes per viewer, from 2 up to one less than Shapes per round, so one
+  viewer can never fill a stack alone.
+- **Nothing else changes.** A shape over the limit is ignored without a message in chat, like any
+  other command that does nothing, and Test mode still has no limit while you are offline.
+
 ## OL-2612-039 - December 23rd, 2026 - feat(chat-art): three new formations, a longer split, and a new Bloom
 
 Chat Makes Art has three more things your chat's shapes can turn into.
