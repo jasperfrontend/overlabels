@@ -83,11 +83,17 @@ ADD --chmod=0755 https://github.com/mlocati/docker-php-extension-installer/relea
 #
 # uv is for Reverb. Without it Reverb runs on stream_select, which stops at
 # about 1,000 open connections; with it installed Reverb switches by itself.
+#
+# redis is pinned: 6.4.0 asks a new configure question that the installer above
+# does not answer, so every later answer shifts by one and the build fails with
+# "Cannot find php_phpser_api.h" (2026-12-24). Installer 2.13.4 has the same
+# fault (mlocati/docker-php-extension-installer issue 1414). Unpin together with
+# an installer bump that handles it.
 RUN install-php-extensions \
         uv \
         pcntl \
         pdo_pgsql \
-        redis \
+        redis-6.3.0 \
         intl \
         gd \
         bcmath \
