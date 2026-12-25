@@ -8,7 +8,8 @@ keywords: checkin, check in, globe, world map, pins, map, viewers map, checkin g
 ---
 
 Install [Chat Checkin from Products](/products/chat-checkin) (the Overlabels bot must be enabled in
-your channel) and viewers get one chat command:
+your channel - don't worry, we'll guide you through the process of getting the Overlabels bot on your
+stream) and viewers get one chat command:
 
 ```
 !checkin Rotterdam, NL

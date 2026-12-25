@@ -8,8 +8,9 @@ keywords: tower, stack, jenga, blocks, chat game, minigame, topple, collapse, re
 ---
 
 Install [Chat Tower from Products](/products/chat-tower) and you get the overlay, the integration
-and the record list in one click. The Overlabels bot must be enabled in your channel. Once it is
-installed you can also build your own overlay from the tags below.
+and the record list in one click. The Overlabels bot must be enabled in your channel. Don't worry,
+we'll guide you through installing the bot on your channel! Once it is installed you can also build
+your own overlay from the tags below if you feel adventurous.
 
 ## What chat can type
 
