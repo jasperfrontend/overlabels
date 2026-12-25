@@ -43,7 +43,7 @@ const props = defineProps<{
   // of the generic badge. A product without an icon keeps the badge.
   slug?: string;
   // An installed product's page gets around by its own strip (the slot), so
-  // the catalogue's rail stays off it.
+  // the catalogue's rail stays off it, and so does the visible title.
   installed?: boolean;
 }>();
 
@@ -123,7 +123,9 @@ const isActive = (key: string) => (props.category === null ? key === 'all' : key
     <slot name="strip" />
     <div class="p-4">
       <header class="mb-6 flex flex-col gap-2">
-        <div class="flex items-center gap-2">
+        <!-- An installed product's strip already shows its icon and name. -->
+        <h1 v-if="installed" class="sr-only">{{ heading }}</h1>
+        <div v-else class="flex items-center gap-2">
           <ProductIcon v-if="slug && hasProductIcon(slug)" :slug="slug" class="size-6 shrink-0 text-foreground" />
           <ProductBadge
             v-else

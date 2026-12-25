@@ -1,6 +1,7 @@
 import type { Component } from 'vue';
 import ChatCheckin from './ChatCheckin.vue';
 import ChatEmoteBubbles from './ChatEmoteBubbles.vue';
+import ChatMakesArt from './ChatMakesArt.vue';
 import ChatPlinko from './ChatPlinko.vue';
 import ChatTower from './ChatTower.vue';
 import DucknQuack from './DucknQuack.vue';
@@ -17,6 +18,7 @@ import TwitchChatOverlay from './TwitchChatOverlay.vue';
 export const PRODUCT_ICONS: Record<string, Component> = {
   'chat-checkin': ChatCheckin,
   'chat-emote-bubbles': ChatEmoteBubbles,
+  'chat-makes-art': ChatMakesArt,
   'chat-tower': ChatTower,
   'follower-bowling': FollowerBowling,
   'snow-overlay': SnowOverlay,
