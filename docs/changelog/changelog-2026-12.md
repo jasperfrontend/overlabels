@@ -1,5 +1,22 @@
 # Changelog - December 2026
 
+## OL-2612-041 - December 26th, 2026 - feat(products): one navigation strip over an installed product, with its settings on board
+
+Getting around a product you had installed was a mess. The designer had a button back to the
+product, the settings sat in another part of the site under Integrations, and each page had its own
+way out. Now every installed product has one bar at the top, and it stays there while you scroll.
+
+- **Overview, Design and Settings are tabs**, in the same spot on every page of the product. A
+  product without a designer or settings has no tab for it.
+- **Add to OBS is in the bar too**, on all three pages.
+- **Settings moved in with the product.** They are at `/products/<product>/settings` now. Old links
+  and bookmarks still work, and saving works the way it did.
+- **Chat Tower and Chat Checkin settings come with the product.** They show up under Integrations
+  once you have installed it, and not before. Connecting them by hand is gone, and the help pages
+  say so.
+- **Less around it.** The back links are gone, the designer starts higher on the page, and the list
+  of product categories no longer shows next to a product you already have.
+
 ## OL-2612-040 - December 24th, 2026 - feat(chat-art): let viewers add more than one shape per stack
 
 In Chat Makes Art every viewer added one shape to a stack. You can now let them add more.
