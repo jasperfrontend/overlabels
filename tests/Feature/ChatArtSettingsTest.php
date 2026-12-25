@@ -248,8 +248,8 @@ it('links the install page to the settings page, and the settings page back to b
     $this->actingAs($this->user)
         ->get('/products/chat-makes-art/settings')
         ->assertInertia(fn (Assert $page) => $page
-            ->where('back.installer', route('products.manage', 'chat-makes-art'))
-            ->where('back.designer', route('products.design', 'chat-makes-art')));
+            ->where('nav.tabs.0.url', route('products.manage', 'chat-makes-art'))
+            ->where('nav.tabs.1.url', route('products.design', 'chat-makes-art')));
 });
 
 it('refuses a settings link to a route that does not exist or takes parameters', function () {

@@ -12,7 +12,6 @@ use App\Services\ChatArt\ChatArtPalettes;
 use App\Services\ChatArt\ChatArtProduct;
 use App\Services\ChatArt\ChatArtService;
 use App\Support\ProductNav;
-use App\Support\ProductSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -76,8 +75,6 @@ class ChatArtSettingsController extends Controller
                 ],
             ],
             'nav' => ProductNav::forSlug($user, ChatArtProduct::SLUG),
-            // The buttons back to the install page and the designer.
-            'back' => ProductSettings::backFor('products.settings.chat-makes-art'),
         ]);
     }
 

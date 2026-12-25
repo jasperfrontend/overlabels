@@ -11,7 +11,6 @@ use App\Services\External\ExternalControlService;
 use App\Services\External\ExternalServiceRegistry;
 use App\Services\Geo\PlaceResolverService;
 use App\Support\ProductNav;
-use App\Support\ProductSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -50,8 +49,6 @@ class CheckinIntegrationController extends Controller
 
         return Inertia::render('settings/integrations/checkin', [
             'nav' => $nav,
-            // The links back to the install page and the designer.
-            'back' => ProductSettings::backFor('products.settings.chat-checkin'),
             'integration' => [
                 'connected' => $integration !== null,
                 'enabled' => (bool) ($integration?->enabled ?? false),

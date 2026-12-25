@@ -5,8 +5,8 @@ use App\Support\ProductSettings;
 
 /**
  * Every product with a settings page of its own links to it from the install
- * page, and the settings page finds its way back to that product's install
- * page and designer through the same manifest entry.
+ * page, through its manifest. The way back is the product's strip
+ * (ProductNavTest).
  */
 dataset('products with settings pages', [
     'chat-makes-art' => ['chat-makes-art', 'products.settings.chat-makes-art'],
@@ -16,17 +16,8 @@ dataset('products with settings pages', [
     'duckn-quack' => ['duckn-quack', 'products.settings.duckn-quack'],
 ]);
 
-it('links the install page to the settings page and back', function (string $slug, string $route) {
+it('links the install page to the settings page', function (string $slug, string $route) {
     $manifest = app(RecipeCatalog::class)->find($slug);
 
-    expect(ProductSettings::forInstallPage($manifest)['links'][0]['url'])->toBe(route($route))
-        ->and(ProductSettings::backFor($route))->toBe([
-            'name' => $manifest['name'],
-            'installer' => route('products.manage', $slug),
-            'designer' => route('products.design', $slug),
-        ]);
+    expect(ProductSettings::forInstallPage($manifest)['links'][0]['url'])->toBe(route($route));
 })->with('products with settings pages');
-
-it('gives a settings page no product links nobody declared', function () {
-    expect(ProductSettings::backFor('settings.integrations.kofi.show'))->toBeNull();
-});

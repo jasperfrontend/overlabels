@@ -5,7 +5,6 @@ import { CHECKIN_PRESETS } from '@/components/controls/controlPresets';
 import AppLayout from '@/layouts/AppLayout.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import ProductNavStrip from '@/components/ProductNavStrip.vue';
-import ProductSettingsBack from '@/components/ProductSettingsBack.vue';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
@@ -27,7 +26,6 @@ interface IntegrationData {
 
 const props = defineProps<{
   integration: IntegrationData;
-  back: { name: string; installer: string; designer: string | null } | null;
   nav: ProductNav;
 }>();
 
@@ -87,8 +85,6 @@ function formatDate(iso: string | null): string {
           <Badge v-if="integration.connected" variant="success">Connected</Badge>
           <Badge v-else variant="secondary">Not connected</Badge>
         </div>
-
-        <ProductSettingsBack v-if="back" :back="back" />
 
         <!-- Not connected: explain what this does -->
         <div v-if="!integration.connected" class="space-y-2 border border-sidebar-border bg-sidebar-accent p-4 text-sm text-foreground">

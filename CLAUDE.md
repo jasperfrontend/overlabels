@@ -1109,6 +1109,22 @@ Then: `php artisan help:build-index` (so local search sees it) and `php artisan 
   promise a strike; do not copy the dice formula into the designer to force one.
 - `postMessage` of a Vue prop throws DataCloneError (props are reactive proxies): send a JSON copy.
 
+### The strip over an installed product (Dec 26th 2026)
+
+- **Overview, Design and Settings of an installed product share one navigation bar**,
+  `ProductNavStrip.vue`, fed by `App\Support\ProductNav` as the `nav` prop. It is drawn before the
+  page's own padding so nothing below can move it. (`ProductStrip.vue` is the dashboard's row of
+  installed products, something else.) Do not add a "back to the product" link to any of the three.
+- **Tabs are derived, never listed per product**: Design needs a `designer` block AND its overlay still
+  there (the designer 404s without it), Settings needs the manifest's `settings` link. Only Overview
+  left = no tabs. Add to OBS adds the product's overlay, or the Alerts overlay for an alert product.
+- **A product's settings are at `/products/<slug>/settings`**, one literal route each
+  (`products.settings.<slug>`), because a manifest's settings link names a route without parameters.
+  The forms still save to `/settings/integrations/...`; only the old GETs redirect, with
+  `Route::get()`, since `Route::redirect()` answers every method and would swallow the saves.
+- **Chat Tower and Chat Checkin settings exist only with the product installed** (his decision):
+  not listed under Integrations and redirected to the install page without it.
+
 ### Live product demos (Nov 27th 2026)
 
 - **Chat Tower and Follower Bowling demo themselves with their REAL overlay**, on the homepage and

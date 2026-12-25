@@ -13,7 +13,6 @@ use App\Services\Ducks\DuckProduct;
 use App\Services\Ducks\DuckService;
 use App\Services\Ducks\DuckSupport;
 use App\Support\ProductNav;
-use App\Support\ProductSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -46,8 +45,6 @@ class DuckSettingsController extends Controller
 
         return Inertia::render('settings/integrations/ducks', [
             'nav' => ProductNav::forSlug($user, DuckProduct::SLUG),
-            // The links back to the install page and the designer.
-            'back' => ProductSettings::backFor('products.settings.duckn-quack'),
             'ducks' => [
                 'enabled' => (bool) $integration->enabled,
                 'test_mode' => (bool) $integration->test_mode,

@@ -42,6 +42,9 @@ const props = defineProps<{
   // The product's slug, so the heading wears the product's own icon in place
   // of the generic badge. A product without an icon keeps the badge.
   slug?: string;
+  // An installed product's page gets around by its own strip (the slot), so
+  // the catalogue's rail stays off it.
+  installed?: boolean;
 }>();
 
 const page = usePage<AppPageProps>();
@@ -145,7 +148,7 @@ const isActive = (key: string) => (props.category === null ? key === 'all' : key
              turning from a rule under the row into a rule beside the column.
              Real links with the filter in the URL, so a category can be
              shared and comes back on the back button. -->
-        <aside class="mb-6 border-b border-border pb-4 lg:mb-0 lg:w-52 lg:shrink-0 lg:border-r lg:border-b-0 lg:pr-6 lg:pb-0">
+        <aside v-if="!installed" class="mb-6 border-b border-border pb-4 lg:mb-0 lg:w-52 lg:shrink-0 lg:border-r lg:border-b-0 lg:pr-6 lg:pb-0">
           <!-- One sticky block for the menu and the line under it, so the two
                scroll as one. Sticky on the menu alone left the line behind. -->
           <div class="lg:sticky lg:top-6">

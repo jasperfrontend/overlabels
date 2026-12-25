@@ -4,7 +4,6 @@ import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import ProductNavStrip from '@/components/ProductNavStrip.vue';
-import ProductSettingsBack from '@/components/ProductSettingsBack.vue';
 import TestModeSwitch from '@/components/TestModeSwitch.vue';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
@@ -35,7 +34,7 @@ interface DucksData {
   spawn_pops_max: number;
 }
 
-const props = defineProps<{ ducks: DucksData; back: { name: string; installer: string; designer: string | null } | null; nav: ProductNav }>();
+const props = defineProps<{ ducks: DucksData; nav: ProductNav }>();
 
 const breadcrumbItems: BreadcrumbItem[] = [
   { title: 'Products', href: '/products' },
@@ -101,8 +100,6 @@ const roundLine = computed(() => {
           <Badge v-if="ducks.enabled" variant="success">On</Badge>
           <Badge v-else variant="secondary">Off</Badge>
         </div>
-
-        <ProductSettingsBack v-if="back" :back="back" />
 
         <div class="space-y-1 border border-sidebar-border bg-sidebar-accent p-4 text-sm text-foreground">
           <p class="font-medium">Right now</p>

@@ -36,7 +36,8 @@ function onDone(): void {
 </script>
 
 <template>
-  <div class="@container shrink-0 border-b border-sidebar-border/70 bg-sidebar">
+  <!-- Sticky: once the breadcrumb bar has scrolled away it stays at the top of the page. Under the dialogs and the help button. -->
+  <div class="product-nav-strip @container sticky top-0 z-30 shrink-0 border-b border-sidebar-border/70 bg-sidebar">
     <!-- One row when there is room. When there is not, the tabs get a row of
          their own under the name and the button. -->
     <div class="flex flex-wrap items-center gap-x-6 px-4 @2xl:h-14 @2xl:flex-nowrap">
@@ -78,3 +79,11 @@ function onDone(): void {
     </div>
   </div>
 </template>
+
+<style>
+/* Whatever the browser scrolls into view (Tab, Shift+Tab, an anchor) stops
+   below the strip instead of under it. Room for its two rows on a phone. */
+html:has(.product-nav-strip) {
+  scroll-padding-top: 7rem;
+}
+</style>

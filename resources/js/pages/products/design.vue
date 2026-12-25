@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { Eraser, Loader2, MapPin, MapPinOff, MessageSquarePlus, Pause, Play, RotateCcw } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AddToObsButton from '@/components/AddToObsButton.vue';
-import Heading from '@/components/Heading.vue';
 import ProductNavStrip from '@/components/ProductNavStrip.vue';
 import RekaToast from '@/components/RekaToast.vue';
 import ControlKnob from '@/components/controls/ControlKnob.vue';
@@ -840,16 +839,8 @@ const skinControl = computed(() => (props.skin_key ? (controls[props.skin_key] ?
     <ProductNavStrip v-if="nav" :nav="nav" active="design" />
 
     <div class="p-4">
-      <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <Heading
-          :title="`Design ${product.name}`"
-          description="Every change lands in the overlay as you make it - here and in OBS, at the same moment."
-          description-class="text-sm text-muted-foreground"
-        />
-        <div class="flex shrink-0 items-center gap-2">
-          <Link :href="`/products/${product.slug}/install`" class="btn btn-sm btn-cancel">Back to {{ product.name }}</Link>
-        </div>
-      </div>
+      <!-- The strip and the breadcrumb already say it on screen. -->
+      <h1 class="sr-only">Design {{ product.name }}</h1>
 
       <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
         <!-- Knobs -->
@@ -1093,7 +1084,7 @@ const skinControl = computed(() => (props.skin_key ? (controls[props.skin_key] ?
         </div>
 
         <!-- Preview -->
-        <div class="flex flex-col gap-2 lg:sticky lg:top-4">
+        <div class="flex flex-col gap-2 lg:sticky lg:top-[73px]">
           <!-- The sample chat is what sets the preview moving, so it gets a
                bar of its own joined to the stage: Play/Pause, a slider that
                takes the spare width, and the rate read out large. The readout
@@ -1283,6 +1274,8 @@ const skinControl = computed(() => (props.skin_key ? (controls[props.skin_key] ?
           <!-- The right padding keeps the last line clear of the help beacon,
                which is fixed to the bottom-right of every app page. -->
           <p class="pr-12 text-sm text-muted-foreground">
+            Every change lands in the overlay as you make it - here and in OBS, at the same moment.
+            <br />
             The real overlay, at {{ sourceSize.w }}&times;{{ sourceSize.h }} - the browser source size this look wants.
             <template v-if="has('sample_chat')">The chat in it is invented, so it reads the same whether or not you are live.</template>
             <template v-if="has('sample_checkins')">Sample checkins are invented viewers and only show here, never on stream.</template>

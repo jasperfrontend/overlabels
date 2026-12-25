@@ -5,7 +5,6 @@ import { Plus, Trash2, X } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import ProductNavStrip from '@/components/ProductNavStrip.vue';
-import ProductSettingsBack from '@/components/ProductSettingsBack.vue';
 import SettingSwitch from '@/components/SettingSwitch.vue';
 import TestModeSwitch from '@/components/TestModeSwitch.vue';
 import { ColorPicker } from '@/components/ui/color-picker';
@@ -59,7 +58,7 @@ interface ArtData {
   };
 }
 
-const props = defineProps<{ art: ArtData; back: { name: string; installer: string; designer: string | null } | null; nav: ProductNav }>();
+const props = defineProps<{ art: ArtData; nav: ProductNav }>();
 
 const base = '/settings/integrations/chat-makes-art';
 
@@ -177,8 +176,6 @@ const roundLine = computed(() => {
     <div class="p-4">
       <div class="max-w-4xl space-y-6">
         <HeadingSmall title="Chat Makes Art" :description="intro" />
-
-        <ProductSettingsBack v-if="back" :back="back" />
 
         <div class="space-y-1 border border-sidebar-border bg-sidebar-accent p-4 text-sm text-foreground">
           <p class="font-medium">Right now</p>
