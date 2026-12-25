@@ -1380,9 +1380,12 @@ clobbered by a checkout, a stash, or a branch switch that a later step needs to 
   SKIPPED (with the reason), writes `remedy.md` beside the audit and a NEW claim. Shipped `claim.md`
   and `audit.md` are never edited; every correction is a new claim citing the old one inline. Remy
   commits locally and never pushes; his claim is unaudited until `/sally` runs on it.
-- **`/settle <ID>` is the standard way both run (Jasper, 2026-11-20)**, and `/deploy` starts it after
-  pushing any commit with a `Changelog:` trailer: Sally once, Remy once on her findings, act on Remy
-  only if he found something broken, fix leftovers by hand, commit locally, never push. One pass per
+- **`/settle <ID>` is the standard way both run (Jasper, 2026-11-20)**, and `/deploy` starts it
+  BEFORE it pushes a commit with a `Changelog:` trailer (2026-12-26): Sally once, Remy once on her
+  findings, act on Remy only if he found something broken, fix leftovers by hand, all committed
+  locally. Then one push carries the change, the audit and the remedy together; if settling touched
+  anything outside `docs/changelog/`, the gate runs again first. Still advisory: no finding, and no
+  agent that fails to run, stops the push. One pass per
   ID: Remy's own claims and `(settles <ID>)` fixes are never settled again. That is what keeps the
   claim loop closed. The skill is `~/.claude/skills/settle/SKILL.md`.
 - **The prose changelog is separate and keeps its higher bar: only a real feature, a big refactor

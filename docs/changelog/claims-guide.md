@@ -206,15 +206,16 @@ Four mechanical checks, no judgment, red gate = no push:
 3. That folder's ID is in the commit trailer as `Changelog: <ID>`.
 4. Surface covers every path in the diff.
 
-`/ship` never assesses whether a claim is **true**. That is the audit agent's job, and it happens
-after the push.
+`/ship` never assesses whether a claim is **true**. That is the audit agent's job. Since
+2026-12-26 it happens before the push, so the audit and the remedy ship with the change.
 
 ## What the audit agent does
 
 **Scrutinize Sally is advisory. She never gates a deploy** (decided 2026-09-17). A gate would block
 prod on an LLM verdict, an API outage or a rate limit, to guard against a failure the diff review
 already catches; and the claims she can actually check, `[code]` and `[test]`, are the mechanical
-half. She inspects the building and files a report. The sale goes through regardless.
+half. She inspects the building and files a report. The sale goes through regardless. `/deploy` runs
+her on the final local commit and waits for her report, but no finding stops the push.
 
 When she runs, she reads one `claim.md` cold - no session, no memory - resolves the commit from the
 trailer, and writes `audit.md` beside the claim with a verdict per claim (CONFIRMED, CONTRADICTED,
@@ -268,5 +269,5 @@ resolves each finding to one of three outcomes, recorded in `remedy.md` beside t
 
 **Shipped `claim.md` and `audit.md` files are never edited.** Every correction is a NEW claim whose
 lines cite the old one inline (`corrects OL-2609-060 C7, audit F1`), so the record only grows. The
-spawning session commits his work locally; it reaches prod only through `/ship`, and his new claim
-is unaudited until `/sally <NEW-ID>` runs in a fresh session. Sally, Remy, Sally: that is the loop.
+spawning session commits his work locally, and `/deploy` pushes it together with the change it
+remedies. His new claim is not audited in turn: one Sally and one Remy per change.
