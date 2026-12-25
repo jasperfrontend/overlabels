@@ -215,7 +215,9 @@ Four mechanical checks, no judgment, red gate = no push:
 prod on an LLM verdict, an API outage or a rate limit, to guard against a failure the diff review
 already catches; and the claims she can actually check, `[code]` and `[test]`, are the mechanical
 half. She inspects the building and files a report. The sale goes through regardless. `/deploy` runs
-her on the final local commit and waits for her report, but no finding stops the push.
+her on the final local commit and waits for her report. No finding stops the push, but a run that did
+not happen does: if Sally or Remy cannot run, for whatever reason, `/deploy` does not push (Jasper,
+2026-12-26).
 
 When she runs, she reads one `claim.md` cold - no session, no memory - resolves the commit from the
 trailer, and writes `audit.md` beside the claim with a verdict per claim (CONFIRMED, CONTRADICTED,

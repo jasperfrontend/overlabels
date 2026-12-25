@@ -1384,8 +1384,9 @@ clobbered by a checkout, a stash, or a branch switch that a later step needs to 
   BEFORE it pushes a commit with a `Changelog:` trailer (2026-12-26): Sally once, Remy once on her
   findings, act on Remy only if he found something broken, fix leftovers by hand, all committed
   locally. Then one push carries the change, the audit and the remedy together; if settling touched
-  anything outside `docs/changelog/`, the gate runs again first. Still advisory: no finding, and no
-  agent that fails to run, stops the push. One pass per
+  anything outside `docs/changelog/`, the gate runs again first. What they find is
+  advisory and never stops the push, but **they must have run: if Sally or Remy cannot run, for
+  whatever reason (credits, a limit, an outage), there is no deploy** (Jasper, 2026-12-26). One pass per
   ID: Remy's own claims and `(settles <ID>)` fixes are never settled again. That is what keeps the
   claim loop closed. The skill is `~/.claude/skills/settle/SKILL.md`.
 - **The prose changelog is separate and keeps its higher bar: only a real feature, a big refactor
