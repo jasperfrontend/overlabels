@@ -27,6 +27,7 @@ use App\Services\Recipes\RecipeInstaller;
 use App\Support\BunnyFonts;
 use App\Support\OverlayMarkdown;
 use App\Support\ProductDesigner;
+use App\Support\ProductNav;
 use App\Support\ProductSettings;
 use App\Support\ProductSetup;
 use App\Support\ServiceConnections;
@@ -419,6 +420,8 @@ class ProductController extends Controller
             // its overlay's history.
             'back' => $instance && ($back = app(ProductUpgrade::class)->backPlan($instance)) ? ['to' => $back['to']] : null,
             'installed' => $installed,
+            // The strip under the breadcrumb. Null before the install.
+            'nav' => ProductNav::for($user, $manifest, $instance),
             // The chat overlay's redacted-messages setting (`!hide`), for the
             // card that points at /settings/chat. Null for every other
             // product, and before install.
@@ -558,6 +561,7 @@ class ProductController extends Controller
 
         $props = [
             'product' => ['slug' => $manifest['slug'], 'name' => $manifest['name']],
+            'nav' => ProductNav::for($user, $manifest, $instance),
             'overlay' => ['id' => $template->id, 'name' => $template->name, 'slug' => $template->slug],
             'preview_url' => ProductDesigner::previewUrl($template, ProductDesigner::previewToken($user)),
             'presets' => ProductDesigner::presets($designer),

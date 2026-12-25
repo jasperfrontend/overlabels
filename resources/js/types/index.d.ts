@@ -260,6 +260,26 @@ export interface WhatsNew {
   canUndo: boolean;
 }
 
+/** One page of an installed product, on its strip. */
+export interface ProductNavTab {
+  key: 'overview' | 'design' | 'settings';
+  label: string;
+  url: string;
+}
+
+/** The strip on an installed product's own pages (ProductNavStrip). Built by App\Support\ProductNav. */
+export interface ProductNav {
+  slug: string;
+  name: string;
+  category: string | null;
+  /** The service an alert product connects, for its logo. */
+  service: string | null;
+  /** Empty when Overview is the only page it has. */
+  tabs: ProductNavTab[];
+  /** What Add to OBS adds; null when there is nothing to add. */
+  obs: { template: { id: number; name: string; slug: string }; loaded: boolean; hint: string | null } | null;
+}
+
 /** A product this account has installed. Built by DashboardController::installedProducts(). */
 export interface InstalledProduct {
   slug: string;

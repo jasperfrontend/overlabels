@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ArrowRight, Check, Download, ExternalLink, EyeOff, Settings2, Sliders, Trash2 } from '@lucide/vue';
-import type { AppPageProps } from '@/types';
+import type { AppPageProps, ProductNav } from '@/types';
 import { urlWithTab } from '@/composables/useAddressableTabs';
 import { useConfirm } from '@/composables/useConfirm';
 import { withLastMileHint } from '@/composables/useUiMode';
@@ -16,6 +16,7 @@ import ProductServices from '@/components/ProductServices.vue';
 import type { ProductService } from '@/components/ProductServices.vue';
 import AddToObsButton from '@/components/AddToObsButton.vue';
 import AlertsOverlayPanel, { type AlertsOverlayState } from '@/components/AlertsOverlayPanel.vue';
+import ProductNavStrip from '@/components/ProductNavStrip.vue';
 import ProductRailStep from '@/components/ProductRailStep.vue';
 import { productMoves, type MoveKey, type Moves } from '@/utils/productMoves';
 import { SERVICE_LABELS, serviceLabel } from '@/utils/services';
@@ -159,6 +160,8 @@ interface Upgrade {
 const props = defineProps<{
   product: Product;
   installed: Installed | null;
+  /** The strip over an installed product's pages. Null before the install. */
+  nav: ProductNav | null;
   /**
    * True on the one view that ended this product's setup flow, and never
    * again: the server computes it from the flow it is ending.
@@ -455,10 +458,10 @@ let recheckTimer: ReturnType<typeof setTimeout> | null = null;
 function recheck(): void {
   if (recheckTimer) clearTimeout(recheckTimer);
   router.reload({
-    only: ['installed'],
+    only: ['installed', 'nav'],
     onSuccess: () => {
       if (obsDone.value) return;
-      recheckTimer = setTimeout(() => router.reload({ only: ['installed'] }), 4000);
+      recheckTimer = setTimeout(() => router.reload({ only: ['installed', 'nav'] }), 4000);
     },
   });
 }
@@ -480,7 +483,7 @@ function onReturn(): void {
   const now = Date.now();
   if (now - lastReturnCheck < 5000) return;
   lastReturnCheck = now;
-  router.reload({ only: ['installed'] });
+  router.reload({ only: ['installed', 'nav'] });
 }
 
 onMounted(() => {
@@ -687,6 +690,10 @@ async function uninstall(): Promise<void> {
     :slug="product.slug"
     :lead="product.description"
   >
+    <template v-if="nav" #strip>
+      <ProductNavStrip :nav="nav" active="overview" @done="recheck" />
+    </template>
+
     <!-- The product's own column keeps the measure it was written for; the
          layout's grid is wider than a page of prose wants to be. -->
     <div class="max-w-4xl">
@@ -958,7 +965,7 @@ async function uninstall(): Promise<void> {
                       and the alert itself needs nothing added.
                     </p>
                   </div>
-                  <AlertsOverlayPanel :state="yourOverlays.alerts_overlay" :reload="['installed']" class="w-full sm:max-w-xl" />
+                  <AlertsOverlayPanel :state="yourOverlays.alerts_overlay" :reload="['installed', 'nav']" class="w-full sm:max-w-xl" />
                 </template>
 
                 <!-- A real test event, from the service's own site, opened in a

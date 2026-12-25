@@ -5,13 +5,14 @@ import { Plus, Trash2, X } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
+import ProductNavStrip from '@/components/ProductNavStrip.vue';
 import ProductSettingsBack from '@/components/ProductSettingsBack.vue';
 import SettingSwitch from '@/components/SettingSwitch.vue';
 import TestModeSwitch from '@/components/TestModeSwitch.vue';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { type BreadcrumbItem } from '@/types';
+import { type BreadcrumbItem, type ProductNav } from '@/types';
 
 interface Palette {
   id: string;
@@ -59,7 +60,7 @@ interface ArtData {
   };
 }
 
-const props = defineProps<{ art: ArtData; back: { name: string; installer: string; designer: string | null } | null }>();
+const props = defineProps<{ art: ArtData; back: { name: string; installer: string; designer: string | null } | null; nav: ProductNav | null }>();
 
 const base = '/settings/integrations/chat-makes-art';
 
@@ -171,6 +172,7 @@ const roundLine = computed(() => {
 
 <template>
   <AppLayout :breadcrumbs="breadcrumbItems">
+    <ProductNavStrip v-if="nav" :nav="nav" active="settings" />
     <Head title="Chat Makes Art Settings" />
 
     <SettingsLayout>

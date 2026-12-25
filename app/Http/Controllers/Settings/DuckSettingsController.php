@@ -12,6 +12,7 @@ use App\Services\Ducks\DuckPondGate;
 use App\Services\Ducks\DuckProduct;
 use App\Services\Ducks\DuckService;
 use App\Services\Ducks\DuckSupport;
+use App\Support\ProductNav;
 use App\Support\ProductSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,6 +45,7 @@ class DuckSettingsController extends Controller
         $have = BotBuiltin::where('user_id', $user->id)->whereIn('command', ['duck', 'pop', 'quack'])->pluck('command')->all();
 
         return Inertia::render('settings/integrations/ducks', [
+            'nav' => ProductNav::forSlug($user, DuckProduct::SLUG),
             // The links back to the install page and the designer.
             'back' => ProductSettings::backFor('settings.integrations.ducks.show'),
             'ducks' => [

@@ -8,6 +8,7 @@ use App\Models\TowerBlock;
 use App\Services\External\ExternalControlService;
 use App\Services\External\ExternalServiceRegistry;
 use App\Services\Tower\TowerService;
+use App\Support\ProductNav;
 use App\Support\ProductSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,6 +24,8 @@ use Inertia\Response;
  */
 class TowerIntegrationController extends Controller
 {
+    public const string PRODUCT_SLUG = 'chat-tower';
+
     public function __construct(
         private readonly ExternalControlService $controlService,
         private readonly TowerService $tower,
@@ -39,6 +42,7 @@ class TowerIntegrationController extends Controller
         $settings = $integration?->settings ?? [];
 
         return Inertia::render('settings/integrations/tower', [
+            'nav' => ProductNav::forSlug($user, self::PRODUCT_SLUG),
             // The links back to the install page and the designer.
             'back' => ProductSettings::backFor('settings.integrations.tower.show'),
             'integration' => [

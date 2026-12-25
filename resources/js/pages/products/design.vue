@@ -6,6 +6,7 @@ import { Eraser, Loader2, MapPin, MapPinOff, MessageSquarePlus, Pause, Play, Rot
 import AppLayout from '@/layouts/AppLayout.vue';
 import AddToObsButton from '@/components/AddToObsButton.vue';
 import Heading from '@/components/Heading.vue';
+import ProductNavStrip from '@/components/ProductNavStrip.vue';
 import RekaToast from '@/components/RekaToast.vue';
 import ControlKnob from '@/components/controls/ControlKnob.vue';
 import { angleColorKeys } from '@/utils/angleKnob';
@@ -13,7 +14,7 @@ import { SAMPLE_CHECKINS_MAX } from '@/utils/checkinSample';
 import { SAMPLE_DUCKS_DEFAULT, SAMPLE_DUCKS_MAX, SAMPLE_DUCKS_MIN } from '@/ducks/duckSample';
 import { type ConditionSubject, disabledReason } from '@/utils/controlConditions';
 import { stageFor, type StageSize } from '@/utils/designerStage';
-import type { AppPageProps, BreadcrumbItem, ForeachCaps } from '@/types';
+import type { AppPageProps, BreadcrumbItem, ForeachCaps, ProductNav } from '@/types';
 
 interface Choice {
   value: string;
@@ -65,6 +66,7 @@ interface Scene {
 
 const props = defineProps<{
   product: { slug: string; name: string };
+  nav: ProductNav | null;
   overlay: { id: number; name: string; slug: string };
   preview_url: string;
   presets: Preset[];
@@ -835,6 +837,8 @@ const skinControl = computed(() => (props.skin_key ? (controls[props.skin_key] ?
   <Head :title="`Design ${product.name}`" />
 
   <AppLayout :breadcrumbs="breadcrumbs">
+    <ProductNavStrip v-if="nav" :nav="nav" active="design" />
+
     <div class="p-4">
       <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
         <Heading

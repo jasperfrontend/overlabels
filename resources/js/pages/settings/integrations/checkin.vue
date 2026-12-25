@@ -5,11 +5,12 @@ import { CHECKIN_PRESETS } from '@/components/controls/controlPresets';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
+import ProductNavStrip from '@/components/ProductNavStrip.vue';
 import ProductSettingsBack from '@/components/ProductSettingsBack.vue';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { type BreadcrumbItem } from '@/types';
+import { type BreadcrumbItem, type ProductNav } from '@/types';
 import { useConfirm } from '@/composables/useConfirm';
 
 const { confirm } = useConfirm();
@@ -28,6 +29,7 @@ interface IntegrationData {
 const props = defineProps<{
   integration: IntegrationData;
   back: { name: string; installer: string; designer: string | null } | null;
+  nav: ProductNav | null;
 }>();
 
 const breadcrumbItems: BreadcrumbItem[] = [
@@ -73,6 +75,7 @@ function formatDate(iso: string | null): string {
 
 <template>
   <AppLayout :breadcrumbs="breadcrumbItems">
+    <ProductNavStrip v-if="nav" :nav="nav" active="settings" />
     <Head title="Chat Checkin Integration" />
 
     <SettingsLayout>

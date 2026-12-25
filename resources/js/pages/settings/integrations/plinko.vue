@@ -3,15 +3,17 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
+import ProductNavStrip from '@/components/ProductNavStrip.vue';
 import ProductSettingsBack from '@/components/ProductSettingsBack.vue';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
-import { type BreadcrumbItem } from '@/types';
+import { type BreadcrumbItem, type ProductNav } from '@/types';
 
 const props = defineProps<{
   /** The word the board listens for, without its `!`. */
   plinkoCommand: string;
   back: { name: string; installer: string; designer: string | null } | null;
+  nav: ProductNav | null;
 }>();
 
 const breadcrumbItems: BreadcrumbItem[] = [
@@ -36,6 +38,7 @@ function save() {
 
 <template>
   <AppLayout :breadcrumbs="breadcrumbItems">
+    <ProductNavStrip v-if="nav" :nav="nav" active="settings" />
     <Head title="Plinko settings" />
 
     <SettingsLayout>

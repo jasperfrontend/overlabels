@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\External\ExternalControlService;
 use App\Services\External\ExternalServiceRegistry;
 use App\Services\Geo\PlaceResolverService;
+use App\Support\ProductNav;
 use App\Support\ProductSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,6 +24,8 @@ use Inertia\Response;
  */
 class CheckinIntegrationController extends Controller
 {
+    public const string PRODUCT_SLUG = 'chat-checkin';
+
     public function __construct(
         private readonly ExternalControlService $controlService,
         private readonly PlaceResolverService $resolver,
@@ -39,6 +42,7 @@ class CheckinIntegrationController extends Controller
         $settings = $integration?->settings ?? [];
 
         return Inertia::render('settings/integrations/checkin', [
+            'nav' => ProductNav::forSlug($user, self::PRODUCT_SLUG),
             // The links back to the install page and the designer.
             'back' => ProductSettings::backFor('settings.integrations.checkin.show'),
             'integration' => [
@@ -124,7 +128,7 @@ class CheckinIntegrationController extends Controller
     private function productInstalled(User $user): bool
     {
         return RecipeInstance::where('user_id', $user->id)
-            ->whereHas('recipe', fn ($q) => $q->where('slug', 'chat-checkin'))
+            ->whereHas('recipe', fn ($q) => $q->where('slug', self::PRODUCT_SLUG))
             ->exists();
     }
 

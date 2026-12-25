@@ -116,6 +116,8 @@ const isActive = (key: string) => (props.category === null ? key === 'all' : key
 
 <template>
   <AppLayout :breadcrumbs="breadcrumbs">
+    <!-- An installed product's own strip: above the padding, like on its Design and Settings pages. -->
+    <slot name="strip" />
     <div class="p-4">
       <header class="mb-6 flex flex-col gap-2">
         <div class="flex items-center gap-2">
