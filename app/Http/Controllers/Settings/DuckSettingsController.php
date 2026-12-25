@@ -20,7 +20,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Duck'n Quack's settings, at /settings/integrations/ducks: Test mode, the
+ * Duck'n Quack's settings, at /products/duckn-quack/settings: Test mode, the
  * fake-duck options and auto-spawn. Like Chat Plinko's, the page only exists
  * for an account that has the product installed, and the integrations
  * overview lists it on the same condition. Everything here is also reachable
@@ -47,7 +47,7 @@ class DuckSettingsController extends Controller
         return Inertia::render('settings/integrations/ducks', [
             'nav' => ProductNav::forSlug($user, DuckProduct::SLUG),
             // The links back to the install page and the designer.
-            'back' => ProductSettings::backFor('settings.integrations.ducks.show'),
+            'back' => ProductSettings::backFor('products.settings.duckn-quack'),
             'ducks' => [
                 'enabled' => (bool) $integration->enabled,
                 'test_mode' => (bool) $integration->test_mode,

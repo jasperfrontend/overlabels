@@ -8,9 +8,8 @@ keywords: tower, stack, jenga, blocks, chat game, minigame, topple, collapse, re
 ---
 
 Install [Chat Tower from Products](/products/chat-tower) and you get the overlay, the integration
-and the record list in one click. Or connect it by hand at
-[Settings - Integrations - Chat Tower](/settings/integrations/tower) (the Overlabels bot must be
-enabled in your channel) and build your own overlay from the tags below.
+and the record list in one click. The Overlabels bot must be enabled in your channel. Once it is
+installed you can also build your own overlay from the tags below.
 
 ## What chat can type
 
@@ -120,7 +119,7 @@ Toppled**. Both carry `event.user_name`, `event.height`, `event.lean`, `event.ro
 
 ## Settings
 
-[Settings - Integrations - Chat Tower](/settings/integrations/tower) has three things:
+The [Chat Tower settings](/products/chat-tower/settings) have three things:
 
 - **Tower lifetime.** Per stream knocks the tower down when you go live, so every stream starts
   from the ground. Persistent leaves it standing between streams. The record carries over either

@@ -3,7 +3,6 @@ import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { Plus, Trash2, X } from '@lucide/vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import SettingsLayout from '@/layouts/settings/Layout.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import ProductNavStrip from '@/components/ProductNavStrip.vue';
 import ProductSettingsBack from '@/components/ProductSettingsBack.vue';
@@ -60,14 +59,14 @@ interface ArtData {
   };
 }
 
-const props = defineProps<{ art: ArtData; back: { name: string; installer: string; designer: string | null } | null; nav: ProductNav | null }>();
+const props = defineProps<{ art: ArtData; back: { name: string; installer: string; designer: string | null } | null; nav: ProductNav }>();
 
 const base = '/settings/integrations/chat-makes-art';
 
 const breadcrumbItems: BreadcrumbItem[] = [
-  { title: 'Dashboard', href: '/dashboard' },
-  { title: 'Integrations', href: '/settings/integrations' },
-  { title: 'Chat Makes Art', href: base },
+  { title: 'Products', href: '/products' },
+  { title: props.nav.name, href: `/products/${props.nav.slug}/install` },
+  { title: 'Settings', href: `/products/${props.nav.slug}/settings` },
 ];
 
 const code = 'bg-black/10 px-1 dark:bg-white/10';
@@ -172,11 +171,11 @@ const roundLine = computed(() => {
 
 <template>
   <AppLayout :breadcrumbs="breadcrumbItems">
-    <ProductNavStrip v-if="nav" :nav="nav" active="settings" />
+    <ProductNavStrip :nav="nav" active="settings" />
     <Head title="Chat Makes Art Settings" />
 
-    <SettingsLayout>
-      <div class="space-y-6">
+    <div class="p-4">
+      <div class="max-w-4xl space-y-6">
         <HeadingSmall title="Chat Makes Art" :description="intro" />
 
         <ProductSettingsBack v-if="back" :back="back" />
@@ -469,6 +468,6 @@ const roundLine = computed(() => {
           </p>
         </div>
       </div>
-    </SettingsLayout>
+    </div>
   </AppLayout>
 </template>

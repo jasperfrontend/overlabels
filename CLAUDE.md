@@ -1026,7 +1026,7 @@ Then: `php artisan help:build-index` (so local search sees it) and `php artisan 
   players, 20000 lines parsed in 0.13 s. OBS has not been measured.
 - **The command word is the streamer's, not the template's** (`preferences.plinko.command`, default
   `drop`, `User::plinkoCommand()`), because `!drop` is already a well-known command from another chat
-  game. Set on `/settings/integrations/plinko` (`PlinkoSettingsController`), which 404s unless the
+  game. Set on `/products/chat-plinko/settings` (`PlinkoSettingsController`), which 404s unless the
   product is installed and is listed on the integrations overview on the same condition, as a
   hand-added row with its own `status` ("Listening for !drop"), since Plinko is not in the service
   registry: nothing connects. It is NOT on `/settings/chat`, whose `settings.chat.update` is also the

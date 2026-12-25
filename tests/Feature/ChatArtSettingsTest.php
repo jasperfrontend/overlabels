@@ -16,7 +16,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 uses(DatabaseTransactions::class);
 
 /**
- * Chat Makes Art's settings page, /settings/integrations/chat-makes-art: the
+ * Chat Makes Art's settings page, /products/chat-makes-art/settings: the
  * Duck'n Quack arrangement. It 404s unless the product is installed, hands
  * every change to ChatArtService, and the integrations overview lists the
  * product on the same condition.
@@ -60,7 +60,7 @@ beforeEach(function () {
 });
 
 it('is not there for an account without the product', function () {
-    $this->actingAs($this->user)->get('/settings/integrations/chat-makes-art')->assertNotFound();
+    $this->actingAs($this->user)->get('/products/chat-makes-art/settings')->assertNotFound();
     $this->actingAs($this->user)->post('/settings/integrations/chat-makes-art/rules', ['max_stack' => 5, 'budget' => 200, 'idle_seconds' => 30, 'cooldown_seconds' => 0])->assertNotFound();
 });
 
@@ -68,7 +68,7 @@ it('shows the rules, the palettes and the formations once installed', function (
     installChatArtForSettings($this->user);
 
     $this->actingAs($this->user)
-        ->get('/settings/integrations/chat-makes-art')
+        ->get('/products/chat-makes-art/settings')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('settings/integrations/chat-makes-art')
@@ -144,7 +144,7 @@ it('saves an own palette, lists it with its warnings, and deletes it', function 
 
     $own = null;
     $this->actingAs($this->user)
-        ->get('/settings/integrations/chat-makes-art')
+        ->get('/products/chat-makes-art/settings')
         ->assertInertia(function (Assert $page) use (&$own) {
             $own = collect($page->toArray()['props']['art']['palettes'])->firstWhere('own', true);
         });
@@ -242,11 +242,11 @@ it('links the install page to the settings page, and the settings page back to b
         ->get('/products/chat-makes-art/install')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('product.settings.links.0.url', route('settings.integrations.chat-art.show'))
+            ->where('product.settings.links.0.url', route('products.settings.chat-makes-art'))
             ->has('product.settings.texts', 1));
 
     $this->actingAs($this->user)
-        ->get('/settings/integrations/chat-makes-art')
+        ->get('/products/chat-makes-art/settings')
         ->assertInertia(fn (Assert $page) => $page
             ->where('back.installer', route('products.manage', 'chat-makes-art'))
             ->where('back.designer', route('products.design', 'chat-makes-art')));

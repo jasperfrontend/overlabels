@@ -34,7 +34,7 @@ test('with nothing connected every service is listed A-Z by name', function () {
     usort($sorted, 'strcasecmp');
 
     expect($names)->toBe($sorted)
-        ->and($names)->toContain('Chat Tower', 'Ko-fi', 'Throne');
+        ->and($names)->toContain('Ko-fi', 'Throne');
 });
 
 test('connected services sink below the disconnected ones, each half still A-Z', function () {
@@ -91,7 +91,19 @@ test('the index carries the one-line status for the twitch and bot rows', functi
         );
 });
 
+test('the checkin and tower integrations are listed only once their product is installed', function () {
+    // A connection left over without the product stays out of the list too.
+    ExternalIntegration::factory()->create(['user_id' => $this->user->id, 'service' => 'tower']);
+    expect(array_column(integrationsPageServices(), 'key'))->not->toContain('checkin')->not->toContain('tower');
+
+    $this->post('/products/chat-tower/install')->assertSessionHasNoErrors();
+    expect(array_column(integrationsPageServices(), 'key'))->toContain('tower')->not->toContain('checkin');
+});
+
 test('the checkin and tower integrations carry their product slug and the third-party services carry none', function () {
+    $this->post('/products/chat-checkin/install')->assertSessionHasNoErrors();
+    $this->post('/products/chat-tower/install')->assertSessionHasNoErrors();
+
     $byKey = collect(integrationsPageServices())->keyBy('key');
 
     expect($byKey['checkin']['product'])->toBe('chat-checkin')

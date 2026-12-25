@@ -111,7 +111,8 @@ export function serviceRow(service: ServiceInfo, formatDate: (iso: string | null
   return {
     key: service.key,
     name: service.name,
-    href: `/settings/integrations/${service.url_slug ?? service.key}`,
+    // A product's settings are a page of the product.
+    href: service.product ? `/products/${service.product}/settings` : `/settings/integrations/${service.url_slug ?? service.key}`,
     connected: service.connected,
     testMode: service.connected && service.test_mode,
     product: service.product,

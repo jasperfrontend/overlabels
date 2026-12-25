@@ -14,7 +14,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Chat Plinko's settings, at /settings/integrations/plinko: the word
+ * Chat Plinko's settings, at /products/chat-plinko/settings: the word
  * the board listens for. The page only exists for an account that has Plinko
  * installed - a setting for a product you do not have is noise - and the
  * integrations overview lists it on the same condition (IntegrationController).
@@ -41,7 +41,7 @@ class PlinkoSettingsController extends Controller
             'plinkoCommand' => $request->user()->plinkoCommand(),
             'nav' => ProductNav::forSlug($request->user(), self::PRODUCT_SLUG),
             // The links back to the install page and the designer.
-            'back' => ProductSettings::backFor('settings.integrations.plinko.show'),
+            'back' => ProductSettings::backFor('products.settings.chat-plinko'),
         ]);
     }
 

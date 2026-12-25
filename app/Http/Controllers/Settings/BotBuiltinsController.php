@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Models\BotBuiltin;
+use App\Services\Ducks\DuckPondGate;
+use App\Services\Ducks\DuckProduct;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -20,6 +22,13 @@ use Inertia\Response;
  */
 class BotBuiltinsController extends Controller
 {
+    /** The product a command's service belongs to, for the link to its settings. */
+    private const array PRODUCT_OF_SERVICE = [
+        'checkin' => CheckinIntegrationController::PRODUCT_SLUG,
+        'tower' => TowerIntegrationController::PRODUCT_SLUG,
+        DuckPondGate::SERVICE => DuckProduct::SLUG,
+    ];
+
     public function index(Request $request): Response
     {
         $user = $request->user();
@@ -34,6 +43,7 @@ class BotBuiltinsController extends Controller
                 'enabled' => $b->enabled,
                 'owner' => $b->owner(),
                 'service' => $b->service(),
+                'settings_url' => ($product = self::PRODUCT_OF_SERVICE[$b->service()] ?? null) ? route('products.settings.'.$product) : null,
                 'editable' => $b->editable(),
             ])
             ->all();

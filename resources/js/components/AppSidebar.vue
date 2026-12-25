@@ -52,7 +52,7 @@ const mainNavItems = computed<NavItem[]>(() =>
   user.value
     ? [
         { title: 'Dashboard', href: route('dashboard.index'), icon: LayoutDashboard, shortcut: 'd' },
-        { title: 'Products', href: '/products', icon: Package, shortcut: 'p' },
+        { title: 'Products', href: '/products', activePrefix: '/products/', icon: Package, shortcut: 'p' },
         { title: 'Overlays', href: '/templates?filter=mine&type=static', icon: Layers, shortcut: 'o' },
         { title: 'Alerts', href: '/templates?filter=mine&type=alert', icon: Bell, shortcut: 'a' },
         { title: 'Blocks', href: '/templates?filter=mine&type=block', icon: Blocks, shortcut: 'b' },

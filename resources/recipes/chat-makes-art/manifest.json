@@ -145,7 +145,7 @@
     "links": [
       {
         "label": "Visit the settings",
-        "route": "settings.integrations.chat-art.show"
+        "route": "products.settings.chat-makes-art"
       }
     ]
   },

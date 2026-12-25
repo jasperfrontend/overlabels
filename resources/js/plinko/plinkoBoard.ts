@@ -12,7 +12,7 @@
  * on balls in flight, and everyone beyond that waits in line, in order. That
  * is what keeps a 20,000-person chat a game rather than a smear.
  *
- * The command word is the streamer's setting (/settings/integrations/plinko), not styling:
+ * The command word is the streamer's setting (/products/chat-plinko/settings), not styling:
  * it arrives with the render payload and the renderer does the matching, so
  * this module only ever sees drops.
  *

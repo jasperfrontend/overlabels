@@ -200,11 +200,34 @@ Route::middleware('auth.redirect')->group(function () {
         return back();
     })->where('key', '[a-z0-9-]{1,64}')->name('nudges.dismiss');
 
+    // A product's settings are a page of the product, next to its Overview
+    // and Design (ProductNavStrip). One literal route per product, because a
+    // manifest's settings link names a route without parameters. The forms on
+    // these pages still save to the settings/integrations addresses below.
+    Route::get('/products/chat-checkin/settings', [CheckinIntegrationController::class, 'show'])->name('products.settings.chat-checkin');
+    Route::get('/products/chat-makes-art/settings', [ChatArtSettingsController::class, 'show'])->name('products.settings.chat-makes-art');
+    Route::get('/products/chat-plinko/settings', [PlinkoSettingsController::class, 'show'])->name('products.settings.chat-plinko');
+    Route::get('/products/chat-tower/settings', [TowerIntegrationController::class, 'show'])->name('products.settings.chat-tower');
+    Route::get('/products/duckn-quack/settings', [DuckSettingsController::class, 'show'])->name('products.settings.duckn-quack');
+
     // Integrations. Twitch Alerts and the chat bot are not external services,
     // but to the person using them they are integrations like any other -
     // connected or not - so they get a settings page of the same shape and sit
     // in the same list.
     Route::prefix('settings/integrations')->name('settings.integrations.')->group(function () {
+        // Where the product settings pages lived until they moved under
+        // /products. GET only: Route::redirect() answers every method and
+        // would swallow the saves on the same addresses.
+        foreach ([
+            'checkin' => ['checkin', 'chat-checkin'],
+            'plinko' => ['plinko', 'chat-plinko'],
+            'ducks' => ['ducks', 'duckn-quack'],
+            'chat-makes-art' => ['chat-art', 'chat-makes-art'],
+            'tower' => ['tower', 'chat-tower'],
+        ] as $old => [$name, $product]) {
+            Route::get('/'.$old, fn (Request $request) => redirect()->route('products.settings.'.$product, $request->query(), 301))->name($name.'.show');
+        }
+
         Route::get('/', [IntegrationController::class, 'index'])->name('index');
         Route::get('/twitch', [IntegrationController::class, 'showTwitch'])->name('twitch.show');
         Route::get('/kofi', [KofiIntegrationController::class, 'show'])->name('kofi.show');
@@ -220,19 +243,15 @@ Route::middleware('auth.redirect')->group(function () {
         Route::post('/overlabels-mobile/reset-session', [GpsIntegrationController::class, 'resetSession'])->name('overlabels-mobile.reset-session');
         Route::post('/overlabels-mobile/reset-lifetime', [GpsIntegrationController::class, 'resetLifetime'])->name('overlabels-mobile.reset-lifetime');
 
-        Route::get('/checkin', [CheckinIntegrationController::class, 'show'])->name('checkin.show');
         Route::post('/checkin', [CheckinIntegrationController::class, 'save'])->name('checkin.save');
         Route::delete('/checkin', [CheckinIntegrationController::class, 'disconnect'])->name('checkin.disconnect');
 
-        // Chat Plinko's settings. Not a service integration - nothing
-        // connects - but the product's settings live where every other
-        // product's do. 404 unless the product is installed.
-        Route::get('/plinko', [PlinkoSettingsController::class, 'show'])->name('plinko.show');
+        // Chat Plinko's settings. Not a service integration: nothing
+        // connects. 404 unless the product is installed.
         Route::post('/plinko', [PlinkoSettingsController::class, 'save'])->name('plinko.save');
 
         // Duck'n Quack's settings, the same arrangement as Plinko's: not a
         // registered integration (see DuckProduct), 404 unless installed.
-        Route::get('/ducks', [DuckSettingsController::class, 'show'])->name('ducks.show');
         Route::post('/ducks', [DuckSettingsController::class, 'save'])->name('ducks.save');
         Route::patch('/ducks/test-mode', [DuckSettingsController::class, 'setTestMode'])->name('ducks.test-mode');
         Route::patch('/ducks/auto', [DuckSettingsController::class, 'setAuto'])->name('ducks.auto');
@@ -240,7 +259,6 @@ Route::middleware('auth.redirect')->group(function () {
 
         // Chat Makes Art's settings, the Duck'n Quack arrangement: not a
         // registered integration (see ChatArtProduct), 404 unless installed.
-        Route::get('/chat-makes-art', [ChatArtSettingsController::class, 'show'])->name('chat-art.show');
         Route::post('/chat-makes-art/command', [ChatArtSettingsController::class, 'saveCommand'])->name('chat-art.command');
         Route::post('/chat-makes-art/rules', [ChatArtSettingsController::class, 'saveRules'])->name('chat-art.rules');
         Route::post('/chat-makes-art/palette-choice', [ChatArtSettingsController::class, 'savePaletteChoice'])->name('chat-art.palette-choice');
@@ -250,7 +268,6 @@ Route::middleware('auth.redirect')->group(function () {
         Route::post('/chat-makes-art/formations', [ChatArtSettingsController::class, 'saveFormations'])->name('chat-art.formations');
         Route::patch('/chat-makes-art/test-mode', [ChatArtSettingsController::class, 'setTestMode'])->name('chat-art.test-mode');
 
-        Route::get('/tower', [TowerIntegrationController::class, 'show'])->name('tower.show');
         Route::post('/tower', [TowerIntegrationController::class, 'save'])->name('tower.save');
         Route::post('/tower/reset', [TowerIntegrationController::class, 'reset'])->name('tower.reset');
         Route::patch('/tower/test-mode', [TowerIntegrationController::class, 'setTestMode'])->name('tower.test-mode');

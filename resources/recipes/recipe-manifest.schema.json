@@ -200,7 +200,7 @@
               },
               "route": {
                 "type": "string",
-                "description": "A route name, such as settings.integrations.chat-art.show.",
+                "description": "A route name, such as products.settings.chat-makes-art.",
                 "pattern": "^[a-z][a-z0-9_.-]*$"
               }
             }

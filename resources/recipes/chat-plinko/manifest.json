@@ -126,7 +126,7 @@
       },
       {
         "q": "My channel already uses !drop. Can I change it?",
-        "a": "Yes. Pick any word on the Plinko page in your settings, under Integrations, and the board listens for that instead."
+        "a": "Yes. Pick any word in Chat Plinko's settings, and the board listens for that instead."
       },
       {
         "q": "Does it need the Overlabels bot?",
@@ -138,14 +138,14 @@
   "notes": [
     "Hiding commands in the chat feed does not stop Plinko, since that setting only hides them from the feed. Chatters on your hidden list never get a chip.",
     "Scores count from when the overlay loaded. Reloading the browser source starts a new game.",
-    "The command is !drop unless you pick another word on the Plinko page (Settings, Integrations). Reload the browser source in OBS after changing it."
+    "The command is !drop unless you pick another word in Chat Plinko's settings. Reload the browser source in OBS after changing it."
   ],
   "settings": {
     "texts": ["Change the word your chat types to drop a ball, for when !drop is already taken in your channel."],
     "links": [
       {
         "label": "Visit the settings",
-        "route": "settings.integrations.plinko.show"
+        "route": "products.settings.chat-plinko"
       }
     ]
   },

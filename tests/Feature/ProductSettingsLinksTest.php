@@ -9,11 +9,11 @@ use App\Support\ProductSettings;
  * page and designer through the same manifest entry.
  */
 dataset('products with settings pages', [
-    'chat-makes-art' => ['chat-makes-art', 'settings.integrations.chat-art.show'],
-    'chat-plinko' => ['chat-plinko', 'settings.integrations.plinko.show'],
-    'chat-tower' => ['chat-tower', 'settings.integrations.tower.show'],
-    'chat-checkin' => ['chat-checkin', 'settings.integrations.checkin.show'],
-    'duckn-quack' => ['duckn-quack', 'settings.integrations.ducks.show'],
+    'chat-makes-art' => ['chat-makes-art', 'products.settings.chat-makes-art'],
+    'chat-plinko' => ['chat-plinko', 'products.settings.chat-plinko'],
+    'chat-tower' => ['chat-tower', 'products.settings.chat-tower'],
+    'chat-checkin' => ['chat-checkin', 'products.settings.chat-checkin'],
+    'duckn-quack' => ['duckn-quack', 'products.settings.duckn-quack'],
 ]);
 
 it('links the install page to the settings page and back', function (string $slug, string $route) {

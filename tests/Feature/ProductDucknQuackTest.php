@@ -106,14 +106,14 @@ it('leaves a streamer\'s own !pop alone, and says so on the settings page', func
     $this->actingAs($user)->post('/products/duckn-quack/install');
 
     expect(BotBuiltin::where('user_id', $user->id)->where('command', 'pop')->exists())->toBeFalse();
-    $this->get('/settings/integrations/ducks')
+    $this->get('/products/duckn-quack/settings')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('settings/integrations/ducks')->where('ducks.commands_taken', ['pop']));
 });
 
 it('has a settings page and an integrations row only once installed', function () {
     $user = duckProductUser();
-    $this->actingAs($user)->get('/settings/integrations/ducks')->assertNotFound();
+    $this->actingAs($user)->get('/products/duckn-quack/settings')->assertNotFound();
     $this->get('/settings/integrations')->assertInertia(fn (Assert $page) => $page->where(
         'services',
         fn ($services) => collect($services)->where('key', 'ducks')->isEmpty(),
@@ -121,7 +121,7 @@ it('has a settings page and an integrations row only once installed', function (
 
     $this->post('/products/duckn-quack/install');
 
-    $this->get('/settings/integrations/ducks')->assertOk();
+    $this->get('/products/duckn-quack/settings')->assertOk();
     $this->get('/settings/integrations')->assertInertia(fn (Assert $page) => $page->where(
         'services',
         fn ($services) => collect($services)->where('key', 'ducks')->where('product', DuckProduct::SLUG)->count() === 1,
@@ -132,7 +132,7 @@ it('sends no command words as a JSON object, so the page never reads Array.proto
     $user = duckProductUser();
     $this->actingAs($user)->post('/products/duckn-quack/install');
 
-    $json = $this->get('/settings/integrations/ducks', [
+    $json = $this->get('/products/duckn-quack/settings', [
         'X-Inertia' => 'true',
         'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()),
     ])->assertOk()->getContent();

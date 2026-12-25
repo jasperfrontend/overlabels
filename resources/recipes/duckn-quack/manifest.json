@@ -154,7 +154,7 @@
     "links": [
       {
         "label": "Visit the settings",
-        "route": "settings.integrations.ducks.show"
+        "route": "products.settings.duckn-quack"
       }
     ]
   },

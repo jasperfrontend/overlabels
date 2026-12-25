@@ -14,6 +14,8 @@ export interface BreadcrumbItem {
 export interface NavItem {
   title: string;
   href: string;
+  // Also lit on every page under this path (Products, on a product's own pages).
+  activePrefix?: string;
   // A Lucide icon, or a brand mark component (DiscordIcon) Lucide does not ship.
   icon?: LucideIcon | Component;
   isActive?: boolean;

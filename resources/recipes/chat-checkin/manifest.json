@@ -78,9 +78,7 @@
       }
     ],
     "plays_note": {
-      "text": "\"Farthest\" is measured from your home location. Set it in",
-      "link_label": "Settings > Integrations > Chat Checkin",
-      "link_route": "settings.integrations.checkin.show"
+      "text": "\"Farthest\" is measured from your home location, which you set in the designer."
     },
     "reasons_heading": "It visualises your viewers on a globe.",
     "reasons": [
@@ -152,7 +150,7 @@
   },
   "notes": [
     "Without a location (in the designer), distances stay empty. Set one and the HUD shows how far away the farthest checkin is.",
-    "Pins clear when each stream starts by default. Settings, Integrations, Chat Checkin can keep them forever.",
+    "Pins clear when each stream starts by default. Chat Checkin's settings can keep them forever.",
     "The HUD and pin list both start off. Turn them on in the designer."
   ],
   "designer": {
@@ -338,7 +336,7 @@
     "links": [
       {
         "label": "Visit the settings",
-        "route": "settings.integrations.checkin.show"
+        "route": "products.settings.chat-checkin"
       }
     ]
   },

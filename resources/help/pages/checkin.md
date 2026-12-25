@@ -7,8 +7,8 @@ lead: Viewers type !checkin Rotterdam, NL and land on your globe. One command, o
 keywords: checkin, check in, globe, world map, pins, map, viewers map, checkin globe, where is chat
 ---
 
-Connect Chat Checkin at [Settings - Integrations - Chat Checkin](/settings/integrations/checkin)
-(the Overlabels bot must be enabled in your channel) and viewers get one chat command:
+Install [Chat Checkin from Products](/products/chat-checkin) (the Overlabels bot must be enabled in
+your channel) and viewers get one chat command:
 
 ```
 !checkin Rotterdam, NL
@@ -77,7 +77,7 @@ pin heads start showing through at full brightness.
 
 ## Pin lifetime
 
-On the settings page you choose what a pin's life looks like:
+In the [Chat Checkin settings](/products/chat-checkin/settings) you choose what a pin's life looks like:
 
 - **Per stream** - the globe starts fresh at go-live and chat checks in again. That ritual is half
   the fun of the command.
@@ -85,7 +85,7 @@ On the settings page you choose what a pin's life looks like:
 
 ## Controls
 
-Connecting provisions these, usable anywhere as `[[[c:checkin:...]]]` and in Expression Controls:
+Installing it creates these, usable anywhere as `[[[c:checkin:...]]]` and in Expression Controls:
 
 - `checkins_this_stream`, `unique_countries_this_stream`, `farthest_checkin_this_stream`,
   `farthest_checkin_name_this_stream` - per-stream, reset at go-live
@@ -93,7 +93,7 @@ Connecting provisions these, usable anywhere as `[[[c:checkin:...]]]` and in Exp
 - `latest_checkin_name`, `latest_checkin_place`, `latest_checkin_country`, `latest_checkin_lat`,
   `latest_checkin_lng`, `latest_checkin_distance` - the most recent pin, persists across streams
 
-Distances need a home location (your own city, set on the settings page). Set it and every checkin
+Distances need a home location (your own city, set in the Chat Checkin designer). Set it and every checkin
 gets its haversine distance from home. Distance values are stored in kilometers and rendered
 through the distance pipe, so the same control speaks both systems:
 

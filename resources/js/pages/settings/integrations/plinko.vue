@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
-import SettingsLayout from '@/layouts/settings/Layout.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import ProductNavStrip from '@/components/ProductNavStrip.vue';
 import ProductSettingsBack from '@/components/ProductSettingsBack.vue';
@@ -13,13 +12,13 @@ const props = defineProps<{
   /** The word the board listens for, without its `!`. */
   plinkoCommand: string;
   back: { name: string; installer: string; designer: string | null } | null;
-  nav: ProductNav | null;
+  nav: ProductNav;
 }>();
 
 const breadcrumbItems: BreadcrumbItem[] = [
-  { title: 'Dashboard', href: '/dashboard' },
-  { title: 'Integrations', href: '/settings/integrations' },
-  { title: 'Plinko', href: '/settings/integrations/plinko' },
+  { title: 'Products', href: '/products' },
+  { title: props.nav.name, href: `/products/${props.nav.slug}/install` },
+  { title: 'Settings', href: `/products/${props.nav.slug}/settings` },
 ];
 
 const form = useForm({ plinko_command: props.plinkoCommand });
@@ -38,11 +37,11 @@ function save() {
 
 <template>
   <AppLayout :breadcrumbs="breadcrumbItems">
-    <ProductNavStrip v-if="nav" :nav="nav" active="settings" />
+    <ProductNavStrip :nav="nav" active="settings" />
     <Head title="Plinko settings" />
 
-    <SettingsLayout>
-      <div class="space-y-6">
+    <div class="p-4">
+      <div class="max-w-4xl space-y-6">
         <div class="flex items-center justify-between gap-2">
           <HeadingSmall
             title="Plinko"
@@ -89,6 +88,6 @@ function save() {
           >.
         </p>
       </div>
-    </SettingsLayout>
+    </div>
   </AppLayout>
 </template>

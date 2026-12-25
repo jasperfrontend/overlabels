@@ -19,6 +19,7 @@ interface BotBuiltin {
   enabled: boolean;
   owner: 'user' | 'product' | 'overlabels';
   service: string | null;
+  settings_url: string | null;
   editable: boolean;
 }
 
@@ -153,11 +154,7 @@ function onTier(builtin: BotBuiltin, event: Event) {
 
               <div class="flex items-center gap-4 text-sm text-foreground/70">
                 <span>{{ builtin.permission_level }}</span>
-                <Link
-                  v-if="builtin.service"
-                  :href="`/settings/integrations/${builtin.service}`"
-                  class="cursor-pointer underline hover:text-foreground"
-                >
+                <Link v-if="builtin.settings_url" :href="builtin.settings_url" class="cursor-pointer underline hover:text-foreground">
                   Open its settings -&gt;
                 </Link>
               </div>

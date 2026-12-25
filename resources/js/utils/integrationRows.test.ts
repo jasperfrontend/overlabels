@@ -164,7 +164,7 @@ describe('a row with its own status', () => {
     const row = buildIntegrationRows(services, offline, botOff, never).find((r) => r.key === 'plinko');
 
     expect(row?.status).toBe('Listening for !drop');
-    expect(row?.href).toBe('/settings/integrations/plinko');
+    expect(row?.href).toBe('/products/chat-plinko/settings');
   });
 
   it('still says when the last event was for a row without one', () => {

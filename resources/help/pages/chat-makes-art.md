@@ -25,7 +25,7 @@ button there.
    and any other app with a browser source work the same way.
 
 Chat can only add shapes while you are live and the overlay is open in OBS. To try it while you are
-offline, switch on **Test mode** in the [Chat Makes Art settings](/settings/integrations/chat-makes-art).
+offline, switch on **Test mode** in the [Chat Makes Art settings](/products/chat-makes-art/settings).
 While you are offline it also lets one viewer add as many shapes as they like, so you can fill a
 whole stack on your own.
 
@@ -79,7 +79,7 @@ still looks smooth. You can set it from 30 to 600.
 
 ## Settings
 
-On the [Chat Makes Art settings](/settings/integrations/chat-makes-art):
+On the [Chat Makes Art settings](/products/chat-makes-art/settings):
 
 - **Chat command.** The word after the `!`. Default `shape`.
 - **Shapes per round.** The art starts once the stack has this many shapes, 1 to 20. Default 10.

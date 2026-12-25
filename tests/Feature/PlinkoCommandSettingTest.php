@@ -16,7 +16,7 @@ uses(RefreshDatabase::class);
 /**
  * The word Chat Plinko listens for is the streamer's own setting,
  * because `!drop` is already a well-known command from another chat game.
- * It lives on /settings/integrations/plinko, which only exists once the
+ * It lives on /products/chat-plinko/settings, which only exists once the
  * product is installed, and reaches the overlay in the render payload:
  * top-level for the board's matching, and as the [[[plinko_command]]] tag
  * for the overlay's copy.
@@ -45,7 +45,7 @@ function installPlinkoFor(User $user): void
 function savePlinkoCommand(User $user, mixed $command): TestResponse
 {
     return test()->actingAs($user)
-        ->from('/settings/integrations/plinko')
+        ->from('/products/chat-plinko/settings')
         ->post('/settings/integrations/plinko', ['plinko_command' => $command]);
 }
 
@@ -87,7 +87,7 @@ function renderPlinkoOverlay(User $user): TestResponse
 }
 
 it('has no settings page and no overview row until Plinko is installed', function () {
-    $this->actingAs($this->user)->get('/settings/integrations/plinko')->assertNotFound();
+    $this->actingAs($this->user)->get('/products/chat-plinko/settings')->assertNotFound();
     savePlinkoCommand($this->user, 'bonk')->assertNotFound();
 
     expect(collect(integrationServices($this->user))->pluck('key'))->not->toContain('plinko')
@@ -98,7 +98,7 @@ it('opens the settings page once installed, defaulting to drop', function () {
     installPlinkoFor($this->user);
 
     $this->actingAs($this->user)
-        ->get('/settings/integrations/plinko')
+        ->get('/products/chat-plinko/settings')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('settings/integrations/plinko')->where('plinkoCommand', 'drop'));
 });
@@ -121,7 +121,7 @@ it('saves a new word, forgiving a typed !, capitals and spaces', function () {
     installPlinkoFor($this->user);
 
     savePlinkoCommand($this->user, ' !Bonk ')
-        ->assertRedirect('/settings/integrations/plinko')
+        ->assertRedirect('/products/chat-plinko/settings')
         ->assertSessionHas('success')
         ->assertSessionHasNoErrors();
 

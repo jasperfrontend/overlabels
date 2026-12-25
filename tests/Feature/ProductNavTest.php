@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\BotBuiltin;
 use App\Models\OverlayAccessLog;
 use App\Models\OverlayAccessToken;
 use App\Models\OverlayTemplate;
@@ -117,4 +118,56 @@ it('adds the Alerts overlay for an alert product, never the alert itself', funct
     expect($obs['template']['id'])->toBe($alerts->id)
         ->and($obs['template']['id'])->not->toBe(navOverlay($this->user, 'ko-fi-alerts')->id)
         ->and($obs['loaded'])->toBeFalse();
+});
+
+it('sends the old settings address to the page under the product, query included', function (string $old, string $slug) {
+    installForNav($slug);
+
+    $this->get("/settings/integrations/{$old}?from=bookmark")
+        ->assertStatus(301)
+        ->assertRedirect("/products/{$slug}/settings?from=bookmark");
+})->with([
+    ['checkin', 'chat-checkin'],
+    ['chat-makes-art', 'chat-makes-art'],
+    ['plinko', 'chat-plinko'],
+    ['tower', 'chat-tower'],
+    ['ducks', 'duckn-quack'],
+]);
+
+it('opens the install page for Tower and Checkin settings without the product', function (string $slug) {
+    $this->get("/products/{$slug}/settings")->assertRedirect("/products/{$slug}/install");
+})->with(['chat-tower', 'chat-checkin']);
+
+it('saves from the new settings page and comes back to it', function (string $old, string $slug, array $payload) {
+    installForNav($slug);
+
+    $this->from("/products/{$slug}/settings")
+        ->post("/settings/integrations/{$old}", $payload)
+        ->assertSessionHasNoErrors()
+        ->assertRedirect("/products/{$slug}/settings");
+})->with([
+    ['checkin', 'chat-checkin', ['pin_lifetime' => 'persistent', 'cooldown_seconds' => 30]],
+    ['plinko', 'chat-plinko', ['plinko_command' => 'ball']],
+    ['tower', 'chat-tower', ['tower_lifetime' => 'persistent', 'cooldown_seconds' => 5]],
+    ['ducks', 'duckn-quack', ['spawn_pops' => 2, 'auto_count' => 3, 'auto_interval' => 20]],
+    ['chat-makes-art/command', 'chat-makes-art', ['command' => 'poly']],
+]);
+
+it('lands on Overview after disconnecting Tower or Checkin', function (string $old, string $slug) {
+    installForNav($slug);
+
+    $this->delete("/settings/integrations/{$old}")->assertRedirect("/products/{$slug}/install");
+})->with([['tower', 'chat-tower'], ['checkin', 'chat-checkin']]);
+
+it('links a product command on the built-in commands page to the product settings', function () {
+    BotBuiltin::where('user_id', $this->user->id)->delete();
+    foreach (['stack' => 'chat-tower', 'checkin' => 'chat-checkin', 'pop' => 'duckn-quack', 'followage' => null] as $command => $slug) {
+        BotBuiltin::create(['user_id' => $this->user->id, 'command' => $command, 'permission_level' => 'everyone', 'enabled' => true]);
+        $expected[$command] = $slug === null ? null : route("products.settings.{$slug}");
+    }
+
+    $builtins = $this->get('/settings/bot/builtins')->assertOk()->viewData('page')['props']['builtins'];
+    ksort($expected);
+
+    expect(array_column($builtins, 'settings_url', 'command'))->toBe($expected);
 });

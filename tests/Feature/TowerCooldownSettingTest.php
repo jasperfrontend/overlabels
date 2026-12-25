@@ -52,7 +52,9 @@ test('omitting the cooldown stores five seconds', function () {
 });
 
 test('the settings page reports five for a channel that has never saved one', function () {
-    $this->get('/settings/integrations/tower')
+    $this->post('/products/chat-tower/install')->assertSessionHasNoErrors();
+
+    $this->get('/products/chat-tower/settings')
         ->assertOk()
         ->assertInertia(fn ($page) => $page->where('integration.cooldown_seconds', 5));
 });

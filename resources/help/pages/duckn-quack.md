@@ -25,7 +25,7 @@ button there.
    and any other app with a browser source work the same way.
 
 Rounds only start while you are live and the pond is open in OBS. To try it while you are offline,
-switch on **Test mode** in the [Duck'n Quack settings](/settings/integrations/ducks).
+switch on **Test mode** in the [Duck'n Quack settings](/products/duckn-quack/settings).
 
 ## What chat types
 

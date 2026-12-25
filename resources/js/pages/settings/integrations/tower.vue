@@ -3,7 +3,6 @@ import { computed, ref } from 'vue';
 import { Head, useForm, Link, usePage, router } from '@inertiajs/vue3';
 import { TOWER_PRESETS } from '@/components/controls/controlPresets';
 import AppLayout from '@/layouts/AppLayout.vue';
-import SettingsLayout from '@/layouts/settings/Layout.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import ProductNavStrip from '@/components/ProductNavStrip.vue';
 import ProductSettingsBack from '@/components/ProductSettingsBack.vue';
@@ -30,13 +29,13 @@ interface IntegrationData {
 const props = defineProps<{
   integration: IntegrationData;
   back: { name: string; installer: string; designer: string | null } | null;
-  nav: ProductNav | null;
+  nav: ProductNav;
 }>();
 
 const breadcrumbItems: BreadcrumbItem[] = [
-  { title: 'Dashboard', href: '/dashboard' },
-  { title: 'Integrations', href: '/settings/integrations' },
-  { title: 'Chat Tower', href: '/settings/integrations/tower' },
+  { title: 'Products', href: '/products' },
+  { title: props.nav.name, href: `/products/${props.nav.slug}/install` },
+  { title: 'Settings', href: `/products/${props.nav.slug}/settings` },
 ];
 
 const form = useForm({
@@ -98,11 +97,11 @@ function formatDate(iso: string | null): string {
 
 <template>
   <AppLayout :breadcrumbs="breadcrumbItems">
-    <ProductNavStrip v-if="nav" :nav="nav" active="settings" />
-    <Head title="Chat Tower Integration" />
+    <ProductNavStrip :nav="nav" active="settings" />
+    <Head title="Chat Tower Settings" />
 
-    <SettingsLayout>
-      <div class="space-y-6">
+    <div class="p-4">
+      <div class="max-w-4xl space-y-6">
         <div class="flex items-center justify-between gap-2">
           <HeadingSmall
             title="Chat Tower"
@@ -190,7 +189,7 @@ function formatDate(iso: string | null): string {
             <button type="submit" class="btn btn-primary" :disabled="form.processing">
               {{ integration.connected ? 'Save changes' : 'Connect Chat Tower' }}
             </button>
-            <Link href="/settings/integrations" class="btn btn-chill">Cancel</Link>
+            <Link :href="nav.tabs[0].url" class="btn btn-chill">Cancel</Link>
           </div>
         </form>
 
@@ -226,6 +225,6 @@ function formatDate(iso: string | null): string {
           </div>
         </template>
       </div>
-    </SettingsLayout>
+    </div>
   </AppLayout>
 </template>

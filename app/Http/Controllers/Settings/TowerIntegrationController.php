@@ -31,9 +31,16 @@ class TowerIntegrationController extends Controller
         private readonly TowerService $tower,
     ) {}
 
-    public function show(): Response
+    public function show(): Response|RedirectResponse
     {
         $user = auth()->user();
+
+        // The settings come with the product. Without it, this address leads
+        // to where the product can be installed.
+        $nav = ProductNav::forSlug($user, self::PRODUCT_SLUG);
+        if ($nav === null) {
+            return redirect()->route('products.manage', self::PRODUCT_SLUG);
+        }
 
         $integration = ExternalIntegration::where('user_id', $user->id)
             ->where('service', 'tower')
@@ -42,9 +49,9 @@ class TowerIntegrationController extends Controller
         $settings = $integration?->settings ?? [];
 
         return Inertia::render('settings/integrations/tower', [
-            'nav' => ProductNav::forSlug($user, self::PRODUCT_SLUG),
+            'nav' => $nav,
             // The links back to the install page and the designer.
-            'back' => ProductSettings::backFor('settings.integrations.tower.show'),
+            'back' => ProductSettings::backFor('products.settings.chat-tower'),
             'integration' => [
                 'connected' => $integration !== null,
                 'enabled' => (bool) ($integration?->enabled ?? false),
@@ -143,7 +150,7 @@ class TowerIntegrationController extends Controller
 
         // The standing blocks survive a disconnect on purpose: reconnecting
         // brings the tower back instead of punishing a settings round trip.
-        return redirect()->route('settings.integrations.index')
+        return redirect()->route('products.manage', self::PRODUCT_SLUG)
             ->with('success', 'Chat Tower disconnected.');
     }
 }

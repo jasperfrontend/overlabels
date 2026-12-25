@@ -16,6 +16,7 @@ use App\Services\Ducks\DuckProduct;
 use App\Services\External\ExternalServiceRegistry;
 use App\Services\Recipes\RecipeCatalog;
 use App\Services\UserEventSubManager;
+use App\Support\ProductSetup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -39,7 +40,13 @@ class IntegrationController extends Controller
         // deep-link target keep working.
         $urlSlugs = ['gps' => 'overlabels-mobile'];
 
+        // A product's integration comes with the product, so it is listed only
+        // once that is installed, which is also when its settings page exists.
         $productOf = $this->productIntegrations($catalog);
+        $registered = array_values(array_filter(
+            ExternalServiceRegistry::services(),
+            fn (string $service) => ! isset($productOf[$service]) || ProductSetup::instanceFor($user, $productOf[$service]) !== null,
+        ));
 
         $services = array_map(function (string $service) use ($integrations, $urlSlugs, $productOf) {
             $integration = $integrations->get($service);
@@ -54,11 +61,11 @@ class IntegrationController extends Controller
                 'test_mode' => $integration?->test_mode ?? false,
                 'last_received_at' => $integration?->last_received_at?->toIso8601String(),
             ];
-        }, ExternalServiceRegistry::services());
+        }, $registered);
 
-        // Chat Plinko connects nothing, so it is not in the registry,
-        // but its settings live here with every other product's. Listed only
-        // once it is installed, which is also when its page stops 404ing.
+        // Chat Plinko connects nothing, so it is not in the registry, but it
+        // is listed with every other product. Only once it is installed, which
+        // is also when its page stops 404ing.
         if (PlinkoSettingsController::installedFor($user)) {
             $services[] = [
                 'key' => 'plinko',

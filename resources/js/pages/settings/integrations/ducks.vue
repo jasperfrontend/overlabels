@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
-import SettingsLayout from '@/layouts/settings/Layout.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import ProductNavStrip from '@/components/ProductNavStrip.vue';
 import ProductSettingsBack from '@/components/ProductSettingsBack.vue';
@@ -36,12 +35,12 @@ interface DucksData {
   spawn_pops_max: number;
 }
 
-const props = defineProps<{ ducks: DucksData; back: { name: string; installer: string; designer: string | null } | null; nav: ProductNav | null }>();
+const props = defineProps<{ ducks: DucksData; back: { name: string; installer: string; designer: string | null } | null; nav: ProductNav }>();
 
 const breadcrumbItems: BreadcrumbItem[] = [
-  { title: 'Dashboard', href: '/dashboard' },
-  { title: 'Integrations', href: '/settings/integrations' },
-  { title: "Duck'n Quack", href: '/settings/integrations/ducks' },
+  { title: 'Products', href: '/products' },
+  { title: props.nav.name, href: `/products/${props.nav.slug}/install` },
+  { title: 'Settings', href: `/products/${props.nav.slug}/settings` },
 ];
 
 const form = useForm({
@@ -89,11 +88,11 @@ const roundLine = computed(() => {
 
 <template>
   <AppLayout :breadcrumbs="breadcrumbItems">
-    <ProductNavStrip v-if="nav" :nav="nav" active="settings" />
+    <ProductNavStrip :nav="nav" active="settings" />
     <Head title="Duck'n Quack Settings" />
 
-    <SettingsLayout>
-      <div class="space-y-6">
+    <div class="p-4">
+      <div class="max-w-4xl space-y-6">
         <div class="flex items-center justify-between gap-2">
           <HeadingSmall
             title="Duck'n Quack"
@@ -239,6 +238,6 @@ const roundLine = computed(() => {
           </p>
         </div>
       </div>
-    </SettingsLayout>
+    </div>
   </AppLayout>
 </template>

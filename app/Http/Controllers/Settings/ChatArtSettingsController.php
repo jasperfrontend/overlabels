@@ -19,7 +19,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Chat Makes Art's settings, at /settings/integrations/chat-makes-art: the
+ * Chat Makes Art's settings, at /products/chat-makes-art/settings: the
  * command word, the game rules, the palettes, the formations and Test mode.
  * The Duck'n Quack arrangement: not a registered integration (see
  * ChatArtProduct), the page 404s unless the product is installed, and the
@@ -77,7 +77,7 @@ class ChatArtSettingsController extends Controller
             ],
             'nav' => ProductNav::forSlug($user, ChatArtProduct::SLUG),
             // The buttons back to the install page and the designer.
-            'back' => ProductSettings::backFor('settings.integrations.chat-art.show'),
+            'back' => ProductSettings::backFor('products.settings.chat-makes-art'),
         ]);
     }
 

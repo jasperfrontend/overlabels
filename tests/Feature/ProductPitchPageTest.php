@@ -100,10 +100,11 @@ it('shows the designer presets as looks when the manifest declares none', functi
     }
 });
 
-it('links the home location note to the Chat Checkin settings', function () {
+it('says where the Chat Checkin home location is set, without a link into the settings', function () {
     $this->get(route('products.show', 'chat-checkin'))
         ->assertOk()
-        ->assertSee('href="'.route('settings.integrations.checkin.show').'"', escape: false);
+        ->assertSee('which you set in the designer')
+        ->assertDontSee('/settings/integrations');
 });
 
 it('ships every picture a pitch points at', function () {

@@ -33,7 +33,8 @@ const page = usePage();
 const keyTipClass =
   'flex size-5 shrink-0 items-center justify-center rounded-sm bg-violet-400 font-mono text-[11px] leading-none font-semibold text-violet-950 shadow-sm dark:bg-violet-300 group-data-[collapsible=icon]:hidden';
 
-const isActive = (href: string): boolean => {
+const isActive = ({ href, activePrefix }: NavItem): boolean => {
+  if (activePrefix && page.url.startsWith(activePrefix)) return true;
   let itemPath: string;
   let itemSearch: string;
   try {
@@ -61,7 +62,7 @@ const isActive = (href: string): boolean => {
     <SidebarGroupLabel v-if="label" class="text-violet-400 dark:text-violet-300">{{ label }}</SidebarGroupLabel>
     <SidebarMenu>
       <SidebarMenuItem v-for="item in items" :key="item.title">
-        <SidebarMenuButton as-child :is-active="isActive(item.href)" :tooltip="item.title">
+        <SidebarMenuButton as-child :is-active="isActive(item)" :tooltip="item.title">
           <!-- The trailing icon makes the title span no longer :last-child, so it needs
                `truncate` spelled out here - the button's own selector stops matching it. -->
           <Link v-if="item.target" :href="item.href" :target="item.target" rel="noopener noreferrer" class="group/nav-link">

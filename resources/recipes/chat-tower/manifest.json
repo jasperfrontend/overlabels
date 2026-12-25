@@ -121,7 +121,7 @@
   },
   "notes": [
     "The tower falls when its top sways past a fall line. Both lines are drawn on the overlay so chat can see it coming. Whoever topples it is only named; nothing else happens to them.",
-    "The tower comes down when each stream starts by default. Under Settings, Integrations, Chat Tower you can keep it standing between streams. A button there clears it by hand. The record carries over either way.",
+    "The tower comes down when each stream starts by default. In Chat Tower's settings you can keep it standing between streams. A button there clears it by hand. The record carries over either way.",
     "Everyone who had a block in the tallest tower ever is added to the Tallest tower list, bottom to top. It is a normal list on your Lists page, and an overlay can list its names."
   ],
   "settings": {
@@ -131,7 +131,7 @@
     "links": [
       {
         "label": "Visit the settings",
-        "route": "settings.integrations.tower.show"
+        "route": "products.settings.chat-tower"
       }
     ]
   },
