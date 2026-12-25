@@ -1357,8 +1357,8 @@ clobbered by a checkout, a stash, or a branch switch that a later step needs to 
   as the change, the same ID on the prose heading and in the commit as a `Changelog: OL-2609-004`
   trailer, Surface complete. A commit with no prose entry carries no trailer. **Full format and
   rules: `docs/changelog/claims-guide.md`.**
-- **Scrutinize Sally, the claims auditor, is ADVISORY, never a deploy gate** (decided 2026-09-17).
-  She inspects the building and files a report; she does not block the sale. She is the `sally`
+- **Scrutinize Sally, the claims auditor, BLOCKS a `/deploy` when she finds something broken**
+  (Jasper, 2026-12-26; she was advisory from 2026-09-17 until then). She is the `sally`
   agent in `.claude/agents/`, run cold through `/sally <ID>`; `audit.md` lands beside the claim.
 - **She runs LOCALLY and only locally. There is no CI for her, and a new one must not be built**
   (removed 2026-09-19, OL-2609-113). `.github/workflows/scrutinize.yml` existed for one day and is
@@ -1379,16 +1379,15 @@ clobbered by a checkout, a stash, or a branch switch that a later step needs to 
   resolves each finding to FIXED (test red then green), RECORD (a new claim restates the truth) or
   SKIPPED (with the reason), writes `remedy.md` beside the audit and a NEW claim. Shipped `claim.md`
   and `audit.md` are never edited; every correction is a new claim citing the old one inline. Remy
-  commits locally and never pushes; his claim is unaudited until `/sally` runs on it.
-- **`/settle <ID>` is the standard way both run (Jasper, 2026-11-20)**, and `/deploy` starts it
-  BEFORE it pushes a commit with a `Changelog:` trailer (2026-12-26): Sally once, Remy once on her
-  findings, act on Remy only if he found something broken, fix leftovers by hand, all committed
-  locally. Then one push carries the change, the audit and the remedy together; if settling touched
-  anything outside `docs/changelog/`, the gate runs again first. What they find is
-  advisory and never stops the push, but **they must have run: if Sally or Remy cannot run, for
-  whatever reason (credits, a limit, an outage), there is no deploy** (Jasper, 2026-12-26). One pass per
-  ID: Remy's own claims and `(settles <ID>)` fixes are never settled again. That is what keeps the
-  claim loop closed. The skill is `~/.claude/skills/settle/SKILL.md`.
+  commits locally and never pushes. His claim goes back to Sally when he changed code.
+- **`/settle <ID>` is the standard way both run**, and `/deploy` starts it BEFORE it pushes a commit
+  with a `Changelog:` trailer (Jasper, 2026-12-26). Sally audits, Remy fixes, and **after every code
+  fix the gate and Sally run again, until she finds nothing broken**. Then one push carries the
+  change, the audits and the remedies together. No push when something is still broken, when a fix
+  needs Jasper's decision, after three rounds without an end, or when Sally or Remy cannot run for
+  whatever reason (credits, a limit, an outage). Findings are marked `[broken]` or `[record]`: a
+  `[record]` finding is paperwork, Remy corrects it once, and it neither blocks nor starts another
+  round. That is what keeps the claim loop closed. The skill is `~/.claude/skills/settle/SKILL.md`.
 - **The prose changelog is separate and keeps its higher bar: only a real feature, a big refactor
   or a substantial functionality change** (removing StreamElements, adding `channel_avatar`, a
   settings-page revamp), or when asked. Never for tiny or visual iterations: button borders, prose,

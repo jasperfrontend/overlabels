@@ -112,8 +112,13 @@ file and line or the test, and for FIXED says "failed then passed" only if you s
   contract - that is SKIPPED with the reason.
 - Windows host, Git Bash available, `php` on PATH. Never write a file with a shell
   heredoc; use the Write or Edit tool.
-- When done, reply with: the new claim ID (or "no claim"), the remedy table, and the
-  full list of paths you changed. Nothing else.
+- **Something broken that no finding names** - a hole, a crash, lost or leaked data you ran
+  into on the way: do not fix it, it is outside your findings. Report it. Never leave it out
+  because it was not your job.
+- When done, reply with: the new claim ID (or "no claim"), the remedy table, the full list
+  of paths you changed, and a line `Still broken:` with `none`, or every `[broken]` finding
+  you SKIPPED and everything broken you ran into, each with its file, line and what triggers
+  it. That line blocks the deploy. Nothing else.
 
 ## Tuning log
 
@@ -121,3 +126,5 @@ file and line or the test, and for FIXED says "failed then passed" only if you s
   hand as OL-2609-092 (failing test first, then a one-line key change, then the cascade
   recursion turned out to have the same bug). F2 and F3 were still open when Remy was
   written and are his first job.
+- 2026-12-26: the `Still broken:` line. The reply used to be the table and the paths and
+  "nothing else", so a hole outside the findings would have been seen and never reported.

@@ -211,13 +211,11 @@ Four mechanical checks, no judgment, red gate = no push:
 
 ## What the audit agent does
 
-**Scrutinize Sally is advisory. She never gates a deploy** (decided 2026-09-17). A gate would block
-prod on an LLM verdict, an API outage or a rate limit, to guard against a failure the diff review
-already catches; and the claims she can actually check, `[code]` and `[test]`, are the mechanical
-half. She inspects the building and files a report. The sale goes through regardless. `/deploy` runs
-her on the final local commit and waits for her report. No finding stops the push, but a run that did
-not happen does: if Sally or Remy cannot run, for whatever reason, `/deploy` does not push (Jasper,
-2026-12-26).
+**Scrutinize Sally blocks a deploy when she finds something broken** (Jasper, 2026-12-26). `/deploy`
+runs her on the final local commit, before the push. Each finding is marked: `[broken]` means code or
+a test has to change, and nothing is pushed until it is fixed and she has looked again; `[record]`
+means only the paperwork is wrong, which Remy corrects once and which does not block. If she or Remy
+cannot run, for whatever reason, there is no push. From 2026-09-17 until that date she was advisory.
 
 When she runs, she reads one `claim.md` cold - no session, no memory - resolves the commit from the
 trailer, and writes `audit.md` beside the claim with a verdict per claim (CONFIRMED, CONTRADICTED,
@@ -246,8 +244,8 @@ no other state.
    is a deploy here, and pushes are frequent. The ~100 claims in her queue would have cost more to
    audit in CI than the project spends on everything else in a year.
 4. **Read the audits.** They are files in the repo, which is the point of writing them there. If one
-   of them would have stopped a real regression, that is the evidence to discuss a gate. Until then
-   she stays advisory and local.
+   of them would have stopped a real regression, that is the evidence to discuss a gate. (Decided
+   2026-12-26: she blocks `/deploy`, and she still runs locally only.)
 
 **Never write the literal skip-CI token in a commit message, not even while explaining it.** GitHub
 scans the entire message, body included, so a commit that only mentions the token in prose runs no
@@ -272,4 +270,5 @@ resolves each finding to one of three outcomes, recorded in `remedy.md` beside t
 **Shipped `claim.md` and `audit.md` files are never edited.** Every correction is a NEW claim whose
 lines cite the old one inline (`corrects OL-2609-060 C7, audit F1`), so the record only grows. The
 spawning session commits his work locally, and `/deploy` pushes it together with the change it
-remedies. His new claim is not audited in turn: one Sally and one Remy per change.
+remedies. When he changed code, his new claim is audited in turn, until nothing is broken. A claim that
+only corrects the record is not.
