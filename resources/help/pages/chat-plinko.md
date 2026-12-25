@@ -25,8 +25,8 @@ behaves, so a 1000 is rare and worth celebrating.
 
 If your channel already uses `!drop`, for example for another chat game, pick a different word on
 the [Plinko settings page](/products/chat-plinko/settings). It is there once Plinko is installed.
-Type the word with or without the `!`. Reload the Plinko browser source in OBS afterwards and the board listens for the new word, and the line
-above the board says it too.
+Type the word with or without the `!`. Reload the Plinko browser source in OBS afterwards and the board
+listens for the new word, and the line above the board says it too.
 
 ## Played in order, one ball each
 
