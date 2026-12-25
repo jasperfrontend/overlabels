@@ -154,7 +154,7 @@
     "overlay": "art",
     "groups": [
       {
-        "title": "The art",
+        "title": "Art",
         "keys": ["blend", "direction", "speed", "order", "exit"]
       },
       {
