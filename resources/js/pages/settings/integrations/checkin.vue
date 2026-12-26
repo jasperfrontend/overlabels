@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Head, useForm, Link, usePage } from '@inertiajs/vue3';
-import { CHECKIN_PRESETS } from '@/components/controls/controlPresets';
 import AppLayout from '@/layouts/AppLayout.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import ProductNavStrip from '@/components/ProductNavStrip.vue';
@@ -97,26 +96,6 @@ function formatDate(iso: string | null): string {
               <code class="bg-black/10 px-1 dark:bg-white/10">[[[foreach:checkins as pin]]]</code> in your overlays.
             </li>
           </ol>
-        </div>
-
-        <!-- Connected: available tags -->
-        <div v-if="integration.connected" class="text-md flex flex-col gap-4 border border-sidebar bg-sidebar-accent p-6">
-          <div>
-            <p class="text-sm font-medium text-foreground">Overlay controls</p>
-            <p class="mt-1 text-sm text-muted-foreground">Use these tags in your overlay templates:</p>
-            <div class="mt-2 grid gap-3 sm:grid-cols-2">
-              <div v-for="preset in CHECKIN_PRESETS" :key="preset.key" class="space-y-1">
-                <p class="text-sm font-medium text-foreground">{{ preset.label }}</p>
-                <p class="text-xs text-muted-foreground">
-                  Type: <span class="font-mono">{{ preset.type }}</span>
-                </p>
-                <code class="bg-black/10 px-1 text-sm dark:bg-white/10">[[[c:checkin:{{ preset.key }}]]]</code>
-              </div>
-            </div>
-          </div>
-          <p v-if="integration.total_pins > 0" class="text-sm text-muted-foreground">
-            {{ integration.total_pins }} viewer{{ integration.total_pins === 1 ? '' : 's' }} have checked in so far.
-          </p>
         </div>
 
         <!-- Settings form -->

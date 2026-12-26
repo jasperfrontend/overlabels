@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, useForm, Link, usePage, router } from '@inertiajs/vue3';
-import { TOWER_PRESETS } from '@/components/controls/controlPresets';
 import AppLayout from '@/layouts/AppLayout.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import ProductNavStrip from '@/components/ProductNavStrip.vue';
@@ -126,28 +125,6 @@ function formatDate(iso: string | null): string {
               and get the overlay ready-made.
             </li>
           </ol>
-        </div>
-
-        <!-- Connected: available tags -->
-        <div v-if="integration.connected" class="text-md flex flex-col gap-4 border border-sidebar bg-sidebar-accent p-6">
-          <div>
-            <p class="text-sm font-medium text-foreground">Overlay controls</p>
-            <p class="mt-1 text-sm text-muted-foreground">Use these tags in your overlay templates:</p>
-            <div class="mt-2 grid gap-3 sm:grid-cols-2">
-              <div v-for="preset in TOWER_PRESETS" :key="preset.key" class="space-y-1">
-                <p class="text-sm font-medium text-foreground">{{ preset.label }}</p>
-                <p class="text-xs text-muted-foreground">
-                  Type: <span class="font-mono">{{ preset.type }}</span>
-                </p>
-                <code class="bg-black/10 px-1 text-sm dark:bg-white/10">[[[c:tower:{{ preset.key }}]]]</code>
-              </div>
-            </div>
-          </div>
-          <p class="text-sm text-muted-foreground">
-            <template v-if="integration.height > 0">The tower stands {{ integration.height }} high right now.</template>
-            <template v-else>No tower standing right now.</template>
-            <template v-if="integration.record > 0"> The record is {{ integration.record }}.</template>
-          </p>
         </div>
 
         <!-- Settings form -->
