@@ -33,6 +33,7 @@ use App\Support\ListItems;
 use App\Support\OverlayContentSecurityPolicy;
 use App\Support\OverlayMarkdown;
 use App\Support\ProductDesigner;
+use App\Support\SignupJourneys;
 use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -1308,6 +1309,8 @@ class OverlayTemplateController extends Controller
         $template->template_tags = $template->extractTemplateTags($request->user()->foreachCaps());
         $template->save();
 
+        SignupJourneys::builtOverlay($request);
+
         if (! empty($validated['screenshot_url'])) {
             $images->claim($validated['screenshot_url']);
         }
@@ -1462,6 +1465,8 @@ class OverlayTemplateController extends Controller
 
             return [$template, $imported];
         });
+
+        SignupJourneys::builtOverlay($request);
 
         return redirect()->route('templates.show', $template)
             ->with('message', "Imported \"{$template->name}\" with $imported control".($imported === 1 ? '' : 's').'.')

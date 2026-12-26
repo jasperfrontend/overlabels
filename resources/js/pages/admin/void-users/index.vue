@@ -10,7 +10,7 @@ interface JourneyRow {
   id: number;
   user_id: number | null;
   user_name: string | null;
-  status: 'void' | 'active' | 'installed';
+  status: 'void' | 'active' | 'built' | 'installed';
   furthest: 'dashboard' | 'listing' | 'product';
   product_slug: string | null;
   active_seconds: number;
@@ -46,7 +46,7 @@ const breadcrumbs = [
   { title: 'Void users', href: route('admin.void-users.index') },
 ];
 
-const STATUS_LABELS: Record<JourneyRow['status'], string> = { void: 'Void', active: 'Still here', installed: 'Installed' };
+const STATUS_LABELS: Record<JourneyRow['status'], string> = { void: 'Void', active: 'Still here', built: 'Built an overlay', installed: 'Installed' };
 const STEP_LABELS: Record<JourneyRow['furthest'], string> = { dashboard: 'Dashboard only', listing: 'Products listing', product: 'A product page' };
 
 function duration(seconds: number | null): string {
@@ -64,7 +64,7 @@ const kpis = computed(() => {
   const s = props.summary;
   return [
     { label: 'Followed sign-ups', value: s.followed, note: `last ${s.days} days` },
-    { label: 'Void', value: s.void, note: `${share(s.void, s.followed)} left without installing` },
+    { label: 'Void', value: s.void, note: `${share(s.void, s.followed)} left with nothing` },
     { label: 'Median attention', value: duration(s.median_attention_seconds), note: 'tab in front, per void user' },
     { label: 'Median stay', value: duration(s.median_stay_seconds), note: 'first page to leaving, per void user' },
   ];
@@ -89,8 +89,9 @@ const steps = computed(() => {
       <PageHeader title="Void users" title-class="text-2xl font-bold" />
 
       <p class="max-w-3xl text-sm text-muted-foreground">
-        New accounts are followed for their first {{ windowHours }} hours, until they install something. Void means no install, and no page load or
-        click for {{ quietMinutes }} minutes (or the account is already deleted). Still here means seen in the last {{ quietMinutes }} minutes.
+        New accounts are followed for their first {{ windowHours }} hours, until they install something. Void means no product installed, no overlay
+        built, and no page load or click for {{ quietMinutes }} minutes (or the account is already deleted). Still here means seen in the last
+        {{ quietMinutes }} minutes.
       </p>
 
       <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">

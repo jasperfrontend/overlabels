@@ -1,8 +1,10 @@
 <?php
 
+use App\Models\OverlayTemplate;
 use App\Models\SignupJourney;
 use App\Models\SignupJourneyEvent;
 use App\Models\User;
+use App\Services\Alerts\AlertsOverlay;
 use App\Services\UserDeletionService;
 use App\Support\SignupJourneys;
 use App\Support\WelcomeFunnel;
@@ -210,6 +212,73 @@ it('calls a journey void once it has gone quiet, without waiting for the sweep',
     $this->travel(SignupJourneys::QUIET_MINUTES + 1)->minutes();
 
     expect(SignupJourneys::status($journey->fresh()))->toBe('void');
+});
+
+it('does not call someone void who built an overlay', function (string $url, array $body) {
+    $user = journeyUser();
+    $this->actingAs($user)->post($url, $body)->assertSessionHasNoErrors()->assertRedirect();
+
+    $this->travel(SignupJourneys::QUIET_MINUTES + 1)->minutes();
+    expect(SignupJourneys::status(SignupJourney::sole()))->toBe('built');
+
+    // The table's filter reads the SQL twin; both have to agree.
+    $this->actingAs(journeyUser(['role' => 'admin']));
+    $this->get(route('admin.void-users.index', ['status' => 'built']))
+        ->assertInertia(fn ($page) => $page->where('summary.void', 0)->where('rows.data.0.status', 'built'));
+    $this->get(route('admin.void-users.index'))->assertInertia(fn ($page) => $page->has('rows.data', 0));
+
+    // It outlives the account, like the rest of the journey.
+    app(UserDeletionService::class)->eraseAccount($user);
+    expect(SignupJourneys::status(SignupJourney::sole()))->toBe('built');
+})->with([
+    'in the editor' => ['/templates', ['name' => 'Mine', 'html' => '<p>hi</p>', 'type' => 'static']],
+    'from a .md file' => ['/templates/import', ['markdown' => "---\nname: Mine\ntype: static\n---\n\n### `head`\n\nEmpty.\n\n### `html`\n\nThe markup.\n\n```html\n<p>hi</p>\n```\n\n### `css`\n\nEmpty.\n"]],
+]);
+
+it('keeps following someone who built an overlay, until they install', function () {
+    $user = journeyUser();
+    $this->actingAs($user)->post('/templates', ['name' => 'Mine', 'html' => '<p>hi</p>', 'type' => 'static']);
+
+    $this->get('/dashboard')->assertInertia(fn ($page) => $page->where('journey', true));
+
+    SignupJourneys::reached($user, 'installed', 'chat-tower');
+    expect(SignupJourneys::status(SignupJourney::sole()))->toBe('installed');
+});
+
+it('does not count an overlay an admin made while impersonating', function () {
+    $user = journeyUser();
+    SignupJourneys::forUser($user);
+
+    $this->actingAs($user)->withSession(['impersonating_user_id' => $user->id])
+        ->post('/templates', ['name' => 'Mine', 'html' => '<p>hi</p>', 'type' => 'static']);
+
+    expect(OverlayTemplate::count())->toBe(1)
+        ->and(SignupJourney::sole()->overlay_built_at)->toBeNull();
+});
+
+it('works out who already built an overlay before this was recorded', function () {
+    $journey = fn (User $user) => SignupJourney::create(['user_id' => $user->id, 'signed_up_at' => $user->created_at]);
+    $overlay = fn (User $user, array $attributes = []) => OverlayTemplate::factory()->create(['owner_id' => $user->id, ...$attributes]);
+
+    $built = $journey($builder = journeyUser());
+    $made = $overlay($builder);
+    $copied = $journey($copier = journeyUser());
+    $overlay($copier, ['fork_of_id' => $made->id]);
+    $alertsOnly = $journey($alerts = journeyUser());
+    app(AlertsOverlay::class)->ensure($alerts);
+    $later = $journey($late = journeyUser(['created_at' => now()->subDays(10)]));
+    $overlay($late);
+    $nothing = $journey(journeyUser());
+
+    $migration = require database_path('migrations/2026_12_27_130000_add_overlay_built_at_to_signup_journeys.php');
+    $migration->down();
+    $migration->up();
+
+    expect($built->fresh()->overlay_built_at?->timestamp)->toBe($made->created_at->timestamp)
+        ->and($copied->fresh()->overlay_built_at)->toBeNull()
+        ->and($alertsOnly->fresh()->overlay_built_at)->toBeNull()
+        ->and($later->fresh()->overlay_built_at)->toBeNull()
+        ->and($nothing->fresh()->overlay_built_at)->toBeNull();
 });
 
 it('prunes old events and old journeys', function () {

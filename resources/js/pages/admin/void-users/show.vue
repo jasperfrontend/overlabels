@@ -18,7 +18,7 @@ const props = defineProps<{
   journey: {
     id: number;
     user: { id: number; name: string } | null;
-    status: 'void' | 'active' | 'installed';
+    status: 'void' | 'active' | 'built' | 'installed';
     furthest: 'dashboard' | 'listing' | 'product';
     product_slug: string | null;
     signed_up_at: string;
@@ -38,7 +38,7 @@ const breadcrumbs = [
   { title: `#${props.journey.id}`, href: route('admin.void-users.show', props.journey.id) },
 ];
 
-const STATUS_LABELS = { void: 'Void', active: 'Still here', installed: 'Installed' } as const;
+const STATUS_LABELS = { void: 'Void', active: 'Still here', built: 'Built an overlay', installed: 'Installed' } as const;
 const STEP_LABELS = { dashboard: 'Dashboard only', listing: 'Products listing', product: 'A product page' } as const;
 
 function clock(seconds: number): string {

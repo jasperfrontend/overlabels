@@ -15,9 +15,9 @@ use Inertia\Response;
 
 /**
  * Void users: new accounts that looked around and left without installing
- * anything (App\Support\SignupJourneys). On top, what the last SUMMARY_DAYS
- * of them have in common; below, every followed signup, and per signup the
- * timeline of what it did.
+ * a product or building an overlay (App\Support\SignupJourneys). On top,
+ * what the last SUMMARY_DAYS of them have in common; below, every followed
+ * signup, and per signup the timeline of what it did.
  */
 class AdminVoidUserController extends Controller
 {
@@ -33,7 +33,7 @@ class AdminVoidUserController extends Controller
             ...AdminTable::for($query)
                 ->columns([
                     Column::user('user', 'Account', 'signup_journeys.user_id')->searchable(),
-                    Column::choice('status', 'Status', ['void' => 'Void', 'active' => 'Still here', 'installed' => 'Installed'])
+                    Column::choice('status', 'Status', ['void' => 'Void', 'active' => 'Still here', 'built' => 'Built an overlay', 'installed' => 'Installed'])
                         ->field(SignupJourneys::statusSql())
                         ->defaultChoice('void'),
                     Column::choice('furthest', 'Got as far as', ['dashboard' => 'Dashboard only', 'listing' => 'Products listing', 'product' => 'A product page'])

@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $furthest_step
  * @property string|null $product_slug
  * @property Carbon|null $installed_at
+ * @property Carbon|null $overlay_built_at
  * @property Carbon|null $first_seen_at
  * @property Carbon|null $last_seen_at
  * @property Carbon|null $left_at
@@ -30,6 +31,7 @@ class SignupJourney extends Model
         'furthest_step',
         'product_slug',
         'installed_at',
+        'overlay_built_at',
         'first_seen_at',
         'last_seen_at',
         'left_at',
@@ -40,6 +42,7 @@ class SignupJourney extends Model
     protected $casts = [
         'signed_up_at' => 'datetime',
         'installed_at' => 'datetime',
+        'overlay_built_at' => 'datetime',
         'first_seen_at' => 'datetime',
         'last_seen_at' => 'datetime',
         'left_at' => 'datetime',

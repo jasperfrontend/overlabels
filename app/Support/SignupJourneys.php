@@ -31,14 +31,15 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  * Independent of IdleAccountSweep on purpose. The journey row is keyed to
  * the account but nulled on delete, so an erased account leaves its journey
  * behind with nothing on it that says whose it was. Nothing here waits for
- * the sweep: a journey is "void" as soon as it has gone quiet.
+ * the sweep: a journey is "void" as soon as it has gone quiet with nothing
+ * to show for it, neither an install nor an overlay of their own making.
  */
 final class SignupJourneys
 {
     /** How long after signup an account is followed at all. */
     public const int WINDOW_HOURS = 48;
 
-    /** No page load and no event for this long, and no install = left. */
+    /** No page load and no event for this long, and nothing installed or built = left. */
     public const int QUIET_MINUTES = 30;
 
     /** The only click labels ever stored, shared with the browser (utils/signupJourney.ts). */
@@ -135,6 +136,21 @@ final class SignupJourneys
     }
 
     /**
+     * They made an overlay themselves: published one from the editor or the
+     * Builder, or imported a .md file. A copy, an install and the Alerts
+     * overlay are made for them and do not come through here. Following goes
+     * on: this says they were not void, not that they got to a product.
+     */
+    public static function builtOverlay(Request $request): void
+    {
+        $journey = self::trackingFor($request);
+
+        if ($journey !== null && $journey->overlay_built_at === null) {
+            $journey->update(['overlay_built_at' => now()]);
+        }
+    }
+
+    /**
      * Store one batch from the browser.
      *
      * Each event carries how long ago it happened (`ago_ms`) rather than a
@@ -192,7 +208,7 @@ final class SignupJourneys
     }
 
     /**
-     * The status the admin page reads: installed, still here, or void.
+     * The status the admin page reads: installed, built, still here, or void.
      */
     public static function status(SignupJourney $journey, ?Carbon $now = null): string
     {
@@ -200,6 +216,10 @@ final class SignupJourneys
 
         if ($journey->installed_at !== null) {
             return 'installed';
+        }
+
+        if ($journey->overlay_built_at !== null) {
+            return 'built';
         }
 
         $lastSeen = $journey->last_seen_at ?? $journey->signed_up_at;
@@ -215,6 +235,7 @@ final class SignupJourneys
         $quiet = self::QUIET_MINUTES;
 
         return "CASE WHEN signup_journeys.installed_at IS NOT NULL THEN 'installed' "
+            ."WHEN signup_journeys.overlay_built_at IS NOT NULL THEN 'built' "
             ."WHEN signup_journeys.user_id IS NOT NULL AND COALESCE(signup_journeys.last_seen_at, signup_journeys.signed_up_at) > NOW() - INTERVAL '{$quiet} minutes' THEN 'active' "
             ."ELSE 'void' END";
     }
