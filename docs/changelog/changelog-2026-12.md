@@ -1,5 +1,18 @@
 # Changelog - December 2026
 
+## OL-2612-046 - December 26th, 2026 - feat(checkin): zoom the globe out so more names fit on screen
+
+A viewer far from the equator sat at the very top or bottom of the Chat Checkin globe, partly out of
+the picture, so their name often never showed.
+
+- **Chat Checkin has a Zoom setting.** You find it under Settings in the Designer, from 50 to 150. It
+  starts at 100, so nothing on your stream changes until you move it. Picking a look leaves it alone.
+- **Zoomed out, more pins get their name.** At 70 and below, every pin you can see has one. At 100 it
+  works as before.
+- **If you already have Chat Checkin,** this is version 2 of the product: press update on its page.
+  Your settings stay, and so does your link in OBS. An overlay you edited by hand is left as it is,
+  with the new version installed next to it.
+
 ## OL-2612-044 - December 26th, 2026 - feat(designer): changes show the moment you make them, and your location shows on the globe
 
 Changing a setting in the Designer could take three seconds or more to show up. The change waited in
