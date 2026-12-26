@@ -8,6 +8,8 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
  * What a new account does in the dashboard before it installs anything, so
@@ -21,6 +23,11 @@ use Illuminate\Support\Facades\DB;
  * view, a click on something clickable, how far a page was scrolled, the tab
  * hidden or back, the page closed. No mouse movement, no typing.
  *
+ * A click is stored by name only when that name is one of our own button
+ * texts (LABELS), and a link by its route rather than its address. Both can
+ * otherwise hold an overlay token, a viewer's name or something the streamer
+ * typed, in a row that outlives the account.
+ *
  * Independent of IdleAccountSweep on purpose. The journey row is keyed to
  * the account but nulled on delete, so an erased account leaves its journey
  * behind with nothing on it that says whose it was. Nothing here waits for
@@ -33,6 +40,9 @@ final class SignupJourneys
 
     /** No page load and no event for this long, and no install = left. */
     public const int QUIET_MINUTES = 30;
+
+    /** The only click labels ever stored, shared with the browser (utils/signupJourney.ts). */
+    private const string LABELS = 'resources/js/utils/journeyLabels.json';
 
     /** Hard ceiling per journey, so a tab left open cannot grow a table. */
     public const int MAX_EVENTS = 1000;
@@ -48,6 +58,9 @@ final class SignupJourneys
     public const int KEEP_EVENTS_DAYS = 90;
 
     public const int KEEP_JOURNEY_DAYS = 365;
+
+    /** @var array<string, int>|null */
+    private static ?array $labels = null;
 
     /**
      * The open journey for this request's account, created on first sight,
@@ -134,9 +147,6 @@ final class SignupJourneys
     {
         $now = now();
         $room = max(0, self::MAX_EVENTS - $journey->event_count);
-        // The account menu shows the streamer's own name, and the row outlives
-        // the account: their name never goes into a label.
-        $own = trim((string) $journey->user?->name);
 
         $rows = [];
         $lastKind = null;
@@ -154,8 +164,8 @@ final class SignupJourneys
                     'at' => $at,
                     'kind' => $event['kind'],
                     'route' => self::clip($event['route'] ?? null, 120),
-                    'target' => self::clip(self::withoutName($event['target'] ?? null, $own), 80),
-                    'href' => self::clip(self::withoutName($event['href'] ?? null, $own), 160),
+                    'target' => self::ownLabel($event['target'] ?? null),
+                    'href' => self::clip(self::destination($event['href'] ?? null), 160),
                     'value' => isset($event['value']) ? (int) $event['value'] : null,
                 ];
             }
@@ -231,9 +241,40 @@ final class SignupJourneys
         return is_numeric($stamp) ? Carbon::createFromTimestamp((int) $stamp) : null;
     }
 
-    private static function withoutName(?string $value, string $name): ?string
+    /** The label when it is one of our own button texts, else null. */
+    private static function ownLabel(?string $label): ?string
     {
-        return $value === null || $name === '' ? $value : str_ireplace($name, '[you]', $value);
+        self::$labels ??= array_flip(json_decode((string) file_get_contents(base_path(self::LABELS)), true, flags: JSON_THROW_ON_ERROR));
+
+        return $label !== null && isset(self::$labels[$label]) ? $label : null;
+    }
+
+    /**
+     * Where a link goes: another site's host, or our own route with its
+     * parameters left out, because a list's address is the name its owner
+     * gave it. A product's address is ours and stays whole.
+     */
+    private static function destination(?string $href): ?string
+    {
+        if ($href === null || preg_match('/^external:[a-z0-9.-]+$/i', $href)) {
+            return $href;
+        }
+
+        if (! preg_match('#^/(?!/)#', $href)) {
+            return null;
+        }
+
+        try {
+            $route = Route::getRoutes()->match(Request::create(rtrim((string) config('app.url'), '/').$href));
+        } catch (HttpExceptionInterface) {
+            return null;
+        }
+
+        return match (true) {
+            $route->isFallback => null,
+            str_starts_with($route->uri(), 'products/') => $href,
+            default => '/'.ltrim($route->uri(), '/'),
+        };
     }
 
     private static function clip(?string $value, int $max): ?string

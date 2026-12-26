@@ -1,5 +1,21 @@
 # Changelog - December 2026
 
+## OL-2612-043 - December 26th, 2026 - fix(privacy): never store what is on screen in the new-account click record
+
+For the first 48 hours of a new account we note which pages it opens and what it clicks, to see where
+new streamers get stuck. Our privacy page says we never record what you type. That record broke the
+promise: a click was saved with the text on screen, whatever it said.
+
+- **What could end up in it:** the name of an overlay or a list, a viewer's name from the activity
+  feed, and the start of an overlay token, because the link you drag into OBS shows the whole address.
+  Labels were cut off at 80 characters, so the one token we found was incomplete and could not open
+  anything.
+- **Only our own button texts are saved now.** There is a fixed list, checked in the browser and again
+  on the server. Any other text is dropped, so a new button cannot leak by accident.
+- **Links are saved without names or numbers.** We see that someone opened a list, not which one.
+- **What was already saved is blanked.** Backups keep the old texts for up to 30 days, then they are
+  gone there too.
+
 ## OL-2612-041 - December 26th, 2026 - feat(products): one navigation strip over an installed product, with its settings on board
 
 Getting around a product you had installed was a mess. The designer had a button back to the

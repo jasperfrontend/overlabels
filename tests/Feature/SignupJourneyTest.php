@@ -89,12 +89,56 @@ it('places events by their age, not by the viewer\'s clock', function () {
     expect(SignupJourneyEvent::sole()->at->timestamp)->toBe(now()->subSeconds(30)->timestamp);
 });
 
-it('never stores the account\'s own name in a label', function () {
-    $user = journeyUser(['name' => 'SomeStreamer']);
+it('stores a label only when it is one of our own button texts', function (string $label, ?string $stored) {
+    $this->actingAs(journeyUser(['name' => 'SomeStreamer']))
+        ->post('/journey', beacon([['kind' => 'click', 'target' => $label]]))
+        ->assertNoContent();
 
-    $this->actingAs($user)->post('/journey', beacon([['kind' => 'click', 'target' => 'SomeStreamer Settings']]));
+    expect(SignupJourneyEvent::sole()->target)->toBe($stored);
+})->with([
+    'our own button' => ['Add to OBS', 'Add to OBS'],
+    'the overlay link with its token' => ['https://overlabels.net/overlay/some-slug/#0123456789abcdef01', null],
+    'a viewer in the activity feed' => ['Donation SomeViewer donated 5 EUR', null],
+    'an overlay name' => ['My secret project', null],
+    'their own name' => ['SomeStreamer Settings', null],
+]);
 
-    expect(SignupJourneyEvent::sole()->target)->toBe('[you] Settings');
+it('stores where a link goes without the names and numbers in its address', function (string $href, ?string $stored) {
+    $this->actingAs(journeyUser())
+        ->post('/journey', beacon([['kind' => 'click', 'href' => $href]]))
+        ->assertNoContent();
+
+    expect(SignupJourneyEvent::sole()->href)->toBe($stored);
+})->with([
+    'a page' => ['/settings/integrations', '/settings/integrations'],
+    'one of our products' => ['/products/chat-tower/install', '/products/chat-tower/install'],
+    'an overlay' => ['/templates/1312/edit', '/templates/{template}/edit'],
+    'a list, named by its owner' => ['/dashboard/lists/my-secret-friends', '/dashboard/lists/{slug}'],
+    'a public map, named after the account' => ['/map/somestreamer', '/map/{slug}'],
+    'another site' => ['external:ko-fi.com', 'external:ko-fi.com'],
+    'an address that is not ours' => ['/no/such/page/some-name', null],
+    'no address at all' => ['some-name', null],
+]);
+
+it('blanks what was stored before the fixed list, and keeps the clicks', function () {
+    $journey = SignupJourney::create(['signed_up_at' => now(), 'event_count' => 5]);
+    $click = fn (?string $target, ?string $href) => SignupJourneyEvent::create([
+        'signup_journey_id' => $journey->id, 'at' => now(), 'kind' => 'click', 'target' => $target, 'href' => $href,
+    ])->id;
+    $token = $click('https://overlabels.net/overlay/some-slug/#0123456789abcdef01', 'external:overlabels.net');
+    $overlay = $click('My secret project', '/templates/1312/edit');
+    $list = $click('Close', '/dashboard/lists/my-secret-friends');
+    $ours = $click('Add to OBS', '/products/chat-tower');
+    $page = $click('Integrations', '/settings/integrations');
+
+    (require database_path('migrations/2026_12_27_120000_blank_private_labels_in_signup_journeys.php'))->up();
+
+    $row = fn (int $id) => SignupJourneyEvent::findOrFail($id)->only(['target', 'href']);
+    expect($row($token))->toBe(['target' => null, 'href' => 'external:overlabels.net'])
+        ->and($row($overlay))->toBe(['target' => null, 'href' => '/templates/{id}/edit'])
+        ->and($row($list))->toBe(['target' => 'Close', 'href' => null])
+        ->and($row($ours))->toBe(['target' => 'Add to OBS', 'href' => '/products/chat-tower'])
+        ->and($row($page))->toBe(['target' => 'Integrations', 'href' => '/settings/integrations']);
 });
 
 it('refuses unknown event kinds and stores nothing', function () {

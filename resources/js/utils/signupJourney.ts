@@ -1,3 +1,5 @@
+import labels from './journeyLabels.json';
+
 /**
  * The void-user tracker: what a brand new account does in the dashboard
  * before it installs anything (App\Support\SignupJourneys on the server).
@@ -8,9 +10,15 @@
  * is built to survive the tab being closed.
  *
  * Coarse on purpose: a page view (by route name), a click on something
- * clickable (its visible label and, for a link, the path it points at), how
- * far a page was scrolled, the tab hidden or back, the page closed. Never
- * mouse movement, never what anyone types, never a form field's value.
+ * clickable (its label and, for a link, the path it points at), how far a
+ * page was scrolled, the tab hidden or back, the page closed. Never mouse
+ * movement, never what anyone types, never a form field's value.
+ *
+ * A label is only ever one of our own fixed button texts, journeyLabels.json.
+ * What is on screen can be an overlay token, a viewer's name or something the
+ * streamer typed, so anything not on that list is a click without a name. The
+ * server holds every beacon to the same list. A button missing its name in
+ * the timeline goes on the list; never loosen the rule instead.
  */
 
 export type JourneyKind = 'view' | 'click' | 'scroll' | 'hidden' | 'visible' | 'leave';
@@ -34,30 +42,32 @@ export interface JourneyTarget {
 const CLICKABLE =
   'a, button, summary, select, label, [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], input[type="checkbox"], input[type="radio"], input[type="submit"], [data-journey]';
 
-const LABEL_MAX = 80;
+const LABELS = new Set<string>(labels);
 
 /** Most events one beacon carries; the server refuses more (SignupJourneys::MAX_BATCH). */
 export const BATCH_MAX = 100;
 
-function clip(text: string | null | undefined): string | null {
+/** The text when it is one of our own labels, else null. */
+function ownLabel(text: string | null): string | null {
   const clean = (text ?? '').replace(/\s+/g, ' ').trim();
 
-  return clean === '' ? null : clean.slice(0, LABEL_MAX);
+  return LABELS.has(clean) ? clean : null;
 }
 
 /**
  * Name the clickable thing a click landed on, or null when it landed on
- * nothing clickable. A `data-journey` attribute wins, then aria-label, then
- * the visible text. A select and a form input are named by their label
- * attributes only: their text would be every option, or what someone typed.
+ * nothing clickable. The first of these that is one of our own labels wins:
+ * a `data-journey` attribute, aria-label, title, the visible text.
  */
 export function describeTarget(element: Element | null, origin: string): JourneyTarget | null {
   const hit = element?.closest(CLICKABLE);
   if (!hit) return null;
 
-  const named = hit.getAttribute('data-journey') ?? hit.getAttribute('aria-label') ?? hit.getAttribute('title');
-  const isField = hit.tagName === 'SELECT' || hit.tagName === 'INPUT';
-  const target = clip(named ?? (isField ? hit.getAttribute('name') : hit.textContent));
+  const target =
+    ownLabel(hit.getAttribute('data-journey')) ??
+    ownLabel(hit.getAttribute('aria-label')) ??
+    ownLabel(hit.getAttribute('title')) ??
+    ownLabel(hit.textContent);
 
   let href: string | null = null;
   const raw = hit.tagName === 'A' ? hit.getAttribute('href') : null;
