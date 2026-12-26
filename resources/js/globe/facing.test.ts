@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { spinToFace } from './facing';
+import { nameAlpha, spinToFace } from './facing';
 import { latLngToUnitVector } from './landmask';
 
 /** Where a point on the equator ends up after spinning the globe by `spin`. */
@@ -19,5 +19,27 @@ describe('spinToFace', () => {
       expect(point.z).toBeGreaterThan(0);
       expect(Math.abs(turn)).toBeLessThanOrEqual(Math.PI + 1e-9);
     }
+  });
+});
+
+describe('nameAlpha', () => {
+  it('leaves a full-size or enlarged globe as it was: only the turn counts', () => {
+    for (const zoom of [100, 125, 150]) {
+      expect(nameAlpha(0.3, 1, zoom)).toBe(0);
+      expect(nameAlpha(0.7, -0.2, zoom)).toBe(1);
+    }
+  });
+
+  it('names every pin in sight at 70 and below', () => {
+    for (const zoom of [70, 50]) {
+      expect(nameAlpha(-0.5, 0.3, zoom)).toBe(1);
+      expect(nameAlpha(-0.5, 0.04, zoom)).toBe(0);
+    }
+  });
+
+  it('grows the named circle outward on the way there', () => {
+    expect(nameAlpha(0, 0.9, 85)).toBe(1);
+    expect(nameAlpha(0, 0.3, 85)).toBe(0);
+    expect(nameAlpha(0, 0.4, 75)).toBe(1);
   });
 });

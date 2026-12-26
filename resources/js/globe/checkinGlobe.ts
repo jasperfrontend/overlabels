@@ -32,7 +32,7 @@
 import type { CheckinPin } from '@/utils/checkinSlots';
 import * as THREE from 'three';
 import { withBrandPin } from './brandPin';
-import { spinToFace } from './facing';
+import { nameAlpha, spinToFace } from './facing';
 import { EVEN_DOT_COUNT, evenLandDots, latLngToUnitVector } from './landmask';
 
 export interface GlobeInstance {
@@ -79,15 +79,6 @@ function pinTipRadius(login: string): number {
   }
   return PIN_TIP_RADII[(h >>> 0) % PIN_TIP_RADII.length];
 }
-
-/**
- * Names fade in between these two values of cos(how far the pin has turned
- * round the spin axis from the meridian facing the viewer): fully shown
- * within about 53 degrees of it, gone beyond about 66, so the left and right
- * edges carry pins without names. Latitude does not count (placeLabels).
- */
-const NAME_FADE_FROM = 0.4;
-const NAME_FADE_TO = 0.6;
 
 /** The designer's home pin: taller than any viewer's, its head and name larger. */
 const HOME_TIP_RADIUS = 1.32;
@@ -426,18 +417,16 @@ export function mountCheckinGlobe(el: HTMLElement): GlobeInstance {
       obj.label.style.top = `${(sy - lift).toFixed(1)}px`;
       // The name fades with how far its pin has turned round the side: at
       // the left and right edges, pins far apart on the globe land a few
-      // pixels apart on screen and their names pile up. Measured around the
-      // spin axis only, so latitude plays no part: measured against the line
-      // of sight instead, a tilted globe never brought far-south (or
-      // far-north) pins close enough and their names never showed. In the
-      // tilted frame the meridian facing the camera is the one at x = 0,
-      // z > 0, so z over the horizontal length is the cosine of that turn.
+      // pixels apart on screen and their names pile up. A zoomed-out globe
+      // has room for more of them (nameAlpha). In the tilted frame the
+      // meridian facing the camera is the one at x = 0, z > 0, so z over the
+      // horizontal length is the cosine of that turn.
       spinPos.copy(obj.anchor).applyMatrix4(spin.matrix);
       const across = Math.hypot(spinPos.x, spinPos.z);
       const turn = across < 1e-6 ? 1 : spinPos.z / across;
-      const nameAlpha = THREE.MathUtils.smoothstep(turn, NAME_FADE_FROM, NAME_FADE_TO);
-      obj.label.classList.toggle('is-hidden', nameAlpha === 0);
-      obj.label.style.opacity = nameAlpha.toFixed(2);
+      const alpha = nameAlpha(turn, worldPos.z / worldPos.length(), style.zoom);
+      obj.label.classList.toggle('is-hidden', alpha === 0);
+      obj.label.style.opacity = alpha.toFixed(2);
       // The pin itself stays on the whole near side, and goes with the far
       // side: the core no longer covers it all, so a pin round the back
       // would show through the gap around it at full brightness, among tiles
