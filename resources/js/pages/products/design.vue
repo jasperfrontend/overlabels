@@ -671,7 +671,7 @@ async function findHome(query: string): Promise<void> {
     try {
       const { data } = await axios.get('/api/checkin/resolve', { params: { q: query } });
       place = data.place;
-      note = `Found ${data.place.label}. Its pin shows in this preview only, never on stream.`;
+      note = `Found ${data.place.label}. This pin is only shown in the preview. To show it on your stream, !checkin yourself in your chat!`;
     } catch (error: unknown) {
       note = (axios.isAxiosError(error) && error.response?.data?.reply) || 'That place could not be looked up just now.';
     }
