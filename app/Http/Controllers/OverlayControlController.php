@@ -593,7 +593,10 @@ class OverlayControlController extends Controller
             $user->twitch_id,
             $timerState,
             null,
-            $randomState
+            $randomState,
+            false,
+            null,
+            true
         );
     }
 

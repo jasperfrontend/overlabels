@@ -511,7 +511,10 @@ class ProductController extends Controller
                 $user->twitch_id,
                 null,
                 null,
-                null
+                null,
+                false,
+                null,
+                true
             );
         }
 

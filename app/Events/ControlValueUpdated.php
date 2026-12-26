@@ -5,10 +5,16 @@ namespace App\Events;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class ControlValueUpdated implements ShouldBroadcast
+/**
+ * ShouldRescue because of $now: a broadcast sent inside the request must not
+ * fail a save that already happened, and throwing there would also skip the
+ * event's listeners.
+ */
+class ControlValueUpdated implements ShouldBroadcast, ShouldRescue
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
@@ -50,6 +56,14 @@ class ControlValueUpdated implements ShouldBroadcast
     public ?int $updatedAt;
 
     /**
+     * True when the streamer is changing this by hand and watching for it (the
+     * Designer, the Values tab): sent during the request instead of waiting for
+     * a queue worker. Everything automated stays queued, so a flood never holds
+     * a request open.
+     */
+    public bool $now;
+
+    /**
      * Create a new event instance.
      */
     public function __construct(
@@ -63,7 +77,9 @@ class ControlValueUpdated implements ShouldBroadcast
         ?array $randomState = null,
         bool $alreadyRecomputed = false,
         ?int $updatedAt = null,
+        bool $now = false,
     ) {
+        $this->now = $now;
         $this->updatedAt = $updatedAt;
         $this->overlaySlug = $overlaySlug;
         $this->key = $key;
@@ -74,6 +90,14 @@ class ControlValueUpdated implements ShouldBroadcast
         $this->expression = $expression;
         $this->randomState = $randomState;
         $this->alreadyRecomputed = $alreadyRecomputed;
+    }
+
+    /**
+     * Read by BroadcastManager::queue().
+     */
+    public function shouldBroadcastNow(): bool
+    {
+        return $this->now;
     }
 
     /**

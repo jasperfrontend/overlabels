@@ -208,6 +208,7 @@ async function writeControl(key: string, value: string): Promise<void> {
   if (saved[key] === value) return;
 
   writing[key] = true;
+  const seen = appliedCount[key] ?? 0;
 
   try {
     const { data } = await axios.post(`/templates/${props.overlay.id}/controls/${control.id}/value`, { value });
@@ -217,7 +218,7 @@ async function writeControl(key: string, value: string): Promise<void> {
     if (!(key in waiting)) control.value = saved[key];
     remember(`controls.${key}.value`, saved[key]);
     // Veil only for the value that will stay. One still waiting brings its own.
-    if (!(key in waiting)) expectInFrame([key]);
+    if (!(key in waiting)) expectInFrame([key], { [key]: seen });
   } catch (error: unknown) {
     if (!(key in waiting)) control.value = saved[key];
     fail(axios.isAxiosError(error) ? (error.response?.data?.message ?? 'That control did not save.') : 'That control did not save.');
@@ -274,7 +275,6 @@ function adoptValues(values: Record<string, string>): void {
     controls[controlKey].value = value;
     saved[controlKey] = value;
   }
-  expectInFrame(Object.keys(values).filter((controlKey) => !!controls[controlKey]));
   remember('controls', (current: Record<string, Control>) =>
     Object.fromEntries(
       Object.entries(current).map(([controlKey, control]) => [
@@ -287,11 +287,13 @@ function adoptValues(values: Record<string, string>): void {
 
 async function applyPreset(key: string): Promise<void> {
   applying.value = key;
+  const veiled = veilBundle(props.presets.find((preset) => preset.key === key)?.values);
 
   try {
     const { data } = await axios.post(`/products/${props.product.slug}/presets/${key}`);
     adoptValues((data?.values ?? {}) as Record<string, string>);
   } catch {
+    unveil(veiled);
     fail('That look did not apply.');
   } finally {
     applying.value = null;
@@ -379,11 +381,13 @@ async function saveCurrentLook(): Promise<void> {
 
 async function applySaved(id: number): Promise<void> {
   savedBusy.value = true;
+  const veiled = veilBundle(savedPresets.value.find((preset) => preset.id === id)?.values);
 
   try {
     const { data } = await axios.post(`/products/${props.product.slug}/saved-presets/${id}/apply`);
     adoptValues((data?.values ?? {}) as Record<string, string>);
   } catch (error: unknown) {
+    unveil(veiled);
     fail(savedFailure(error, 'That look did not apply.'));
   } finally {
     savedBusy.value = false;
@@ -668,11 +672,13 @@ function backToLive(): void {
 /* ------------------------------------------------------------------ veil */
 
 /**
- * The preview is veiled from a confirmed write until the frame has applied it.
+ * The preview is veiled from a write until the frame has applied it.
  *
- * A knob's write lands in the frame over the same broadcast OBS listens on, a
- * few seconds after the server answers, and a preset is a dozen of those
- * arriving staggered. Watching the overlay restructure itself piece by piece
+ * A knob's write lands in the frame over the same broadcast OBS listens on,
+ * which the server sends before it answers, so the frame often has a key
+ * before the answer is in: `appliedCount`, read before each write, says which
+ * keys no longer need expecting. A preset is a dozen of those arriving
+ * staggered. Watching the overlay restructure itself piece by piece
  * with nothing saying "this is in progress" reads as broken. So the stage is
  * covered from the moment a write is confirmed until every key written has
  * been reported back by the frame (OverlayRenderer's reportApplied), which
@@ -695,13 +701,34 @@ function armVeilBackstop(): void {
   veilBackstop = setTimeout(() => pendingKeys.clear(), VEIL_SILENCE_MS);
 }
 
-function expectInFrame(keys: string[]): void {
-  if (keys.length === 0) return;
-  for (const key of keys) pendingKeys.add(key);
+/** How many times the frame has reported each key, ever. */
+const appliedCount: Record<string, number> = {};
+
+/** `seen` is appliedCount as it stood before the write was sent. */
+function expectInFrame(keys: string[], seen: Record<string, number>): void {
+  const missing = keys.filter((key) => (appliedCount[key] ?? 0) === (seen[key] ?? 0));
+  if (missing.length === 0) return;
+  for (const key of missing) pendingKeys.add(key);
   armVeilBackstop();
 }
 
+/**
+ * A preset or saved look: a dozen keys landing one after another, so the stage
+ * is covered from the click until the frame has every one of them.
+ */
+function veilBundle(values: Record<string, string> = {}): string[] {
+  const keys = Object.keys(values).filter((key) => !!controls[key]);
+  expectInFrame(keys, { ...appliedCount });
+
+  return keys;
+}
+
+function unveil(keys: string[]): void {
+  for (const key of keys) pendingKeys.delete(key);
+}
+
 function appliedInFrame(key: string): void {
+  appliedCount[key] = (appliedCount[key] ?? 0) + 1;
   pendingKeys.delete(key);
   if (pendingKeys.size === 0) clearTimeout(veilBackstop);
   else armVeilBackstop();
