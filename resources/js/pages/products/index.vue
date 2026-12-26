@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
-import { Bot, BotOff, Check, Download, Ellipsis, Eye, Plug, Settings2, TriangleAlert } from '@lucide/vue';
+import { Bot, BotOff, Check, Ellipsis, Plug, TriangleAlert } from '@lucide/vue';
 import EmptyState from '@/components/EmptyState.vue';
 import FeaturedKitCard, { type FeaturedKit } from '@/components/kits/FeaturedKitCard.vue';
 import ProductBadge from '@/components/ProductBadge.vue';
@@ -55,6 +55,15 @@ const { eventTypeDotClass } = useEventColors();
 // event-type argument is only there to miss EVENT_STYLES (those are Twitch
 // event names) so the lookup falls through to the source colour.
 const serviceColor = (service: string) => eventTypeDotClass('product', service);
+
+// The whole card is the link. An installed product opens its install page,
+// where it is managed; anything else opens its product page. The label is the
+// name the signup journey records for the click (journeyLabels.json).
+const cardLink = (product: ProductSummary) => ({
+  href: product.installed ? `/products/${product.slug}/install` : `/products/${product.slug}`,
+  'data-journey': product.installed ? 'Manage product' : 'View product',
+  'aria-label': product.installed ? `${product.name}, installed` : product.name,
+});
 
 // Show all is one shelf per category, in the order the server sorted them,
 // plus one for anything uncategorised. A filter is a single shelf with the
@@ -140,116 +149,100 @@ const description = computed(
            it the Products card would tell the reader both shelves weigh
            the same, and they do not. -->
         <ul v-if="shelf.key === 'alert' && shelf.products.length > 0" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          <li v-for="product in shelf.products" :key="product.slug" class="flex flex-col gap-2 border border-border p-3">
-            <div class="flex items-center justify-between gap-2">
-              <ServiceLogo v-if="product.service" :source="product.service" class="size-7 shrink-0" :class="serviceColor(product.service)" />
-              <span
-                v-if="product.installed"
-                class="inline-flex items-center gap-1 border border-green-500/60 px-1.5 py-0.5 text-xs font-medium text-green-600 dark:text-green-400"
-              >
-                <Check class="size-3.5" />
-                Installed
-              </span>
-            </div>
-            <h3 class="inline-flex flex-wrap items-center gap-2 text-base font-medium text-foreground">
-              {{ product.name }}
-              <span v-if="product.updated" class="border border-cyan-500/60 px-1.5 py-0.5 text-xs font-medium text-cyan-600 dark:text-cyan-400"
-                >Updated</span
-              >
-            </h3>
-            <p v-if="product.service" class="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Plug class="size-3.5" />
-              Connects {{ serviceLabel(product.service) }}
-            </p>
-            <div class="mt-auto flex flex-wrap justify-between gap-2 pt-1">
-              <Link :href="`/products/${product.slug}`" class="btn btn-sm btn-secondary cursor-pointer gap-1.5">
-                <Eye class="size-4" />
-                View product
-              </Link>
-              <Link :href="`/products/${product.slug}/install`" class="btn btn-sm btn-primary cursor-pointer gap-1.5">
-                <component :is="product.installed ? Settings2 : Download" class="size-4" />
-                {{ product.installed ? 'Manage product' : 'Install product' }}
-              </Link>
-            </div>
-          </li>
-        </ul>
-
-        <ul v-else-if="shelf.products.length > 0 || shelf.key === 'product'" class="grid gap-8 md:grid-cols-2 xl:grid-cols-3">
-          <li v-for="product in shelf.products" :key="product.slug" class="relative flex flex-col bg-sidebar-accent">
-            <!-- A hero is the product's own artwork, 16:9, sitting above the
-               copy inside the same card. Without one, the service's icon in
-               its brand colour fills the same box, so the two shelves line
-               up. The card itself is not a link: the two buttons at its foot
-               are the ways in. -->
-            <!-- Not positioned: the Installed tag anchors to the card. -->
-            <div class="mb-4">
-              <img v-if="product.hero" :src="product.hero" :alt="product.hero_alt" class="block aspect-video w-full object-cover" />
-              <div
-                v-else-if="product.service"
-                class="flex aspect-video w-full items-center justify-center border border-border bg-muted/30"
-                :class="serviceColor(product.service)"
-              >
-                <ProviderIcon :source="product.service" class="size-16" />
+          <li v-for="product in shelf.products" :key="product.slug" class="flex">
+            <!-- border-y and border-r only: the left edge is the row skin's accent bar. -->
+            <Link v-bind="cardLink(product)" class="collection-row flex w-full cursor-pointer flex-col gap-2 border-y border-r p-3">
+              <div class="flex items-center justify-between gap-2">
+                <ServiceLogo v-if="product.service" :source="product.service" class="size-7 shrink-0" :class="serviceColor(product.service)" />
+                <span
+                  v-if="product.installed"
+                  class="inline-flex items-center gap-1 border border-green-500/60 px-1.5 py-0.5 text-xs font-medium text-green-600 dark:text-green-400"
+                >
+                  <Check class="size-3.5" />
+                  Installed
+                </span>
               </div>
-              <!-- The installed state lives here and nowhere else on the card:
-                 one tag on the artwork, so the title row never has to make
-                 room for it and the badge below stays what it is. -->
-              <span
-                v-if="product.installed"
-                class="pointer-events-none absolute top-6 right-6 z-10 inline-flex items-center gap-1 border border-green-500/60 bg-background/90 px-1.5 py-0.5 text-xs font-medium text-green-600 dark:text-green-400"
-              >
-                <Check class="size-3.5" />
-                Installed
-              </span>
-            </div>
-            <div class="p-4 pt-0">
-              <h3 class="inline-flex items-center gap-2 text-lg font-medium text-foreground">
-                <!-- A product wears its own icon, in the heading's colour. The
-                   badge ("an official Overlabels product") is the fallback for a
-                   product without one, so only the Products shelf gets either. An
-                   alert is a service's API inside Overlabels, not one of ours. -->
-                <ProductIcon v-if="product.category === 'product' && hasProductIcon(product.slug)" :slug="product.slug" class="size-5 shrink-0" />
-                <ProductBadge
-                  v-else-if="product.category === 'product'"
-                  label="An official Overlabels product"
-                  class="relative z-10 size-5 shrink-0 text-[#1DAAFF]"
-                />
+              <h3 class="inline-flex flex-wrap items-center gap-2 text-base font-medium text-foreground">
                 {{ product.name }}
                 <span v-if="product.updated" class="border border-cyan-500/60 px-1.5 py-0.5 text-xs font-medium text-cyan-600 dark:text-cyan-400"
                   >Updated</span
                 >
               </h3>
-              <p class="mt-1 h-30 max-w-prose scrollbar-thin overflow-y-auto pr-2 text-sm text-foreground">{{ product.description }}</p>
-              <ul v-if="product.installs.length > 0" class="mt-3 flex flex-wrap gap-1.5" aria-label="What it installs">
-                <li v-for="chip in product.installs" :key="chip" class="border border-border px-1.5 py-0.5 text-xs text-muted-foreground">
-                  {{ chip }}
-                </li>
-              </ul>
-              <div class="mt-auto flex flex-col gap-1 pt-2">
-                <p v-if="product.category === 'alert' && product.service" class="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Plug class="size-3.5" />
-                  Connects {{ serviceLabel(product.service) }}
-                </p>
-                <p v-if="product.requires_bot" class="mb-4 inline-flex items-center gap-1.5 text-xs text-accent-foreground">
-                  <Bot class="size-3.5" />
-                  Uses the Overlabels bot
-                </p>
-                <p v-else class="mb-4 inline-flex items-center gap-1.5 text-xs text-accent-foreground">
-                  <BotOff class="size-3.5" />
-                  Doesn't need the Overlabels bot
-                </p>
-                <div class="mt-3 flex flex-wrap justify-between gap-2">
-                  <Link :href="`/products/${product.slug}`" class="btn btn-secondary cursor-pointer gap-2">
-                    <Eye class="size-4" />
-                    View product
-                  </Link>
-                  <Link :href="`/products/${product.slug}/install`" class="btn btn-primary cursor-pointer gap-2">
-                    <component :is="product.installed ? Settings2 : Download" class="size-4" />
-                    {{ product.installed ? 'Manage product' : 'Install product' }}
-                  </Link>
+              <p v-if="product.service" class="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Plug class="size-3.5" />
+                Connects {{ serviceLabel(product.service) }}
+              </p>
+            </Link>
+          </li>
+        </ul>
+
+        <ul v-else-if="shelf.products.length > 0 || shelf.key === 'product'" class="grid gap-8 md:grid-cols-2 xl:grid-cols-3">
+          <li v-for="product in shelf.products" :key="product.slug" class="flex">
+            <Link v-bind="cardLink(product)" class="collection-row relative flex w-full cursor-pointer flex-col bg-sidebar-accent">
+              <!-- A hero is the product's own artwork, 16:9, sitting above the
+                 copy inside the same card. Without one, the service's icon in
+                 its brand colour fills the same box, so the two shelves line
+                 up. -->
+              <!-- Not positioned: the Installed tag anchors to the card. -->
+              <div class="mb-4">
+                <img v-if="product.hero" :src="product.hero" :alt="product.hero_alt" class="block aspect-video w-full object-cover" />
+                <div
+                  v-else-if="product.service"
+                  class="flex aspect-video w-full items-center justify-center border border-border bg-muted/30"
+                  :class="serviceColor(product.service)"
+                >
+                  <ProviderIcon :source="product.service" class="size-16" />
+                </div>
+                <!-- The installed state lives here and nowhere else on the card:
+                   one tag on the artwork, so the title row never has to make
+                   room for it and the badge below stays what it is. -->
+                <span
+                  v-if="product.installed"
+                  class="pointer-events-none absolute top-6 right-6 z-10 inline-flex items-center gap-1 border border-green-500/60 bg-background/90 px-1.5 py-0.5 text-xs font-medium text-green-600 dark:text-green-400"
+                >
+                  <Check class="size-3.5" />
+                  Installed
+                </span>
+              </div>
+              <div class="p-4 pt-0">
+                <h3 class="inline-flex items-center gap-2 text-lg font-medium text-foreground">
+                  <!-- A product wears its own icon, in the heading's colour. The
+                     badge ("an official Overlabels product") is the fallback for a
+                     product without one, so only the Products shelf gets either. An
+                     alert is a service's API inside Overlabels, not one of ours. -->
+                  <ProductIcon v-if="product.category === 'product' && hasProductIcon(product.slug)" :slug="product.slug" class="size-5 shrink-0" />
+                  <ProductBadge
+                    v-else-if="product.category === 'product'"
+                    label="An official Overlabels product"
+                    class="size-5 shrink-0 text-[#1DAAFF]"
+                  />
+                  {{ product.name }}
+                  <span v-if="product.updated" class="border border-cyan-500/60 px-1.5 py-0.5 text-xs font-medium text-cyan-600 dark:text-cyan-400"
+                    >Updated</span
+                  >
+                </h3>
+                <p class="mt-1 h-30 max-w-prose scrollbar-thin overflow-y-auto pr-2 text-sm text-foreground">{{ product.description }}</p>
+                <ul v-if="product.installs.length > 0" class="mt-3 flex flex-wrap gap-1.5" aria-label="What it installs">
+                  <li v-for="chip in product.installs" :key="chip" class="border border-border px-1.5 py-0.5 text-xs text-muted-foreground">
+                    {{ chip }}
+                  </li>
+                </ul>
+                <div class="mt-auto flex flex-col gap-1 pt-4">
+                  <p v-if="product.category === 'alert' && product.service" class="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Plug class="size-3.5" />
+                    Connects {{ serviceLabel(product.service) }}
+                  </p>
+                  <p v-if="product.requires_bot" class="inline-flex items-center gap-1.5 text-xs text-accent-foreground">
+                    <Bot class="size-3.5" />
+                    Uses the Overlabels bot
+                  </p>
+                  <p v-else class="inline-flex items-center gap-1.5 text-xs text-accent-foreground">
+                    <BotOff class="size-3.5" />
+                    Doesn't need the Overlabels bot
+                  </p>
                 </div>
               </div>
-            </div>
+            </Link>
           </li>
           <!-- The Products shelf always ends with a labelled placeholder. A
              grid with a hole reads as unfinished; a shelf with room on it
