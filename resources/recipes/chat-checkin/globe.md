@@ -6,7 +6,7 @@ author: Overlabels
 
 # Chat Checkin globe
 
-A spinning globe that grows a pin every time a viewer types !checkin with their city. Thanks @TriodeOfficial for the inspiration. Two toggles turn on a HUD with the counts and a list of who checked in this stream. The designer sets the globe's colors, its spin and tilt, the pins, the font and your location.
+A spinning globe that grows a pin every time a viewer types !checkin with their city. Thanks @TriodeOfficial for the inspiration. Two toggles turn on a HUD with the counts and a list of who checked in this stream. The designer sets the globe's colors, its spin, tilt and zoom, the pins, the font and your location.
 
 An Overlabels **static overlay** by Overlabels.
 
@@ -74,6 +74,7 @@ The stylesheet. Tags work in here too.
   --globe-alpha: [[[c:globe_opacity]]];
   --spin: [[[c:spin_seconds]]];
   --tilt: [[[c:tilt]]];
+  --zoom: [[[c:zoom]]];
   --pin: [[[c:pin_color]]];
   --label: [[[c:label_color]]];
   --label-size: [[[c:label_size]]]px;
@@ -96,6 +97,7 @@ body { background: transparent; margin: 0; }
   --globe-pin-color: var(--pin);
   --globe-rotation-seconds: var(--spin);
   --globe-tilt-degrees: var(--tilt);
+  --globe-zoom: var(--zoom);
 }
 .ol-globe-label { color: var(--label); font-size: var(--label-size); letter-spacing: 0.08em; text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000, 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; transition: opacity 0.3s; }
 .globe-hud { position: absolute; top: 24px; left: 24px; color: var(--accent); }
@@ -106,7 +108,7 @@ body { background: transparent; margin: 0; }
 
 ## Controls
 
-Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`. These 17 are defined by the overlay itself and are recreated, with the default values shown, for anyone who installs it.
+Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`. These 18 are defined by the overlay itself and are recreated, with the default values shown, for anyone who installs it.
 
 | Tag | Type | Label | Default | Referenced in source |
 |---|---|---|---|---|
@@ -117,6 +119,7 @@ Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`
 | `[[[c:globe_opacity]]]` | number | Globe opacity | `0.92` | yes |
 | `[[[c:spin_seconds]]]` | number | Seconds per turn | `60` | yes |
 | `[[[c:tilt]]]` | number | Tilt | `18` | yes |
+| `[[[c:zoom]]]` | number | Zoom | `100` | yes |
 | `[[[c:pin_color]]]` | color | Pin color | `#ffffff` | yes |
 | `[[[c:label_color]]]` | color | Name color | `#ffffff` | yes |
 | `[[[c:label_size]]]` | number | Name size | `14` | yes |
@@ -142,6 +145,8 @@ Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`
   - min=0, max=240, step=5, reset_value=60, random=false, random_interval=null
 - `c:tilt` - How far the top of the globe leans toward you, in degrees.
   - min=-40, max=40, step=1, reset_value=18, random=false, random_interval=null
+- `c:zoom` - How big the globe is, in percent. At 100 it fills the height of the browser source; lower it to leave room for names above and below.
+  - min=50, max=150, step=5, reset_value=100, random=false, random_interval=null
 - `c:pin_color` - The pins that stick out where viewers checked in.
 - `c:label_color` - The viewer names floating next to the pins.
 - `c:label_size` - The size of the viewer names next to the pins, in pixels.

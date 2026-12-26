@@ -17,9 +17,11 @@
  *   --globe-shell-opacity    sphere body opacity 0-1   (default 0.85)
  *   --globe-rotation-seconds seconds per revolution    (default 90, 0 = still)
  *   --globe-tilt-degrees     axis tilt toward viewer   (default 18)
+ *   --globe-zoom             globe size in percent     (default 100, fills the
+ *                            height; lower leaves room for names above and below)
  *
  * They are re-read twice a second and applied in place, so a control bound
- * to one (the Chat Checkin designer binds all seven) changes the globe live
+ * to one (the Chat Checkin designer binds them) changes the globe live
  * in OBS without a reload. Before that they were read once at mount.
  *
  * Labels carry class `ol-globe-label` (+ `is-hidden` on the far side) and a
@@ -130,6 +132,7 @@ interface GlobeStyle {
   shellOpacity: number;
   rotationSeconds: number;
   tiltDegrees: number;
+  zoom: number;
 }
 
 function cssNumber(styles: CSSStyleDeclaration, name: string, fallback: number): number {
@@ -154,6 +157,7 @@ function readStyle(el: HTMLElement): GlobeStyle {
     shellOpacity: cssNumber(styles, '--globe-shell-opacity', 0.85),
     rotationSeconds: cssNumber(styles, '--globe-rotation-seconds', 90),
     tiltDegrees: cssNumber(styles, '--globe-tilt-degrees', 18),
+    zoom: cssNumber(styles, '--globe-zoom', 100),
   };
 }
 
@@ -186,6 +190,13 @@ export function mountCheckinGlobe(el: HTMLElement): GlobeInstance {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 10);
   camera.position.set(0, 0, 3.1);
+
+  /** Zooming the camera resizes the globe without changing its shape; names keep their size. */
+  function applyZoom(percent: number): void {
+    camera.zoom = THREE.MathUtils.clamp(percent, 25, 200) / 100;
+    camera.updateProjectionMatrix();
+  }
+  applyZoom(style.zoom);
 
   // Everything that spins lives in this group; the tilt sits on a parent so
   // rotation stays a clean spin around the (tilted) axis.
@@ -339,6 +350,7 @@ export function mountCheckinGlobe(el: HTMLElement): GlobeInstance {
       stalkMaterial.color.set(next.pinColor);
     }
     if (next.tiltDegrees !== style.tiltDegrees) tilted.rotation.x = (next.tiltDegrees * Math.PI) / 180;
+    if (next.zoom !== style.zoom) applyZoom(next.zoom);
     style = next;
     layoutHexes();
     if (recolor) colorHexes();
@@ -408,7 +420,8 @@ export function mountCheckinGlobe(el: HTMLElement): GlobeInstance {
       // The home pin's head is big enough to cover its own name: lift the name
       // by the head's radius as it appears on screen.
       const lift = obj.pin.home
-        ? (HEAD_RADIUS * HOME_HEAD_SCALE * height) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.position.z - worldPos.z))
+        ? (HEAD_RADIUS * HOME_HEAD_SCALE * height * camera.zoom) /
+          (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.position.z - worldPos.z))
         : 0;
       obj.label.style.top = `${(sy - lift).toFixed(1)}px`;
       // The name fades with how far its pin has turned round the side: at

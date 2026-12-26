@@ -51,7 +51,8 @@ function makePreTones(OverlayTemplate $template): void
 }
 
 it('ships exactly the CSS a fresh install gets', function () {
-    expect(landTonesConstant('NEW_CSS'))->toBe(trim(landTonesInstall()->css));
+    // Version 2 added the zoom lines; these upgrades end at version 1's CSS.
+    expect(landTonesConstant('NEW_CSS'))->toBe(preg_replace('/\R *--(globe-)?zoom: [^\n]*;/', '', trim(landTonesInstall()->css)));
 });
 
 it('gives an old install both switches, off, the CSS and the tags, matching a fresh install', function () {

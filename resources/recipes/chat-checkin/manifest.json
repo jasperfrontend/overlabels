@@ -3,13 +3,14 @@
   "slug": "chat-checkin",
   "url_aliases": ["chat_checkin"],
   "name": "Chat Checkin",
-  "version": 1,
+  "version": 2,
   "description": "Viewers type !checkin and their city lands as a pin on a spinning globe in your overlay, with a count of checkins and countries and who checked in from farthest away. Choose from 7 design presets and make it fully your own style with the included Designer. You switch the bot on and put the overlay in OBS.",
   "author": {
     "name": "Overlabels",
     "twitch_login": "overlabels"
   },
   "changelog": [
+    { "version": 2, "date": "2026-12-26", "summary": "A Zoom setting: make the globe smaller so names far from the equator fit on screen." },
     { "version": 1, "date": "2026-09-09", "summary": "First release: viewers type !checkin and their city lands as a pin on a spinning globe." }
   ],
   "min_overlabels_version": 1,
@@ -143,7 +144,7 @@
       },
       {
         "q": "Can I change how it looks?",
-        "a": "Yes. The designer has seven looks to start from, then every color, the dot size, the spin, the tilt and the font are yours to change, and the numbers and the list of names each switch on or off."
+        "a": "Yes. The designer has seven looks to start from, then every color, the dot size, the spin, the tilt, the zoom and the font are yours to change, and the numbers and the list of names each switch on or off."
       }
     ],
     "closing": "Put your chat on the map tonight."
@@ -171,7 +172,7 @@
       {
         "title": "Settings",
         "personal": true,
-        "keys": ["hometown", "toggle_hud", "toggle_pinlist"]
+        "keys": ["zoom", "hometown", "toggle_hud", "toggle_pinlist"]
       }
     ],
     "presets": [

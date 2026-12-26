@@ -135,7 +135,7 @@ it('creates the globe overlay with its designer controls on install', function (
     $keys = OverlayControl::where('overlay_template_id', $template->id)->pluck('key')->sort()->values()->all();
     expect($keys)->toBe([
         'accent_color', 'font', 'font_bold', 'globe_color', 'globe_opacity', 'hometown', 'label_color', 'label_size',
-        'land_color', 'land_dot_size', 'land_tones', 'pin_color', 'spin_seconds', 'text_color', 'tilt', 'toggle_hud', 'toggle_pinlist',
+        'land_color', 'land_dot_size', 'land_tones', 'pin_color', 'spin_seconds', 'text_color', 'tilt', 'toggle_hud', 'toggle_pinlist', 'zoom',
     ]);
 });
 

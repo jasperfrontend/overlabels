@@ -85,7 +85,8 @@ it('ships exactly the CSS the next upgrade starts from, and the html a fresh ins
 it('gives an old install the controls at the Classic look, the CSS and its old home', function () {
     $user = checkinBackfillUser();
     $template = checkinBackfillInstall($user);
-    $freshCss = trim($template->css);
+    // Version 2 added the zoom lines; these upgrades end at version 1's CSS.
+    $freshCss = preg_replace('/\R *--(globe-)?zoom: [^\n]*;/', '', trim($template->css));
     $fresh = $template->controls()->get()->keyBy('key');
     makePreDesigner($template);
     setCheckinHome($user, 'Rotterdam, NL');
