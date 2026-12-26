@@ -1049,7 +1049,12 @@ const skinControl = computed(() => (props.skin_key ? (controls[props.skin_key] ?
           <section v-for="group in groups" :key="group.title" class="flex flex-col gap-3">
             <h2 class="text-sm font-semibold text-foreground">{{ group.title }}</h2>
             <p v-if="group.personal" class="-mt-2 text-xs text-muted-foreground">
-              Set your location here and toggle options you don't want. You can of course set any location you like, we're not judging!
+              {{
+                'zoom' in controls
+                  ? "Zoom the globe to your preferred size (lower size shows more pins at once), set your location here and toggle options you don't want."
+                  : "Set your location here and toggle options you don't want."
+              }}
+              You can of course set any location you like, we're not judging!
             </p>
 
             <div v-for="key in keysIn(group)" :key="key" class="flex flex-col gap-1.5">
