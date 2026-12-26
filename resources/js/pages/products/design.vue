@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { Eraser, Loader2, MapPin, MapPinOff, MessageSquarePlus, Pause, Play, RotateCcw } from '@lucide/vue';
@@ -644,6 +644,48 @@ function toggleSamplePins(): void {
   setSamplePins(samplePins.value > 0 ? 0 : lastSamplePins.value);
 }
 
+/* --------------------------------------------------------------- home pin */
+
+/**
+ * A globe's "Your location" moves nothing on its own: it only measures
+ * distances. So the saved value is looked up here (the same gazetteer
+ * !checkin uses), the answer is said under the field, and the frame draws a
+ * pin for it and turns the globe there. Preview only; nobody is checked in.
+ */
+const showsHome = props.extras.includes('sample_checkins') && 'hometown' in props.controls;
+const homePlace = ref<{ name: string; label: string; lat: number; lng: number } | null>(null);
+const homeNote = ref<string | null>(null);
+let homeAsked = 0;
+
+function postHome(): void {
+  const place = homePlace.value ? { ...homePlace.value } : null;
+  frame.value?.contentWindow?.postMessage({ ol: 'checkin-home', place }, window.location.origin);
+}
+
+async function findHome(query: string): Promise<void> {
+  const asked = ++homeAsked;
+  let place: typeof homePlace.value = null;
+  let note: string | null = null;
+
+  if (query !== '') {
+    try {
+      const { data } = await axios.get('/api/checkin/resolve', { params: { q: query } });
+      place = data.place;
+      note = `Found ${data.place.label}. Its pin shows in this preview only, never on stream.`;
+    } catch (error: unknown) {
+      note = (axios.isAxiosError(error) && error.response?.data?.reply) || 'That place could not be looked up just now.';
+    }
+  }
+
+  // A newer value was saved while this one was being looked up.
+  if (asked !== homeAsked) return;
+  homePlace.value = place;
+  homeNote.value = note;
+  postHome();
+}
+
+if (showsHome) watch(() => saved.hometown, findHome, { immediate: true });
+
 /* ---------------------------------------------------------------- scenes */
 
 /** The last moment played, until Live puts the real game back. */
@@ -810,6 +852,7 @@ function onFrameMessage(event: MessageEvent): void {
   // A frame that (re)loaded has its own pins again; hand it the sample count.
   if (payload?.ol === 'checkin-sample') {
     if (payload.ready && has('sample_checkins') && samplePins.value > 0) postCheckinSample(samplePins.value);
+    if (payload.ready && showsHome) postHome();
     return;
   }
 
@@ -1021,6 +1064,7 @@ const skinControl = computed(() => (props.skin_key ? (controls[props.skin_key] ?
                 @input="moveKnob(key, $event)"
                 @commit="writeControl(key, $event)"
               />
+              <p v-if="showsHome && key === 'hometown' && homeNote" class="text-xs text-muted-foreground" aria-live="polite">{{ homeNote }}</p>
             </div>
           </section>
 

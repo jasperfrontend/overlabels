@@ -580,6 +580,11 @@ watchEffect(
 const widgetContainer = () => staticContainer.value;
 
 // Checkin globe: handed the checkin pins on every sync.
+// The streamer's own location in the designer's preview (handleCheckinHome).
+// Drawn on the globe only: it is not a checkin, so no count or list sees it.
+let previewHome: CheckinPin | null = null;
+const facedHome = new WeakMap<object, CheckinPin>();
+
 const globeSlot = createWidgetSlot(
   {
     name: 'checkin globe',
@@ -587,7 +592,15 @@ const globeSlot = createWidgetSlot(
     replaceTags: replaceGlobeTags,
     selector: GLOBE_SELECTOR,
     load: () => import('@/globe/checkinGlobe').then((m) => m.mountCheckinGlobe),
-    update: (instance) => instance.update(data.value ? pinsFromData(data.value) : []),
+    update: (instance) => {
+      const pins = data.value ? pinsFromData(data.value) : [];
+      instance.update(previewHome ? [...pins, previewHome] : pins);
+      // Once per home and globe, so a later sync does not yank the globe back.
+      if (previewHome && facedHome.get(instance) !== previewHome) {
+        instance.face(Number(previewHome.lat), Number(previewHome.lng));
+        facedHome.set(instance, previewHome);
+      }
+    },
   },
   widgetContainer,
 );
@@ -918,6 +931,7 @@ onMounted(async () => {
   if (props.sample) {
     window.addEventListener('message', handlePreviewScene);
     window.addEventListener('message', handleCheckinSample);
+    window.addEventListener('message', handleCheckinHome);
     window.addEventListener('message', handleDuckSample);
   }
 
@@ -1192,6 +1206,7 @@ onUnmounted(() => {
   twitchChat.disconnect();
   window.removeEventListener('message', handlePreviewScene);
   window.removeEventListener('message', handleCheckinSample);
+  window.removeEventListener('message', handleCheckinHome);
   window.removeEventListener('message', handleDuckSample);
   stopDuckSampleGame();
   if (sampleFeed) {
@@ -1503,6 +1518,30 @@ async function handleCheckinSample(event: MessageEvent): Promise<void> {
   }
   // The globe is only re-synced when the compiled HTML changes, and with the
   // HUD and pin list off, pins alone change nothing in it: tell it directly.
+  if (templateUsesGlobe.value) globeSlot.sync();
+}
+
+/** The designer's home pin. Sample mode only, and only the framing page is heard. */
+function handleCheckinHome(event: MessageEvent): void {
+  if (event.source !== window.parent) return;
+  const payload = event.data as { ol?: string; place?: { name?: unknown; label?: unknown; lat?: unknown; lng?: unknown } | null } | null;
+  if (!payload || payload.ol !== 'checkin-home') return;
+
+  const place = payload.place;
+  previewHome = place
+    ? {
+        name: String(place.name ?? ''),
+        login: 'ol-home',
+        place: String(place.label ?? ''),
+        country: '',
+        country_code: '',
+        lat: String(place.lat),
+        lng: String(place.lng),
+        at: '',
+        distance: '',
+        home: true,
+      }
+    : null;
   if (templateUsesGlobe.value) globeSlot.sync();
 }
 

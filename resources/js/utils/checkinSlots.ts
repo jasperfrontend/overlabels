@@ -20,7 +20,9 @@ export const DEFAULT_CHECKINS_WINDOW = 50;
 // stays unit-free so the pipe owns presentation.
 export const PIN_FIELDS = ['name', 'login', 'place', 'country', 'country_code', 'lat', 'lng', 'at', 'distance'] as const;
 
-export type CheckinPin = Record<(typeof PIN_FIELDS)[number], string>;
+// `home` marks the designer's preview pin for the streamer's own location; a
+// checkin never carries it.
+export type CheckinPin = Record<(typeof PIN_FIELDS)[number], string> & { home?: boolean };
 
 /**
  * The cap as shipped in the render payload. An older server that does not

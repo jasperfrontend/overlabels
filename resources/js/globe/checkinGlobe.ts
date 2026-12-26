@@ -30,10 +30,16 @@
 import type { CheckinPin } from '@/utils/checkinSlots';
 import * as THREE from 'three';
 import { withBrandPin } from './brandPin';
+import { spinToFace } from './facing';
 import { EVEN_DOT_COUNT, evenLandDots, latLngToUnitVector } from './landmask';
 
 export interface GlobeInstance {
   update(pins: CheckinPin[]): void;
+  /**
+   * Turn and tip until this place faces the viewer, hold a moment, then ease
+   * back to the streamer's tilt and spin on.
+   */
+  face(lat: number, lng: number): void;
   /**
    * Put the render loop to sleep and wake it again. An overlay in OBS never
    * needs this; a page that scrolls the globe out of view does, or the GPU
@@ -80,6 +86,19 @@ function pinTipRadius(login: string): number {
  */
 const NAME_FADE_FROM = 0.4;
 const NAME_FADE_TO = 0.6;
+
+/** The designer's home pin: taller than any viewer's, its head and name larger. */
+const HOME_TIP_RADIUS = 1.32;
+const HOME_HEAD_SCALE = 2.4;
+/** A pin head's radius, before any scale. */
+const HEAD_RADIUS = 0.014;
+const HOME_LABEL_SCALE = 1.6;
+
+/** face(): how long the turn takes, and how long the globe then stands still. */
+const TURN_MS = 1400;
+const HOLD_MS = 5000;
+/** face() tips the place to this far above the middle, so its stalk stays visible. */
+const FACE_ABOVE_DEGREES = 18;
 
 /** The pin stalk's radius: about 3px across at 1080p. */
 const STALK_RADIUS = 0.002;
@@ -283,7 +302,7 @@ export function mountCheckinGlobe(el: HTMLElement): GlobeInstance {
 
   // Shared by every pin and kept for the globe's lifetime, so a pin colour
   // change is one material update rather than a rebuild.
-  const headGeometry = new THREE.SphereGeometry(0.014, 12, 8);
+  const headGeometry = new THREE.SphereGeometry(HEAD_RADIUS, 12, 8);
   const headMaterial = new THREE.MeshBasicMaterial({ color: style.pinColor });
   // A thin cylinder, not a THREE.Line: WebGL draws lines 1px wide whatever
   // linewidth says. About 3px across on a 1080p canvas, and it scales with the
@@ -339,7 +358,7 @@ export function mountCheckinGlobe(el: HTMLElement): GlobeInstance {
 
       const [x, y, z] = latLngToUnitVector(lat, lng);
       const surface = new THREE.Vector3(x, y, z).multiplyScalar(SPHERE_RADIUS);
-      const tipRadius = pinTipRadius(pin.login);
+      const tipRadius = pin.home ? HOME_TIP_RADIUS : pinTipRadius(pin.login);
       const tip = new THREE.Vector3(x, y, z).multiplyScalar(tipRadius);
 
       const stalk = new THREE.Mesh(stalkGeometry, stalkMaterial);
@@ -350,6 +369,7 @@ export function mountCheckinGlobe(el: HTMLElement): GlobeInstance {
 
       const head = new THREE.Mesh(headGeometry, headMaterial);
       head.position.copy(tip);
+      if (pin.home) head.scale.setScalar(HOME_HEAD_SCALE);
       pinGroup.add(head);
 
       const label = document.createElement('div');
@@ -359,6 +379,11 @@ export function mountCheckinGlobe(el: HTMLElement): GlobeInstance {
       label.style.position = 'absolute';
       label.style.transform = 'translate(-50%, -100%)';
       label.style.whiteSpace = 'nowrap';
+      if (pin.home) {
+        label.dataset.home = '';
+        label.style.transform += ` scale(${HOME_LABEL_SCALE})`;
+        label.style.transformOrigin = '50% 100%';
+      }
       labelLayer.appendChild(label);
 
       pinObjects.push({ pin, anchor: tip, label, parts: [stalk, head] });
@@ -380,7 +405,12 @@ export function mountCheckinGlobe(el: HTMLElement): GlobeInstance {
       const sx = (projected.x * 0.5 + 0.5) * width;
       const sy = (-projected.y * 0.5 + 0.5) * height;
       obj.label.style.left = `${sx.toFixed(1)}px`;
-      obj.label.style.top = `${sy.toFixed(1)}px`;
+      // The home pin's head is big enough to cover its own name: lift the name
+      // by the head's radius as it appears on screen.
+      const lift = obj.pin.home
+        ? (HEAD_RADIUS * HOME_HEAD_SCALE * height) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.position.z - worldPos.z))
+        : 0;
+      obj.label.style.top = `${(sy - lift).toFixed(1)}px`;
       // The name fades with how far its pin has turned round the side: at
       // the left and right edges, pins far apart on the globe land a few
       // pixels apart on screen and their names pile up. Measured around the
@@ -420,6 +450,7 @@ export function mountCheckinGlobe(el: HTMLElement): GlobeInstance {
   let lastStyleRead = last;
   let destroyed = false;
   let paused = false;
+  let facing: { from: number; by: number; tilt: number; start: number } | null = null;
 
   function frame(now: number): void {
     if (destroyed || paused) return;
@@ -431,7 +462,17 @@ export function mountCheckinGlobe(el: HTMLElement): GlobeInstance {
       applyStyle(readStyle(el));
     }
 
-    if (style.rotationSeconds > 0) {
+    let held = false;
+    if (facing) {
+      const age = now - facing.start;
+      const toward = THREE.MathUtils.smootherstep(age, 0, TURN_MS);
+      const back = THREE.MathUtils.smootherstep(age, TURN_MS + HOLD_MS, TURN_MS * 2 + HOLD_MS);
+      tilted.rotation.x = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(style.tiltDegrees, facing.tilt, toward - back));
+      held = age < TURN_MS + HOLD_MS;
+      if (held) spin.rotation.y = facing.from + facing.by * toward;
+      if (back === 1) facing = null;
+    }
+    if (!held && style.rotationSeconds > 0) {
       spin.rotation.y += (delta * Math.PI * 2) / style.rotationSeconds;
     }
 
@@ -454,10 +495,14 @@ export function mountCheckinGlobe(el: HTMLElement): GlobeInstance {
     update(pins: CheckinPin[]): void {
       // Every globe carries the maker's mark - see brandPin.ts.
       const next = withBrandPin(pins);
-      const key = JSON.stringify(next.map((p) => [p.login, p.name, p.place, p.lat, p.lng]));
+      const key = JSON.stringify(next.map((p) => [p.login, p.name, p.place, p.lat, p.lng, p.home]));
       if (key === builtFrom) return;
       builtFrom = key;
       rebuildPins(next);
+    },
+    face(lat: number, lng: number): void {
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+      facing = { from: spin.rotation.y, by: spinToFace(spin.rotation.y, lng), tilt: lat - FACE_ABOVE_DEGREES, start: performance.now() };
     },
     setPaused(next: boolean): void {
       if (destroyed || paused === next) return;
