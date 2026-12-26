@@ -1,5 +1,20 @@
 # Changelog - December 2026
 
+## OL-2612-044 - December 26th, 2026 - feat(designer): changes show the moment you make them, and your location shows on the globe
+
+Changing a setting in the Designer could take three seconds or more to show up. The change waited in
+line for a worker that only looked every three seconds.
+
+- **Changes you make by hand are sent right away.** The Designer, your saved looks and the Values tab
+  no longer wait in line. OBS gets the change at the same moment as the preview.
+- **Alerts wait less too.** The worker that sends them now looks for work ten times a second instead
+  of once every three seconds.
+- **Chat Checkin: "Your location" now does something you can see.** Saving it says which place was
+  found, or that none was, and puts a larger pin on the preview globe. The globe turns and tips to
+  it, holds for five seconds and carries on.
+- **That pin is for the preview only.** Nobody is checked in and it never shows on stream. To get on
+  your own globe, type `!checkin` with your city in your chat while you are live.
+
 ## OL-2612-043 - December 26th, 2026 - fix(privacy): never store what is on screen in the new-account click record
 
 For the first 48 hours of a new account we note which pages it opens and what it clicks, to see where
