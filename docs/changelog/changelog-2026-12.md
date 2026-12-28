@@ -1,5 +1,22 @@
 # Changelog - December 2026
 
+## OL-2612-048 - December 29th, 2026 - fix(streams): notice a stream that was already running at sign-up
+
+A streamer signed up in the middle of a stream, installed Chat Tower, and every `!stack` was answered
+with "The tower only stands while the stream is live. Come back then!" They were live the whole time.
+
+Twitch tells us a stream started once, at the moment it starts. Anyone who signed up after that moment
+counted as offline until their next stream. Everything that waits for a live stream stayed asleep:
+Chat Tower, Chat Checkin, Duck'n Quack, Chat Makes Art and the per-stream counters. Chat Plinko
+worked, because its overlay reads chat directly and never asks whether the stream is live.
+
+- **Signing up mid-stream works now.** Once an account is connected to Twitch, we ask Twitch whether
+  a stream is already running. If it is, the account counts as live within about a minute.
+- **The check that filters out false starts is the same.** A running stream still has to be confirmed
+  before anything counts, exactly like a stream that just started.
+- **It also covers reconnecting.** Reconnecting your Twitch events during a stream we had missed
+  picks that stream up too.
+
 ## OL-2612-046 - December 26th, 2026 - feat(checkin): zoom the globe out so more names fit on screen
 
 A viewer far from the equator sat at the very top or bottom of the Chat Checkin globe, partly out of

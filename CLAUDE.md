@@ -153,6 +153,7 @@ Browser Mode with the installed Firefox) is still an open decision.
 - Deterministic state machine: `offline` -> `starting` -> `live` -> `ending` -> `offline`
 - `stream_states` table: user_id (unique), state, confidence (float 0-1), last_event_at, last_verified_at, helix_stream_id, current_session_id (FK), grace_period_until
 - EventSub events only trigger transitions (set state to starting/ending with confidence 0.25). Helix API (`GET helix/streams`) is the source of truth.
+- **`stream.online` fires once, so an account set up mid-stream never gets it** (OL-2612-048). `FinalizeEventSubSetup` therefore asks Helix once, through `pickUpRunningStream()`, and only for an account in `offline`. A yes enters at `starting` like the event would; the confidence window is unchanged.
 - `StreamStateMachineService`: core service with `handleEventSubOnline()`, `handleEventSubOffline()`, `verify()`, `transitionToLive()`, `transitionToOffline()`
 - `VerifyStreamState` job: polls Helix, updates confidence (+/- 0.25), evaluates transitions. Self-dispatches with delays (10s for starting/ending, 60s heartbeat for live).
 - Confidence threshold: 0.75 required for live/offline transitions. `StreamState::isConfidentlyLive()` checks both state and confidence.

@@ -71,6 +71,41 @@ readonly class StreamStateMachineService
     }
 
     /**
+     * Pick up a stream that was already running before we could hear about it.
+     *
+     * stream.online fires once, at the start of a stream. An account whose
+     * subscriptions are created after that never gets it, and the safety net
+     * skips "offline" accounts, so the whole stream would count as offline. A
+     * yes from Helix takes the place of the missed event and enters the machine
+     * through the same door: the confidence window still decides what is live.
+     *
+     * @throws ConnectionException
+     * @throws Throwable
+     */
+    public function pickUpRunningStream(User $user): void
+    {
+        if (StreamState::forUser($user)->state !== StreamState::STATE_OFFLINE) {
+            return;
+        }
+
+        $appToken = $this->eventSubService->getAppAccessToken();
+        if (! $appToken) {
+            return;
+        }
+
+        $helixResult = $this->twitchApi->getStreamStatus($appToken, $user->twitch_id);
+        if (! ($helixResult['is_live'] ?? false)) {
+            return;
+        }
+
+        Log::info('Stream state: stream was already running when subscriptions were set up', [
+            'user_id' => $user->id,
+        ]);
+
+        $this->handleEventSubOnline($user, []);
+    }
+
+    /**
      * Handle an EventSub stream.offline event.
      * Transitions to "ending" with grace period and dispatches Helix verification.
      *

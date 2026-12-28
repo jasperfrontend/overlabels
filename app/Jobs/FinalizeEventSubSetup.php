@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Events\EventSubSetupCompleted;
 use App\Models\User;
+use App\Services\StreamStateMachineService;
 use App\Services\UserEventSubManager;
 use Exception;
 use Illuminate\Bus\Queueable;
@@ -12,6 +13,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Runs a short while after SetupUserEventSubSubscriptions so Twitch's webhook
@@ -24,6 +26,9 @@ use Illuminate\Support\Facades\Log;
  * was inserted was lost (the handler's update matched nothing), and the
  * too-early verify then froze the row at webhook_callback_verification_pending
  * even though Twitch had the subscription enabled.
+ *
+ * It is also the first moment we can hear this account's stream events, so it
+ * asks once whether a stream is already running: its stream.online has passed.
  */
 class FinalizeEventSubSetup implements ShouldQueue
 {
@@ -39,7 +44,7 @@ class FinalizeEventSubSetup implements ShouldQueue
         $this->results = $results;
     }
 
-    public function handle(UserEventSubManager $manager): void
+    public function handle(UserEventSubManager $manager, StreamStateMachineService $stateMachine): void
     {
         // Best-effort: the setup results are already known, so a failed
         // reconciliation must not swallow the broadcast the page is waiting on.
@@ -60,5 +65,15 @@ class FinalizeEventSubSetup implements ShouldQueue
             $this->results['skipped_missing_scope'] ?? [],
             true,
         );
+
+        // After the broadcast, and never fatal: a retry would broadcast twice.
+        try {
+            $stateMachine->pickUpRunningStream($this->user);
+        } catch (Throwable $e) {
+            Log::warning('EventSub finalize live check failed', [
+                'user_id' => $this->user->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }
