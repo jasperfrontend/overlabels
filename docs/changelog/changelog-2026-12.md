@@ -1,5 +1,21 @@
 # Changelog - December 2026
 
+## OL-2612-049 - December 29th, 2026 - feat(bot): a refused !stack or !checkin has Twitch asked again
+
+The fix below asks Twitch once, right after sign-up, whether a stream is already running. This is the
+second chance. When we miss the start of a stream, chat is the first to notice: somebody types
+`!stack` on a stream that is plainly live and gets told to come back later. Now that command makes us
+look again.
+
+- **The bot says it is checking.** "I don't see this stream as live yet, so I'm checking with Twitch.
+  Give it a minute and try again!" Once the stream is confirmed it follows up in chat: "Found it,
+  you're live! !stack away!" The same goes for `!checkin`.
+- **Nobody has to fix anything.** Not the streamer, not a moderator. Twitch knows whether a stream is
+  running, so we ask Twitch.
+- **A stream that really is offline gets the answer it always got.** Once Twitch has said so, chat
+  hears "Come back then!" and is not sent round in circles.
+- **It keeps to itself.** At most one check a minute per channel, and never right after a stream ended.
+
 ## OL-2612-048 - December 29th, 2026 - fix(streams): notice a stream that was already running at sign-up
 
 A streamer signed up in the middle of a stream, installed Chat Tower, and every `!stack` was answered

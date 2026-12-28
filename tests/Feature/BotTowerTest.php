@@ -16,6 +16,7 @@ use App\Services\Tower\TowerService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 
 uses(DatabaseTransactions::class);
@@ -132,6 +133,7 @@ test('stack stays silent when the integration is not connected', function () {
 
 test('stack is refused while the stream is offline, with a reply saying so', function () {
     connectTower($this->user);
+    Queue::fake();
     towerLiveState($this->user, StreamState::STATE_OFFLINE);
 
     $response = postStack();

@@ -24,7 +24,8 @@ friendly reply and nothing else. Each viewer has ONE pin: checking in again move
 
 Checkins only open while the stream is live - the same confidently-live gate every per-stream
 counter follows. An offline attempt stores nothing and the bot says so, so nobody is left
-guessing whether their command worked.
+guessing whether their command worked. If Overlabels missed the start of your stream, that same
+`!checkin` makes it check with Twitch, and the bot tells chat once your stream is found.
 
 > [!NOTE]
 > Everything is city-level by design. The index contains nothing finer than a city, so nobody can

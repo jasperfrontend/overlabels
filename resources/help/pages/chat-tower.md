@@ -31,7 +31,8 @@ your own overlay from the tags below if you feel adventurous.
 
 One block per viewer every 5 seconds by default, and nothing while the stream is offline, the
 same confidently-live gate every per-stream counter follows. An offline attempt stores nothing and
-the bot says so.
+the bot says so. If Overlabels missed the start of your stream, that same `!stack` makes it check
+with Twitch, and the bot tells chat once your stream is found.
 
 The bot is quiet on purpose. A plain `!stack` gets no reply; it speaks on a topple, on the first
 block past a real record, and at every tenth block.

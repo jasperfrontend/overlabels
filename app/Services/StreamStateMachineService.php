@@ -21,6 +21,7 @@ readonly class StreamStateMachineService
         private TwitchApiService $twitchApi,
         private TwitchEventSubService $eventSubService,
         private StreamSessionService $sessionService,
+        private LiveRecheck $liveRecheck,
     ) {}
 
     /**
@@ -79,30 +80,35 @@ readonly class StreamStateMachineService
      * yes from Helix takes the place of the missed event and enters the machine
      * through the same door: the confidence window still decides what is live.
      *
+     * @return bool|null whether Twitch says the channel is live; null when it
+     *                   was not asked or did not answer
+     *
      * @throws ConnectionException
      * @throws Throwable
      */
-    public function pickUpRunningStream(User $user): void
+    public function pickUpRunningStream(User $user): ?bool
     {
         if (StreamState::forUser($user)->state !== StreamState::STATE_OFFLINE) {
-            return;
+            return null;
         }
 
         $appToken = $this->eventSubService->getAppAccessToken();
         if (! $appToken) {
-            return;
+            return null;
         }
 
         $helixResult = $this->twitchApi->getStreamStatus($appToken, $user->twitch_id);
-        if (! ($helixResult['is_live'] ?? false)) {
-            return;
+        if ($helixResult === null || ! $helixResult['is_live']) {
+            return $helixResult === null ? null : false;
         }
 
-        Log::info('Stream state: stream was already running when subscriptions were set up', [
+        Log::info('Stream state: picked up a stream that was already running', [
             'user_id' => $user->id,
         ]);
 
         $this->handleEventSubOnline($user, []);
+
+        return true;
     }
 
     /**
@@ -388,6 +394,9 @@ readonly class StreamStateMachineService
             'session_id' => $session->id,
             'helix_stream_id' => $state->helix_stream_id,
         ]);
+
+        // Somebody in chat may have been told to wait for this.
+        DB::afterCommit(fn () => $this->liveRecheck->announce($user));
 
         // Start heartbeat
         VerifyStreamState::dispatch($user)->delay(now()->addSeconds(60));

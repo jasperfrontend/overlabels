@@ -19,6 +19,7 @@ use App\Services\External\ExternalControlService;
 use App\Services\External\ExternalServiceRegistry;
 use App\Services\Geo\PlaceResolverService;
 use App\Services\Geo\ResolvedPlace;
+use App\Services\LiveRecheck;
 use App\Services\Location\GeoMath;
 use App\Services\StreamSessionService;
 use App\Services\ViewerErasureService;
@@ -37,6 +38,7 @@ class BotCheckinController extends Controller
         private readonly ExternalAlertService $alertService,
         private readonly ViewerErasureService $erasures,
         private readonly ViewerNoticeService $notices,
+        private readonly LiveRecheck $liveRecheck,
     ) {}
 
     /**
@@ -108,9 +110,14 @@ class BotCheckinController extends Controller
         // event, no controls - and the reply says so, because a silently
         // swallowed command means the viewer retypes it later and hands
         // Twitch's repeated-message filter a reason to eat it. The reply
-        // sits behind the cooldown above, so offline spam stays quiet.
+        // sits behind the cooldown above, so offline spam stays quiet. We can
+        // be wrong about offline, so the refusal has Twitch asked again.
         if (! StreamSessionService::isLive($user)) {
-            return response()->json(['reply' => 'Checkins open when the stream is live. Come back then!']);
+            return response()->json(['reply' => $this->liveRecheck->refuse(
+                $user,
+                '!checkin',
+                'Checkins open when the stream is live. Come back then!',
+            )]);
         }
 
         $place = $this->resolver->resolve($args);

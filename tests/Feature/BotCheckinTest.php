@@ -19,6 +19,7 @@ use App\Services\StreamSessionService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 
 uses(DatabaseTransactions::class);
@@ -128,6 +129,7 @@ test('checkin stays silent when the integration is disabled', function () {
 
 test('checkin is refused while the stream is offline, with a reply saying so', function () {
     connectCheckin($this->user);
+    Queue::fake();
     checkinLiveState($this->user, StreamState::STATE_OFFLINE);
 
     $response = postCheckin();
@@ -143,6 +145,7 @@ test('checkin is refused while the stream is offline, with a reply saying so', f
 
 test('the offline refusal sits behind the per-viewer cooldown', function () {
     connectCheckin($this->user);
+    Queue::fake();
     checkinLiveState($this->user, StreamState::STATE_OFFLINE);
 
     postCheckin();

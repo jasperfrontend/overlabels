@@ -12,6 +12,7 @@ use App\Services\EventMeter;
 use App\Services\External\ExternalAlertService;
 use App\Services\External\ExternalControlService;
 use App\Services\External\ExternalServiceRegistry;
+use App\Services\LiveRecheck;
 use App\Services\StreamSessionService;
 use App\Services\Tower\TowerPhysics;
 use App\Services\Tower\TowerService;
@@ -57,6 +58,7 @@ class BotTowerController extends Controller
         private readonly ExternalAlertService $alertService,
         private readonly ViewerErasureService $erasures,
         private readonly ViewerNoticeService $notices,
+        private readonly LiveRecheck $liveRecheck,
     ) {}
 
     /**
@@ -149,9 +151,14 @@ class BotTowerController extends Controller
         // no controls - and the reply says so, because a silently swallowed
         // command means the viewer retypes it later and hands Twitch's
         // repeated-message filter a reason to eat it. The reply sits behind
-        // the cooldown above, so offline spam stays quiet.
+        // the cooldown above, so offline spam stays quiet. We can be wrong
+        // about offline, so the refusal has Twitch asked again.
         if (! $live && ! $testing) {
-            return response()->json(['reply' => 'The tower only stands while the stream is live. Come back then!']);
+            return response()->json(['reply' => $this->liveRecheck->refuse(
+                $user,
+                '!stack',
+                'The tower only stands while the stream is live. Come back then!',
+            )]);
         }
 
         $facts = $this->tower->stack($user, [
