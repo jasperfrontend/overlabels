@@ -74,7 +74,13 @@ function onDone(): void {
       </nav>
 
       <div v-if="nav.obs" class="ml-auto shrink-0">
-        <AddToObsButton :template="nav.obs.template" :variant="nav.obs.loaded ? 'again' : 'compact'" :hint="nav.obs.hint" @done="onDone" />
+        <AddToObsButton
+          :template="nav.obs.template"
+          :variant="nav.obs.loaded ? 'again' : 'compact'"
+          :hint="nav.obs.hint"
+          :size="nav.obs.size"
+          @done="onDone"
+        />
       </div>
     </div>
   </div>

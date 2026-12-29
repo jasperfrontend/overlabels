@@ -95,6 +95,8 @@ interface InstalledOverlay {
    * or null when none ever has. The designer's preview does not count.
    */
   loaded_ago?: string | null;
+  /** Its browser source size, or null when it fills the canvas. */
+  size?: { w: number; h: number } | null;
   /** Alerts only: the events it fires on, as the Triggers tab labels them. */
   fires_on?: string[];
   /** Alerts only: the static overlays it renders inside. Empty means every one. */
@@ -880,6 +882,7 @@ async function uninstall(): Promise<void> {
                         :template="stage"
                         variant="again"
                         :hint="product.obs_hint"
+                        :size="stage.size"
                         @done="recheck"
                       />
                     </div>
@@ -946,7 +949,13 @@ async function uninstall(): Promise<void> {
                   <div class="flex w-full flex-col gap-3 sm:max-w-sm">
                     <div v-for="stage in stages" :key="stage.id" class="flex flex-col gap-1.5">
                       <p v-if="stages.length > 1" class="text-sm font-medium text-foreground">{{ stage.name }}</p>
-                      <AddToObsButton :template="stage" :hint="product.obs_hint" @done="recheck" @open-change="obsDialogOpen = $event" />
+                      <AddToObsButton
+                        :template="stage"
+                        :hint="product.obs_hint"
+                        :size="stage.size"
+                        @done="recheck"
+                        @open-change="obsDialogOpen = $event"
+                      />
                     </div>
                   </div>
                   <p v-if="product.obs_hint" class="text-sm leading-relaxed text-pretty text-foreground">{{ product.obs_hint }}</p>

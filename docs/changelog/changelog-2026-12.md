@@ -1,5 +1,20 @@
 # Changelog - December 2026
 
+## OL-2612-050 - December 29th, 2026 - feat(obs): one tile to drag into OBS, and the link is no longer shown
+
+We watched a new streamer set up two overlays live on stream. He skipped every word in the Add to OBS
+window, went straight for the link, selected it by hand and pasted it into a browser source he had
+made himself. OBS starts those at 800 by 600, so his overlays came out small. The link also holds a
+personal token, and it was on his stream while he did it.
+
+- **One big button: Drag me into OBS.** Drop it on OBS, click Yes, done. The source gets the name of
+  the overlay instead of "overlabels.net", and the right size: your whole canvas, or 500 by 800 for
+  Twitch Chat (1920 by 80 when you use the ticker).
+- **Your link is not on our screen anymore,** so the warning that used to come first is gone too. OBS
+  still shows the link for a moment when you drop it, so keep that window off your stream.
+- **Copying still works.** Click the button instead of dragging it, and it tells you the width and
+  height to fill in.
+
 ## OL-2612-049 - December 29th, 2026 - feat(bot): a refused !stack or !checkin has Twitch asked again
 
 The fix below asks Twitch once, right after sign-up, whether a stream is already running. This is the

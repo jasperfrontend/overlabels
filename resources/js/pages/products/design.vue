@@ -12,7 +12,7 @@ import { angleColorKeys } from '@/utils/angleKnob';
 import { SAMPLE_CHECKINS_MAX } from '@/utils/checkinSample';
 import { SAMPLE_DUCKS_DEFAULT, SAMPLE_DUCKS_MAX, SAMPLE_DUCKS_MIN } from '@/ducks/duckSample';
 import { type ConditionSubject, disabledReason } from '@/utils/controlConditions';
-import { stageFor, type StageSize } from '@/utils/designerStage';
+import { DEFAULT_STAGE, stageFor, type StageSize } from '@/utils/designerStage';
 import type { AppPageProps, BreadcrumbItem, ForeachCaps, ProductNav } from '@/types';
 
 interface Choice {
@@ -555,6 +555,8 @@ function writeHiddenLoginsSoon(): void {
  * look nothing like a ticker.
  */
 const sourceSize = computed(() => stageFor(props.stage, valueOf));
+/** For Add to OBS: null when the overlay fills the canvas, whose real size only OBS knows. */
+const obsSize = computed(() => (sourceSize.value.w === DEFAULT_STAGE.w && sourceSize.value.h === DEFAULT_STAGE.h ? null : sourceSize.value));
 
 // The frame renders at the real browser-source size and is scaled down to fit,
 // so 22px type looks like 22px type relative to the source rather than
@@ -1155,7 +1157,7 @@ const skinControl = computed(() => (props.skin_key ? (controls[props.skin_key] ?
                 </li>
               </ul>
             </div>
-            <AddToObsButton :template="overlay" />
+            <AddToObsButton :template="overlay" :size="obsSize" />
           </div>
         </div>
 

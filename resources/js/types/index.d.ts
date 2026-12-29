@@ -279,7 +279,7 @@ export interface ProductNav {
   /** Empty when Overview is the only page it has. */
   tabs: ProductNavTab[];
   /** What Add to OBS adds; null when there is nothing to add. */
-  obs: { template: { id: number; name: string; slug: string }; loaded: boolean; hint: string | null } | null;
+  obs: { template: { id: number; name: string; slug: string }; loaded: boolean; hint: string | null; size: { w: number; h: number } | null } | null;
 }
 
 /** A product this account has installed. Built by DashboardController::installedProducts(). */

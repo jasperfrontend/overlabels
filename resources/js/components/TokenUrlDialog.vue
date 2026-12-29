@@ -24,9 +24,10 @@ const props = defineProps<{
   // Abilities for the minted token; omitted = unrestricted (legacy behavior).
   abilities?: string[];
   // Shown by the pre-open link warning (the "don't show this on stream" gate).
-  warning: string;
+  // Omitted by a caller whose dialog does not show the link: it opens at once.
+  warning?: string;
   // Line above the URL box before/after copying.
-  copyHint: string;
+  copyHint?: string;
   copiedHint?: string;
   // Line under the QR image.
   qrHint: string;
@@ -35,6 +36,8 @@ const props = defineProps<{
 }>();
 
 defineSlots<{
+  // Replaces the copy hint and the URL box, for a caller that does not show the URL.
+  link?: (props: { url: string }) => unknown;
   instructions?: () => unknown;
   footer?: (props: { close: () => void }) => unknown;
 }>();
@@ -68,44 +71,50 @@ watch(generatedUrl, async (url) => {
 });
 
 function generate() {
-  triggerLinkWarning(async () => {
-    showDialog.value = true;
-    generating.value = true;
-    generatedUrl.value = null;
-    urlCopied.value = false;
-    error.value = '';
-    showQrCode.value = props.qrDefaultOpen ?? false;
-    try {
-      const url = route('tokens.store');
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
-        },
-        body: JSON.stringify({
-          name: props.tokenName,
-          ...(props.abilities ? { abilities: props.abilities } : {}),
-        }),
-      });
+  if (props.warning) {
+    triggerLinkWarning(mint, props.warning);
+  } else {
+    mint();
+  }
+}
 
-      if (!response.ok) {
-        const errorBody = await response.text();
-        console.error('[Token URL] Token generation failed', { status: response.status, body: errorBody, url });
-        error.value = 'Failed to generate a token. Please try again.';
-        return;
-      }
+async function mint() {
+  showDialog.value = true;
+  generating.value = true;
+  generatedUrl.value = null;
+  urlCopied.value = false;
+  error.value = '';
+  showQrCode.value = props.qrDefaultOpen ?? false;
+  try {
+    const url = route('tokens.store');
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
+      },
+      body: JSON.stringify({
+        name: props.tokenName,
+        ...(props.abilities ? { abilities: props.abilities } : {}),
+      }),
+    });
 
-      const data = await response.json();
-      generatedUrl.value = `${props.origin ?? window.location.origin}${props.urlBase}#${data.plain_token}`;
-    } catch (e) {
-      console.error('[Token URL]', e);
+    if (!response.ok) {
+      const errorBody = await response.text();
+      console.error('[Token URL] Token generation failed', { status: response.status, body: errorBody, url });
       error.value = 'Failed to generate a token. Please try again.';
-    } finally {
-      generating.value = false;
+      return;
     }
-  }, props.warning);
+
+    const data = await response.json();
+    generatedUrl.value = `${props.origin ?? window.location.origin}${props.urlBase}#${data.plain_token}`;
+  } catch (e) {
+    console.error('[Token URL]', e);
+    error.value = 'Failed to generate a token. Please try again.';
+  } finally {
+    generating.value = false;
+  }
 }
 
 function copyUrl() {
@@ -146,21 +155,23 @@ defineExpose({ generate });
 
       <!-- URL generated -->
       <div v-else-if="generatedUrl" class="space-y-4 text-sm">
-        <p class="text-green-400" v-if="urlCopied">{{ copiedHint ?? 'URL Copied to clipboard' }}</p>
-        <p class="text-foreground" v-else>{{ copyHint }}</p>
+        <slot name="link" :url="generatedUrl">
+          <p class="text-green-400" v-if="urlCopied">{{ copiedHint ?? 'URL Copied to clipboard' }}</p>
+          <p class="text-foreground" v-else>{{ copyHint }}</p>
 
-        <a
-          class="flex cursor-pointer items-center gap-2 rounded-lg border border-green-500/20 bg-green-400/10 p-3 font-mono text-xs break-all transition-colors select-all hover:bg-green-400/20 active:ring active:ring-green-500 dark:bg-green-950/10"
-          :class="urlCopied ? 'border-green-500/40 ring ring-green-500/80' : 'border-green-500/20'"
-          :href="generatedUrl"
-          @click.prevent="copyUrl"
-        >
-          <span class="flex-1 text-green-600 dark:text-green-300/80">{{ generatedUrl }}</span>
-          <span class="shrink-0 rounded-md p-2 transition hover:bg-green-500/10" title="Copy URL">
-            <CheckIcon v-if="urlCopied" class="h-4 w-4 text-green-400" />
-            <CopyIcon v-else class="h-4 w-4 text-green-400" />
-          </span>
-        </a>
+          <a
+            class="flex cursor-pointer items-center gap-2 rounded-lg border border-green-500/20 bg-green-400/10 p-3 font-mono text-xs break-all transition-colors select-all hover:bg-green-400/20 active:ring active:ring-green-500 dark:bg-green-950/10"
+            :class="urlCopied ? 'border-green-500/40 ring ring-green-500/80' : 'border-green-500/20'"
+            :href="generatedUrl"
+            @click.prevent="copyUrl"
+          >
+            <span class="flex-1 text-green-600 dark:text-green-300/80">{{ generatedUrl }}</span>
+            <span class="shrink-0 rounded-md p-2 transition hover:bg-green-500/10" title="Copy URL">
+              <CheckIcon v-if="urlCopied" class="h-4 w-4 text-green-400" />
+              <CopyIcon v-else class="h-4 w-4 text-green-400" />
+            </span>
+          </a>
+        </slot>
 
         <slot name="instructions" />
 

@@ -134,6 +134,7 @@ Browser Mode with the installed Firefox) is still an open decision.
 - Banner styles live in the blade template (not in Vue) so they're available before Vue mounts
 - Overlay auth uses 64-char hex tokens in URL fragments (never sent to server)
 - Two broadcast channels: `twitch-events` (global) and `alerts.{user_twitch_id}` (per-user)
+- **The Add to OBS dialog never shows the link** (OL-2612-050, `ObsLinkTile.vue`). A streamer live on stream read none of the text, selected the URL by hand and pasted it into a source of his own, which OBS starts at 800x600. A dragged link carries `layer-name` (and `layer-width`/`layer-height` for an overlay that is not full screen), which OBS turns into the source's name and size. Do not bring the URL box back, and do not make the tile an `<a>`: browsers show a link's address on hover and while dragging.
 - OBS browser sources can't show console errors - visual banners are the only way to communicate errors to streamers
 
 ### Important Services

@@ -1083,7 +1083,8 @@ class ProductController extends Controller
     {
         $report = WiringReport::build(['products' => [WiringFacts::productSubject($instance)]]);
         $circuit = collect($report)->firstWhere('key', 'products');
-        $services = array_values($instance->resolvedManifest()['installs']['integrations'] ?? []);
+        $manifest = $instance->resolvedManifest();
+        $services = array_values($manifest['installs']['integrations'] ?? []);
 
         // Every (service, event_type) pair an installed alert fires on, for
         // the "did it land" lookup below.
@@ -1139,7 +1140,11 @@ class ProductController extends Controller
         // such key: they never go into OBS themselves.
         $loads = $this->lastLoaded($instance->user_id, collect($overlays)->where('type', '!=', 'alert')->pluck('slug')->all());
         $overlays = array_map(
-            fn (array $overlay) => $overlay['type'] === 'alert' ? $overlay : [...$overlay, 'loaded_ago' => $loads[$overlay['slug']] ?? null],
+            fn (array $overlay) => $overlay['type'] === 'alert' ? $overlay : [
+                ...$overlay,
+                'loaded_ago' => $loads[$overlay['slug']] ?? null,
+                'size' => ProductDesigner::sourceSize($manifest, $instance, $overlay['id']),
+            ],
             $overlays,
         );
 

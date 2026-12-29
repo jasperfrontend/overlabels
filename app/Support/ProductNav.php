@@ -108,6 +108,7 @@ final class ProductNav
                     ->where('template_slug', $stage->slug)
                     ->exists(),
                 'hint' => $manifest['obs_hint'] ?? null,
+                'size' => ProductDesigner::sourceSize($manifest, $instance, $stage->id),
             ];
         }
 
@@ -121,6 +122,7 @@ final class ProductNav
             'template' => ['id' => $alerts['overlay']['id'], 'name' => $alerts['overlay']['name'], 'slug' => $alerts['overlay']['slug']],
             'loaded' => $alerts['live'],
             'hint' => null,
+            'size' => null,
         ];
     }
 }

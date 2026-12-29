@@ -297,6 +297,35 @@ class ProductDesigner
     }
 
     /**
+     * The browser-source size an installed overlay needs in OBS, or null when
+     * it fills the canvas, whose real size only OBS knows. Picked from the
+     * preview sizes by the overlay's own controls, as stageFor() in
+     * designerStage.ts does.
+     *
+     * @param  array<string, mixed>  $manifest
+     * @return array{w: int, h: int}|null
+     */
+    public static function sourceSize(array $manifest, RecipeInstance $instance, int $overlayId): ?array
+    {
+        $designer = self::declared($manifest);
+        if ($designer === null || self::overlayFor($designer, $instance)?->id !== $overlayId) {
+            return null;
+        }
+
+        $stage = self::stage($designer);
+        $values = OverlayControl::where('overlay_template_id', $overlayId)->pluck('value', 'key');
+
+        $size = collect($stage)
+            ->filter(fn (array $entry) => isset($entry['when'])
+                && collect($entry['when'])->every(fn (string $value, string $key) => (string) $values->get($key) === $value))
+            ->last() ?? collect($stage)->first(fn (array $entry) => ! isset($entry['when'])) ?? self::DEFAULT_STAGE;
+
+        $size = ['w' => $size['w'], 'h' => $size['h']];
+
+        return $size === self::DEFAULT_STAGE ? null : $size;
+    }
+
+    /**
      * What the product page renders: the presets with the one the overlay
      * currently holds marked, and the group titles the card's copy names.
      * Null for a product with no designer.

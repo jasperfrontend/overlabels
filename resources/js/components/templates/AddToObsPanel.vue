@@ -16,7 +16,7 @@ const props = defineProps<{
       <VideoIcon class="size-6 text-violet-500 dark:text-violet-400" />
       <h3 class="text-lg font-semibold">Add this overlay to OBS</h3>
     </div>
-    <p>Add this overlay to OBS by clicking the button below and copying the exact URL to your OBS as a browser source.</p>
+    <p>Click the button below, then drag what you get into OBS. It becomes a browser source with the right name and size.</p>
 
     <div>
       <AddToObsButton :template="props.template" />

@@ -3,6 +3,7 @@
 use App\Models\BotBuiltin;
 use App\Models\OverlayAccessLog;
 use App\Models\OverlayAccessToken;
+use App\Models\OverlayControl;
 use App\Models\OverlayTemplate;
 use App\Models\User;
 use App\Services\Alerts\AlertsOverlay;
@@ -98,12 +99,26 @@ it('adds the product overlay to OBS, and knows once a real link has loaded it', 
         'template' => ['id' => $overlay->id, 'name' => $overlay->name, 'slug' => $overlay->slug],
         'loaded' => false,
         'hint' => $manifest['obs_hint'],
+        'size' => null,
     ]);
 
     $token = OverlayAccessToken::factory()->create(['user_id' => $this->user->id]);
     OverlayAccessLog::create(['token_id' => $token->id, 'template_slug' => $overlay->slug, 'ip_address' => '127.0.0.1', 'accessed_at' => now()]);
 
     expect(ProductNav::forSlug($this->user, 'chat-plinko')['obs']['loaded'])->toBeTrue();
+});
+
+it('sizes the browser source for the chat feed, and follows its layout', function () {
+    installForNav('twitch-chat-overlay');
+    $overlay = navOverlay($this->user, 'twitch-chat-overlay');
+    $size = fn () => ProductNav::forSlug($this->user, 'twitch-chat-overlay')['obs']['size'];
+
+    expect($size())->toBe(['w' => 500, 'h' => 800]);
+
+    OverlayControl::where('overlay_template_id', $overlay->id)->where('key', 'layout')->update(['value' => 'ticker']);
+
+    expect($size())->toBe(['w' => 1920, 'h' => 80]);
+    $this->get('/products/twitch-chat-overlay/install')->assertInertia(fn (Assert $page) => $page->where('installed.overlays.0.size', ['w' => 1920, 'h' => 80]));
 });
 
 it('adds the Alerts overlay for an alert product, never the alert itself', function () {
