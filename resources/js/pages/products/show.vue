@@ -488,9 +488,17 @@ function onReturn(): void {
   router.reload({ only: ['installed', 'nav'] });
 }
 
+// Back and Forward show this page as it was left, without asking the server.
+// Changed the layout in the designer and pressed Back? Add to OBS would still
+// hand out the old size. A page from the server needs no second look.
+let stopHistoryCheck: (() => void) | null = null;
+
 onMounted(() => {
   window.addEventListener('focus', onReturn);
   document.addEventListener('visibilitychange', onReturn);
+  stopHistoryCheck = router.on('navigate', (event) => {
+    if (event.detail.type === 'history') router.reload({ only: ['installed', 'nav'] });
+  });
 });
 
 // Stop listening rather than leave: the channel is shared with anything else
@@ -500,6 +508,7 @@ onBeforeUnmount(() => {
   if (recheckTimer) clearTimeout(recheckTimer);
   window.removeEventListener('focus', onReturn);
   document.removeEventListener('visibilitychange', onReturn);
+  stopHistoryCheck?.();
 });
 
 // A tick lands (the pop-in) on the arrival view, and on a move that turns
