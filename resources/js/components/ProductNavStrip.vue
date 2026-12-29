@@ -22,7 +22,7 @@ defineProps<{
   active: ProductNavTab['key'];
 }>();
 
-// "Close this screen and continue" in the OBS dialog. The strip asks again
+// "Done" in the OBS dialog. The strip asks again
 // whether the overlay has loaded, for its own wording; Overview listens too,
 // for its OBS step.
 const emit = defineEmits<{ done: [] }>();

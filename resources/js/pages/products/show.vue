@@ -448,13 +448,13 @@ function testTitle(key: MoveKey): string {
   return paste.length ? `Paste your link into ${label}, then send yourself a test tip` : `Send yourself a test tip from ${label}`;
 }
 
-// After "Close this screen and continue" in the OBS dialog: ask the server
-// whether a real link has loaded the overlay. OBS fetches a browser source the
-// moment it is made, so by the time someone has ticked the box and pressed
-// Continue the load is normally logged, and the move turns into its tick where
-// they clicked. One more look a few seconds later covers a slow OBS; nothing
-// beyond that, and no polling. If OBS never loaded it the move stays open,
-// which is the honest answer. The person's own tick is never taken as proof.
+// After "Done" in the OBS dialog: ask the server whether a real link has
+// loaded the overlay. OBS fetches a browser source the moment it is made, so
+// by the time someone presses Done the load is normally logged, and the move
+// turns into its tick where they clicked. One more look a few seconds later
+// covers a slow OBS; nothing beyond that, and no polling. If OBS never loaded
+// it the move stays open, which is the honest answer: pressing Done is never
+// taken as proof.
 let recheckTimer: ReturnType<typeof setTimeout> | null = null;
 
 function recheck(): void {
@@ -469,7 +469,7 @@ function recheck(): void {
 }
 
 // Coming back to this tab is the other moment worth a look: plenty of people
-// press Continue first and only then switch to OBS to drop the link in. While
+// press Done first and only then switch to OBS to drop the link in. While
 // the OBS move is open, returning to the page asks once, at most every five
 // seconds. Still not polling: nothing happens while the page is not looked at.
 let lastReturnCheck = 0;
@@ -477,7 +477,7 @@ let lastReturnCheck = 0;
 // Not while the OBS dialog is open. Dragging the link onto OBS loads the
 // overlay at once, so coming back to the browser would read the OBS move as
 // done and swap its card for the tick, taking the open dialog with it before
-// "Close this screen and continue". That button rechecks anyway.
+// "Done". That button rechecks anyway.
 const obsDialogOpen = ref(false);
 
 function onReturn(): void {
