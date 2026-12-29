@@ -558,6 +558,14 @@ const sourceSize = computed(() => stageFor(props.stage, valueOf));
 /** For Add to OBS: null when the overlay fills the canvas, whose real size only OBS knows. */
 const obsSize = computed(() => (sourceSize.value.w === DEFAULT_STAGE.w && sourceSize.value.h === DEFAULT_STAGE.h ? null : sourceSize.value));
 
+/**
+ * The strip's Add to OBS adds this same overlay, but its size was read at page
+ * load. It gets the live one, so the two buttons cannot disagree.
+ */
+const liveNav = computed<ProductNav | null>(() =>
+  props.nav?.obs?.template.id === props.overlay.id ? { ...props.nav, obs: { ...props.nav.obs, size: obsSize.value } } : props.nav,
+);
+
 // The frame renders at the real browser-source size and is scaled down to fit,
 // so 22px type looks like 22px type relative to the source rather than
 // relative to whatever space the column happens to have.
@@ -908,7 +916,7 @@ const skinControl = computed(() => (props.skin_key ? (controls[props.skin_key] ?
   <Head :title="`Design ${product.name}`" />
 
   <AppLayout :breadcrumbs="breadcrumbs">
-    <ProductNavStrip v-if="nav" :nav="nav" active="design" />
+    <ProductNavStrip v-if="liveNav" :nav="liveNav" active="design" />
 
     <div class="p-4">
       <!-- The strip and the breadcrumb already say it on screen. -->
