@@ -151,6 +151,7 @@ defineExpose({ generate });
         <div class="rounded-sm border border-red-500/30 bg-red-500/10 px-3 py-2 text-red-600 dark:text-red-400">
           <p>{{ error }}</p>
         </div>
+        <button type="button" class="btn btn-primary w-full" @click="close()">Close</button>
       </div>
 
       <!-- URL generated -->
