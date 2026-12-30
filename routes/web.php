@@ -307,6 +307,11 @@ Route::delete('/dashboard/whats-new/{update}', [WhatsNewController::class, 'dism
     ->middleware(['auth.redirect'])
     ->name('dashboard.whats-new.dismiss');
 
+// The welcome dialog closed without a choice (App\Support\WelcomeFunnel).
+Route::post('/dashboard/welcome-dialog/dismiss', [DashboardController::class, 'dismissWelcomeDialog'])
+    ->middleware(['auth.redirect'])
+    ->name('dashboard.welcome-dialog.dismiss');
+
 // A new account's own dashboard reporting what it does before its first
 // install (App\Support\SignupJourneys). Sent with navigator.sendBeacon, which
 // carries the session cookie; answers 204 whether or not anything was kept.

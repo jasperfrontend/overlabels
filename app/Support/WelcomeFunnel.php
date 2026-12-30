@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * How far a new account gets from the dashboard towards a product on
@@ -15,7 +16,8 @@ use Illuminate\Http\Request;
  *
  * The welcome dialog and banner append `?from=` to their link, which is the
  * only way the listing can tell a banner click from a sidebar one. Any other
- * value reads as `direct`. The banner and dialog also get a first-click
+ * value reads as `direct`. A product card in the dialog carries the same
+ * `?from=` to an install page, skipping the listing and the product page. The banner and dialog also get a first-click
  * stamp of their own, because someone who found the products through the
  * sidebar and later clicked the banner did both.
  *
@@ -39,6 +41,8 @@ final class WelcomeFunnel
         'welcome-dialog' => 'dialog_at',
     ];
 
+    public const DIALOG = 'welcome-dialog';
+
     public const DIRECT = 'direct';
 
     public static function reachedListing(Request $request): void
@@ -58,6 +62,10 @@ final class WelcomeFunnel
 
         if ($changed) {
             $user->save();
+        }
+
+        if ($source === self::DIALOG) {
+            SignupJourneys::choseInDialog($user, 'all');
         }
 
         SignupJourneys::reached($user, 'listing');
@@ -84,11 +92,44 @@ final class WelcomeFunnel
             return;
         }
 
-        if (self::stamp($user, 'install_page_at', ['install_page_slug' => $slug])) {
+        $viaDialog = $request->query('from') === self::DIALOG;
+
+        $changed = self::stamp($user, 'install_page_at', ['install_page_slug' => $slug]);
+        if ($viaDialog) {
+            $changed = self::stamp($user, 'dialog_card_at', ['dialog_card_slug' => $slug]) || $changed;
+        }
+
+        if ($changed) {
             $user->save();
         }
 
+        if ($viaDialog) {
+            SignupJourneys::choseInDialog($user, 'card', $slug);
+        }
+
         SignupJourneys::openedInstallPage($user);
+    }
+
+    /** The welcome dialog closed without picking anything. */
+    public static function dismissedDialog(Request $request): void
+    {
+        $user = self::subject($request);
+        if ($user === null) {
+            return;
+        }
+
+        // Closing opens no page, so this request can run beside the next
+        // click's. All stamps share one column: read it locked, so this one
+        // cannot write an older copy over that click.
+        DB::transaction(function () use ($user) {
+            $fresh = User::query()->whereKey($user->getKey())->lockForUpdate()->first();
+
+            if ($fresh !== null && self::stamp($fresh, 'dialog_dismissed_at')) {
+                $fresh->save();
+            }
+        });
+
+        SignupJourneys::choseInDialog($user, 'dismissed');
     }
 
     public static function installed(Request $request, string $slug): void

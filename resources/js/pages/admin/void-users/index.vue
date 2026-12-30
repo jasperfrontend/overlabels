@@ -12,7 +12,7 @@ interface JourneyRow {
   user_id: number | null;
   user_name: string | null;
   status: 'void' | 'active' | 'built' | 'installed';
-  furthest: 'dashboard' | 'listing' | 'product';
+  furthest: 'dashboard' | 'listing' | 'product' | 'install_page';
   product_slug: string | null;
   active_seconds: number;
   event_count: number;
@@ -26,7 +26,7 @@ interface Summary {
   installed: number;
   active: number;
   void: number;
-  void_by_step: { dashboard: number; listing: number; product: number };
+  void_by_step: { dashboard: number; listing: number; product: number; install_page: number };
   void_never_seen: number;
   void_never_clicked: number;
   median_attention_seconds: number | null;
@@ -48,7 +48,12 @@ const breadcrumbs = [
 ];
 
 const STATUS_LABELS: Record<JourneyRow['status'], string> = { void: 'Void', active: 'Still here', built: 'Built an overlay', installed: 'Installed' };
-const STEP_LABELS: Record<JourneyRow['furthest'], string> = { dashboard: 'Dashboard only', listing: 'Products listing', product: 'A product page' };
+const STEP_LABELS: Record<JourneyRow['furthest'], string> = {
+  dashboard: 'Dashboard only',
+  listing: 'Products listing',
+  product: 'A product page',
+  install_page: 'An install page',
+};
 
 const PERIODS = [
   { value: '30', label: '30 days' },
@@ -89,6 +94,7 @@ const steps = computed(() => {
     { label: 'Never left the dashboard', value: s.void_by_step.dashboard },
     { label: 'Reached the products listing', value: s.void_by_step.listing },
     { label: 'Opened a product page', value: s.void_by_step.product },
+    { label: 'Opened an install page', value: s.void_by_step.install_page },
     { label: 'Clicked nothing at all', value: s.void_never_clicked },
     { label: 'Gone before the page reported', value: s.void_never_seen },
   ];

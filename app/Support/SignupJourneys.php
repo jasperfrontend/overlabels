@@ -139,6 +139,40 @@ final class SignupJourneys
         }
     }
 
+    /**
+     * What they did with the welcome dialog, before the first install: the
+     * product card they clicked, on to all products, or closed it. Each is
+     * kept the first time only.
+     *
+     * @param  'card'|'all'|'dismissed'  $choice
+     */
+    public static function choseInDialog(User $user, string $choice, ?string $slug = null): void
+    {
+        $journey = self::forUser($user);
+        $column = "dialog_{$choice}_at";
+
+        if ($journey !== null && $journey->installed_at === null && $journey->getAttribute($column) === null) {
+            $journey->update([$column => now(), ...($slug !== null ? ['dialog_card_slug' => $slug] : [])]);
+        }
+    }
+
+    /**
+     * How far a journey got before an install: an install page counts beyond
+     * the listing and a product page, because a card in the welcome dialog
+     * leads straight to it.
+     */
+    public static function furthest(SignupJourney $journey): string
+    {
+        return $journey->install_page_at !== null ? 'install_page' : ($journey->furthest_step ?? 'dashboard');
+    }
+
+    /** SQL for the same, for the admin table's filter. */
+    public static function furthestSql(): string
+    {
+        return "CASE WHEN signup_journeys.install_page_at IS NOT NULL THEN 'install_page' "
+            ."ELSE COALESCE(signup_journeys.furthest_step, 'dashboard') END";
+    }
+
     /** A WelcomeFunnel step reached: moves the journey forward, never back. */
     public static function reached(User $user, string $step, ?string $slug = null): void
     {

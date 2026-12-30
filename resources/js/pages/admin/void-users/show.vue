@@ -19,7 +19,7 @@ const props = defineProps<{
     id: number;
     user: { id: number; name: string } | null;
     status: 'void' | 'active' | 'built' | 'installed';
-    furthest: 'dashboard' | 'listing' | 'product';
+    furthest: 'dashboard' | 'listing' | 'product' | 'install_page';
     product_slug: string | null;
     signed_up_at: string;
     installed_at: string | null;
@@ -39,7 +39,7 @@ const breadcrumbs = [
 ];
 
 const STATUS_LABELS = { void: 'Void', active: 'Still here', built: 'Built an overlay', installed: 'Installed' } as const;
-const STEP_LABELS = { dashboard: 'Dashboard only', listing: 'Products listing', product: 'A product page' } as const;
+const STEP_LABELS = { dashboard: 'Dashboard only', listing: 'Products listing', product: 'A product page', install_page: 'An install page' } as const;
 
 function clock(seconds: number): string {
   const m = Math.floor(seconds / 60);

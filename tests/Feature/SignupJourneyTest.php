@@ -326,6 +326,7 @@ it('shows admins what void users did last, and no one else', function () {
             ->component('admin/void-users/index')
             ->where('summary.void', 1)
             ->where('summary.void_by_step.dashboard', 1)
+            ->where('summary.void_by_step.install_page', 0)
             ->where('summary.last_actions.0.label', 'Clicked "Docs" on dashboard.index')
             ->where('rows.data.0.id', $gone->id)
         );
@@ -378,4 +379,37 @@ it('refuses a prune without a known period, or by anyone but an admin', function
     $this->actingAs(journeyUser())->delete(route('admin.void-users.prune'), ['period' => 'all'])->assertNotFound();
 
     expect(SignupJourney::count())->toBe(1);
+});
+
+it('does not say someone never left the dashboard who went from the dialog to an install page', function () {
+    $admin = journeyUser(['role' => 'admin']);
+    $user = journeyUser();
+    $this->actingAs($user)->get('/products/chat-plinko/install?from=welcome-dialog')->assertOk();
+    $journey = SignupJourney::where('user_id', $user->id)->sole();
+    $this->travel(SignupJourneys::QUIET_MINUTES + 1)->minutes();
+
+    $list = fn (string $furthest) => $this->actingAs($admin)->get(route('admin.void-users.index', ['furthest' => $furthest]))->assertOk();
+
+    $steps = $list('install_page')->inertiaProps('summary.void_by_step');
+    expect($steps)->toBe(['dashboard' => 0, 'listing' => 0, 'product' => 0, 'install_page' => 1])
+        ->and($list('install_page')->inertiaProps('rows.data.0'))->toMatchArray(['id' => $journey->id, 'furthest' => 'install_page', 'product_slug' => 'chat-plinko'])
+        ->and($list('dashboard')->inertiaProps('rows.data'))->toBe([]);
+
+    $this->actingAs($admin)->get(route('admin.void-users.show', $journey))
+        ->assertInertia(fn ($page) => $page->where('journey.furthest', 'install_page')->where('journey.product_slug', 'chat-plinko'));
+});
+
+it('finds the clicks on the dialog button from before the product cards', function () {
+    $clicked = SignupJourney::create(['signed_up_at' => now()->subDays(3)]);
+    $other = SignupJourney::create(['signed_up_at' => now()->subDays(3)]);
+    foreach ([[$clicked, 60, 'Go check out the products'], [$clicked, 30, 'Go check out the products'], [$other, 60, 'Docs']] as [$journey, $minutes, $target]) {
+        SignupJourneyEvent::create(['signup_journey_id' => $journey->id, 'at' => now()->startOfMinute()->subMinutes($minutes), 'kind' => 'click', 'route' => 'dashboard.index', 'target' => $target]);
+    }
+
+    $migration = require database_path('migrations/2026_12_31_120000_add_dialog_choice_to_signup_journeys.php');
+    $migration->down();
+    $migration->up();
+
+    expect($clicked->fresh()->dialog_all_at->timestamp)->toBe(now()->startOfMinute()->subMinutes(60)->timestamp)
+        ->and($other->fresh()->dialog_all_at)->toBeNull();
 });

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { ArrowRight } from '@lucide/vue';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -12,6 +12,17 @@ import type { WelcomeProduct } from '@/types';
 const props = defineProps<{ show: boolean; products: WelcomeProduct[] }>();
 
 const open = ref(props.show);
+
+// Only closing changes `open`: Maybe later, Escape or a click outside. A card
+// and "See all products" leave the page, and the page they open records them.
+watch(open, () => {
+  void fetch(route('dashboard.welcome-dialog.dismiss'), {
+    method: 'POST',
+    headers: { 'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '' },
+    credentials: 'same-origin',
+    keepalive: true,
+  }).catch(() => {});
+});
 </script>
 
 <template>

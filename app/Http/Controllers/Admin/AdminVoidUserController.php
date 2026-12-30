@@ -47,8 +47,8 @@ class AdminVoidUserController extends Controller
                     Column::choice('status', 'Status', ['void' => 'Void', 'active' => 'Still here', 'built' => 'Built an overlay', 'installed' => 'Installed'])
                         ->field(SignupJourneys::statusSql())
                         ->defaultChoice('void'),
-                    Column::choice('furthest', 'Got as far as', ['dashboard' => 'Dashboard only', 'listing' => 'Products listing', 'product' => 'A product page'])
-                        ->field("COALESCE(signup_journeys.furthest_step, 'dashboard')"),
+                    Column::choice('furthest', 'Got as far as', ['dashboard' => 'Dashboard only', 'listing' => 'Products listing', 'product' => 'A product page', 'install_page' => 'An install page'])
+                        ->field(SignupJourneys::furthestSql()),
                     Column::number('active_seconds', 'Attention (s)')->field('signup_journeys.active_ms')->sortable(),
                     Column::number('event_count', 'Events')->field('signup_journeys.event_count')->sortable(),
                     Column::date('signed_up_at', 'Signed up')->field('signup_journeys.signed_up_at')->range()->sortable(),
@@ -63,8 +63,8 @@ class AdminVoidUserController extends Controller
                     'user_id' => $journey->getAttribute('user_user_id'),
                     'user_name' => $journey->getAttribute('user_user_name'),
                     'status' => SignupJourneys::status($journey),
-                    'furthest' => $journey->furthest_step ?? 'dashboard',
-                    'product_slug' => $journey->product_slug,
+                    'furthest' => SignupJourneys::furthest($journey),
+                    'product_slug' => $journey->product_slug ?? $journey->dialog_card_slug,
                     'active_seconds' => intdiv($journey->active_ms, 1000),
                     'event_count' => $journey->event_count,
                     'signed_up_at' => $journey->signed_up_at,
@@ -104,8 +104,8 @@ class AdminVoidUserController extends Controller
                 'id' => $journey->id,
                 'user' => $journey->user ? ['id' => $journey->user->id, 'name' => $journey->user->name] : null,
                 'status' => SignupJourneys::status($journey),
-                'furthest' => $journey->furthest_step ?? 'dashboard',
-                'product_slug' => $journey->product_slug,
+                'furthest' => SignupJourneys::furthest($journey),
+                'product_slug' => $journey->product_slug ?? $journey->dialog_card_slug,
                 'signed_up_at' => $journey->signed_up_at,
                 'installed_at' => $journey->installed_at,
                 'last_seen_at' => $journey->last_seen_at,
@@ -141,6 +141,7 @@ class AdminVoidUserController extends Controller
 
         $byStatus = $journeys->groupBy(fn (SignupJourney $j) => SignupJourneys::status($j));
         $void = $byStatus->get('void', collect());
+        $byFurthest = $void->countBy(fn (SignupJourney $j) => SignupJourneys::furthest($j));
 
         $lastActions = $this->lastActions($void->pluck('id'));
 
@@ -151,9 +152,10 @@ class AdminVoidUserController extends Controller
             'active' => $byStatus->get('active', collect())->count(),
             'void' => $void->count(),
             'void_by_step' => [
-                'dashboard' => $void->whereNull('furthest_step')->count(),
-                'listing' => $void->where('furthest_step', 'listing')->count(),
-                'product' => $void->where('furthest_step', 'product')->count(),
+                'dashboard' => $byFurthest->get('dashboard', 0),
+                'listing' => $byFurthest->get('listing', 0),
+                'product' => $byFurthest->get('product', 0),
+                'install_page' => $byFurthest->get('install_page', 0),
             ],
             // Seen = at least one beacon arrived. A void that never reported
             // closed the tab before the page finished, or blocks the beacon.

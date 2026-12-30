@@ -33,6 +33,10 @@ use Inertia\Response;
  * skipping most of it. Within a path a step counts only when it was reached
  * before the first install; looking around afterwards is not how they got there.
  *
+ * Since PICKER_SINCE the welcome dialog offers products and a card goes
+ * straight to an install page, so the listing and a product page are steps
+ * people may skip. They never carry a loss.
+ *
  * Accounts erased since (IdleAccountSweep, or by their owner) are counted
  * from the journey they leave behind (SignupJourney). Without them the page
  * only knew the people who stayed.
@@ -63,6 +67,21 @@ class AdminFunnelController extends Controller
     /** The day the steps between signup and install started being recorded. */
     private const string STEPS_SINCE = '2026-10-23';
 
+    /**
+     * The day the welcome dialog became a product picker. Signups from this
+     * day on count as after it.
+     */
+    public const string PICKER_SINCE = '2026-12-31';
+
+    /**
+     * Where "before the picker" starts: the first whole day that accounts
+     * deleted since are counted. Earlier signups only show who stayed.
+     */
+    public const string BEFORE_PICKER_FROM = '2026-12-14';
+
+    /** The two window choices besides the days. */
+    private const array PICKER_WINDOWS = ['before', 'since'];
+
     /** Came to install a product: from a product page, through the login, to its install page. */
     public const string PATH_INSTALL = 'install';
 
@@ -77,10 +96,19 @@ class AdminFunnelController extends Controller
         $days = (int) $request->query('days', (string) self::DEFAULT_WINDOW);
         $days = in_array($days, self::WINDOWS, true) ? $days : self::DEFAULT_WINDOW;
 
-        $rows = $this->signups($days);
-        $installs = $this->installs($days);
+        $picker = $request->query('picker');
+        $picker = in_array($picker, self::PICKER_WINDOWS, true) ? $picker : null;
 
-        $deleted = $this->deletedSignups($days);
+        [$from, $to] = match ($picker) {
+            'before' => [Carbon::parse(self::BEFORE_PICKER_FROM), Carbon::parse(self::PICKER_SINCE)],
+            'since' => [Carbon::parse(self::PICKER_SINCE), null],
+            default => [$days > 0 ? now()->subDays($days) : null, null],
+        };
+
+        $rows = $this->signups($from, $to);
+        $installs = $this->installs($from, $to);
+
+        $deleted = $this->deletedSignups($from, $to);
         $everyone = $rows->concat($deleted);
 
         return Inertia::render('admin/funnel/index', [
@@ -101,6 +129,14 @@ class AdminFunnelController extends Controller
                 ->map(fn (int $count, string $slug) => ['slug' => $slug === '' ? null : $slug, 'count' => $count])
                 ->values()
                 ->all(),
+            // What the dashboard path picked in the dialog, most picked first.
+            'dialog_cards' => $everyone->where('path', self::PATH_DASHBOARD)
+                ->filter(fn (array $row) => $this->beforeInstall($row, 'dialog_card_at'))
+                ->countBy('dialog_card_slug')
+                ->sortDesc()
+                ->map(fn (int $count, string $slug) => ['slug' => $slug, 'count' => $count])
+                ->values()
+                ->all(),
             'installs' => $this->paged($request, $installs, self::INSTALLS_PER_PAGE, self::INSTALLS_PAGE),
             'install_totals' => [
                 'installed' => $installs->count(),
@@ -113,6 +149,9 @@ class AdminFunnelController extends Controller
             'products' => collect($catalog->all())->map(fn (array $manifest) => $manifest['name'] ?? $manifest['slug'])->all(),
             'days' => $days,
             'windows' => self::WINDOWS,
+            'picker' => $picker,
+            'picker_since' => self::PICKER_SINCE,
+            'before_picker_from' => self::BEFORE_PICKER_FROM,
             'limited' => $rows->count() === self::ROW_LIMIT,
         ]);
     }
@@ -144,8 +183,7 @@ class AdminFunnelController extends Controller
      */
     private function pathTotals(\Illuminate\Support\Collection $rows): array
     {
-        $before = fn (string $key) => $rows->filter(fn (array $row) => $row[$key] !== null
-            && ($row['installed_at'] === null || $row[$key] <= $row['installed_at']))->count();
+        $before = fn (string $key) => $rows->filter(fn (array $row) => $this->beforeInstall($row, $key))->count();
 
         return [
             'signed_up' => $rows->count(),
@@ -153,6 +191,8 @@ class AdminFunnelController extends Controller
             'listing' => $before('listing_at'),
             'banner' => $before('banner_at'),
             'dialog' => $before('dialog_at'),
+            'dialog_card' => $before('dialog_card_at'),
+            'dialog_dismissed' => $before('dialog_dismissed_at'),
             'product' => $before('product_at'),
             // The Install button is on that page and nowhere else, so an
             // install proves the visit for accounts from before it was stamped.
@@ -160,6 +200,16 @@ class AdminFunnelController extends Controller
             'installed' => $rows->whereNotNull('installed_at')->count(),
             'on_stream' => $rows->whereNotNull('on_stream_at')->count(),
         ];
+    }
+
+    /**
+     * Whether a step was reached, and not only after the first install.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function beforeInstall(array $row, string $key): bool
+    {
+        return $row[$key] !== null && ($row['installed_at'] === null || $row[$key] <= $row['installed_at']);
     }
 
     /**
@@ -181,7 +231,8 @@ class AdminFunnelController extends Controller
         }
 
         $install = collect([$row['install_page_at'], $row['installed_at']])->filter()->min();
-        $other = collect([$row['welcomed_at'], $row['listing_at'], $row['product_at']])->filter()->min();
+        // The card too: the dialog's own time moves when it opens again a month later.
+        $other = collect([$row['welcomed_at'], $row['dialog_card_at'], $row['listing_at'], $row['product_at']])->filter()->min();
 
         return match (true) {
             $install === null && $other === null => self::PATH_UNKNOWN,
@@ -196,7 +247,7 @@ class AdminFunnelController extends Controller
      *
      * @return \Illuminate\Support\Collection<int, array<string, mixed>>
      */
-    private function deletedSignups(int $days): \Illuminate\Support\Collection
+    private function deletedSignups(?Carbon $from, ?Carbon $to): \Illuminate\Support\Collection
     {
         // The first time each page was seen, for the steps the journey row
         // itself does not keep a time for.
@@ -211,7 +262,8 @@ class AdminFunnelController extends Controller
             ->selectSub($seen('dashboard.index'), 'dashboard_seen_at')
             ->selectSub($seen('products.index'), 'listing_seen_at')
             ->whereDoesntHave('user')
-            ->when($days > 0, fn ($query) => $query->where('signed_up_at', '>=', now()->subDays($days)))
+            ->when($from, fn ($query) => $query->where('signed_up_at', '>=', $from))
+            ->when($to, fn ($query) => $query->where('signed_up_at', '<', $to))
             ->get()
             ->map(function (SignupJourney $journey) {
                 $signedUpAt = $journey->signed_up_at->timestamp;
@@ -223,7 +275,10 @@ class AdminFunnelController extends Controller
                     // A step without a time of its own still counts as reached.
                     'listing_at' => $at('listing_seen_at') ?? ($journey->furthest_step === 'listing' ? $signedUpAt : null),
                     'banner_at' => null,
-                    'dialog_at' => null,
+                    'dialog_at' => $at('dialog_all_at'),
+                    'dialog_card_at' => $at('dialog_card_at'),
+                    'dialog_card_slug' => $journey->dialog_card_slug,
+                    'dialog_dismissed_at' => $at('dialog_dismissed_at'),
                     'product_at' => $journey->furthest_step === 'product' ? $signedUpAt : null,
                     'install_page_at' => $at('install_page_at'),
                     'installed_at' => $at('installed_at'),
@@ -241,7 +296,7 @@ class AdminFunnelController extends Controller
     /**
      * @return \Illuminate\Support\Collection<int, array<string, mixed>>
      */
-    private function signups(int $days): \Illuminate\Support\Collection
+    private function signups(?Carbon $from, ?Carbon $to): \Illuminate\Support\Collection
     {
         // Installs made before the funnel existed have no stamp, or a later
         // one; the install history fills that in.
@@ -264,7 +319,8 @@ class AdminFunnelController extends Controller
 
         $users = User::query()
             ->where('is_system_user', false)
-            ->when($days > 0, fn ($query) => $query->where('created_at', '>=', now()->subDays($days)))
+            ->when($from, fn ($query) => $query->where('created_at', '>=', $from))
+            ->when($to, fn ($query) => $query->where('created_at', '<', $to))
             ->select(['id', 'name', 'avatar', 'created_at', 'preferences'])
             ->selectSub($firstInstall, 'first_install_at')
             ->selectSub($firstShown, 'first_shown_at')
@@ -296,7 +352,12 @@ class AdminFunnelController extends Controller
                     'listing_at' => $step('listing_at'),
                     'listing_from' => $step('listing_from'),
                     'banner_at' => $step('banner_at'),
-                    'dialog_at' => $step('dialog_at'),
+                    // The dialog's choices are on the journey too, which a
+                    // deleted account leaves behind; either one will do.
+                    'dialog_at' => $step('dialog_at') ?? $journey?->dialog_all_at?->timestamp,
+                    'dialog_card_at' => $step('dialog_card_at') ?? $journey?->dialog_card_at?->timestamp,
+                    'dialog_card_slug' => $step('dialog_card_slug') ?? $journey?->dialog_card_slug,
+                    'dialog_dismissed_at' => $step('dialog_dismissed_at') ?? $journey?->dialog_dismissed_at?->timestamp,
                     'product_at' => $step('product_at'),
                     'product_slug' => $step('product_slug'),
                     'install_page_at' => $step('install_page_at') ?? $journey?->install_page_at?->timestamp,
@@ -326,12 +387,13 @@ class AdminFunnelController extends Controller
      *
      * @return \Illuminate\Support\Collection<int, array<string, mixed>>
      */
-    private function installs(int $days): \Illuminate\Support\Collection
+    private function installs(?Carbon $from, ?Carbon $to): \Illuminate\Support\Collection
     {
         /** @var Collection<int, ProductInstall> $installs */
         $installs = ProductInstall::query()
             ->with('user:id,name,avatar,is_system_user')
-            ->when($days > 0, fn ($query) => $query->where('installed_at', '>=', now()->subDays($days)))
+            ->when($from, fn ($query) => $query->where('installed_at', '>=', $from))
+            ->when($to, fn ($query) => $query->where('installed_at', '<', $to))
             ->orderByDesc('installed_at')
             ->limit(self::ROW_LIMIT)
             ->get()

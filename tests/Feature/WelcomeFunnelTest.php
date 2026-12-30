@@ -10,6 +10,7 @@ use App\Services\Recipes\RecipeInstaller;
 use App\Services\UserDeletionService;
 use App\Support\SignupJourneys;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(DatabaseTransactions::class);
@@ -305,4 +306,158 @@ it('pages the installs apart from the signups, and counts all of them', function
         ->and($second['installs']['current_page'])->toBe(2)
         ->and($second['rows']['current_page'])->toBe(1)
         ->and(collect($second['installs']['data'])->pluck('id')->intersect(collect($first['installs']['data'])->pluck('id')))->toBeEmpty();
+});
+
+it('records the first product picked in the dialog, once', function () {
+    $this->freezeTime();
+    $user = funnelUser();
+    $first = now()->timestamp;
+
+    $this->actingAs($user)->get('/products/chat-plinko/install?from=welcome-dialog')->assertOk();
+    $this->travel(5)->minutes();
+    $this->actingAs($user->fresh())->get('/products/chat-plinko/install?from=welcome-dialog')->assertOk();
+    $this->actingAs($user->fresh())->get('/products/snow-overlay/install?from=welcome-dialog')->assertOk();
+
+    $journey = SignupJourney::where('user_id', $user->id)->sole();
+
+    expect(funnelStep($user, 'dialog_card_at'))->toBe($first)
+        ->and(funnelStep($user, 'dialog_card_slug'))->toBe('chat-plinko')
+        ->and(funnelStep($user, 'install_page_at'))->toBe($first)
+        ->and(funnelStep($user, 'listing_at'))->toBeNull()
+        ->and(funnelStep($user, 'dialog_at'))->toBeNull()
+        ->and($journey->dialog_card_at->timestamp)->toBe($first)
+        ->and($journey->dialog_card_slug)->toBe('chat-plinko');
+});
+
+it('records no pick for an install page reached any other way', function () {
+    $user = funnelUser();
+    $this->actingAs($user)->get('/products/chat-plinko/install')->assertOk();
+    $this->actingAs($user->fresh())->get('/products/chat-plinko/install?from=somewhere-else')->assertOk();
+
+    expect(funnelStep($user, 'install_page_at'))->not->toBeNull()
+        ->and(funnelStep($user, 'dialog_card_at'))->toBeNull();
+});
+
+it('records going on to all products and closing the dialog, once each', function () {
+    $this->freezeTime();
+    $user = funnelUser();
+    $first = now()->timestamp;
+
+    foreach ([0, 5] as $minutes) {
+        $this->travel($minutes)->minutes();
+        $this->actingAs($user->fresh())->get('/products?from=welcome-dialog')->assertOk();
+        $this->actingAs($user->fresh())->post(route('dashboard.welcome-dialog.dismiss'))->assertNoContent();
+    }
+
+    $journey = SignupJourney::where('user_id', $user->id)->sole();
+
+    expect(funnelStep($user, 'dialog_at'))->toBe($first)
+        ->and(funnelStep($user, 'dialog_dismissed_at'))->toBe($first)
+        ->and($journey->dialog_all_at->timestamp)->toBe($first)
+        ->and($journey->dialog_dismissed_at->timestamp)->toBe($first);
+});
+
+it('does not write an older copy over a click made while the dialog closed', function () {
+    $user = funnelUser();
+    $stale = $user->fresh();
+    $this->actingAs($user)->get('/products?from=welcome-banner');
+
+    $this->actingAs($stale)->post(route('dashboard.welcome-dialog.dismiss'))->assertNoContent();
+
+    expect(funnelStep($user, 'banner_at'))->not->toBeNull()
+        ->and(funnelStep($user, 'dialog_dismissed_at'))->not->toBeNull();
+});
+
+it('records no dismissal for a visitor or for an admin looking through an account', function () {
+    $this->post(route('dashboard.welcome-dialog.dismiss'))->assertRedirect();
+
+    $admin = funnelUser(['role' => 'admin']);
+    $user = funnelUser();
+    $this->actingAs($admin)
+        ->withSession(['impersonating_user_id' => $user->id, 'real_admin_id' => $admin->id])
+        ->post(route('dashboard.welcome-dialog.dismiss'))
+        ->assertNoContent();
+
+    expect($user->fresh()->preference('welcome_funnel'))->toBeNull()
+        ->and($admin->fresh()->preference('welcome_funnel'))->toBeNull();
+});
+
+it('keeps someone who picks in the dialog in the dashboard group, all the way to the install', function () {
+    $before = funnelProps();
+
+    // With the entrance recorded at the login, and without.
+    $recorded = funnelUser();
+    SignupJourneys::signedUp($recorded, '/dashboard');
+    $older = funnelUser();
+
+    foreach ([$recorded, $older] as $user) {
+        $this->actingAs($user->fresh())->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('showWelcomeDialog', true));
+        $this->actingAs($user->fresh())->get('/products/chat-plinko/install?from=welcome-dialog');
+        $this->actingAs($user->fresh())->post('/products/chat-plinko/install');
+    }
+
+    // The dialog opened again a month later moves its time past the install page.
+    $older->fresh()->setPreference('welcome_shown_at', now()->addDays(31)->timestamp)->save();
+
+    $after = funnelProps();
+    $rows = collect($after['rows']['data'])->keyBy('id');
+    $gained = fn (string $path, string $step) => $after['paths'][$path][$step] - $before['paths'][$path][$step];
+    $picked = fn (array $props) => collect($props['dialog_cards'])->firstWhere('slug', 'chat-plinko')['count'] ?? 0;
+
+    expect($rows[$recorded->id]['path'])->toBe('dashboard')
+        ->and($rows[$older->id]['path'])->toBe('dashboard')
+        ->and($gained('install', 'signed_up'))->toBe(0)
+        ->and($gained('dashboard', 'dialog_card'))->toBe(2)
+        ->and($gained('dashboard', 'install_page'))->toBe(2)
+        ->and($gained('dashboard', 'installed'))->toBe(2)
+        ->and($gained('dashboard', 'listing'))->toBe(0)
+        ->and($gained('dashboard', 'dialog'))->toBe(0)
+        ->and($picked($after) - $picked($before))->toBe(2);
+});
+
+it('still counts what a deleted account did with the dialog', function () {
+    $before = funnelProps();
+
+    $picked = funnelUser();
+    SignupJourneys::signedUp($picked, '/dashboard');
+    $this->actingAs($picked)->get('/products/chat-plinko/install?from=welcome-dialog');
+
+    $looked = funnelUser();
+    SignupJourneys::signedUp($looked, '/dashboard');
+    $this->actingAs($looked)->get('/products?from=welcome-dialog');
+
+    $closed = funnelUser();
+    SignupJourneys::signedUp($closed, '/dashboard');
+    $this->actingAs($closed)->post(route('dashboard.welcome-dialog.dismiss'));
+
+    foreach ([$picked, $looked, $closed] as $user) {
+        app(UserDeletionService::class)->eraseAccount($user->fresh());
+    }
+
+    $after = funnelProps();
+    $gained = fn (string $step) => $after['paths']['dashboard'][$step] - $before['paths']['dashboard'][$step];
+
+    expect($after['totals']['deleted'] - $before['totals']['deleted'])->toBe(3)
+        ->and($gained('dialog_card'))->toBe(1)
+        ->and($gained('dialog'))->toBe(1)
+        ->and($gained('dialog_dismissed'))->toBe(1);
+});
+
+it('shows signups from before and since the picker apart', function () {
+    $release = Carbon::parse(AdminFunnelController::PICKER_SINCE);
+    $this->travelTo($release->copy()->addDays(10));
+
+    $before = funnelUser(['created_at' => $release->copy()->subSecond()]);
+    $since = funnelUser(['created_at' => $release]);
+    $tooEarly = funnelUser(['created_at' => Carbon::parse(AdminFunnelController::BEFORE_PICKER_FROM)->subSecond()]);
+    $admin = funnelUser(['role' => 'admin', 'created_at' => now()->subYear()]);
+
+    $props = fn (string $query) => $this->actingAs($admin)->get('/admin/funnel?'.$query)->assertOk()->inertiaProps();
+    $ids = fn (array $props) => collect($props['rows']['data'])->pluck('id')->intersect([$before->id, $since->id, $tooEarly->id])->values()->all();
+
+    expect($ids($props('picker=before')))->toBe([$before->id])
+        ->and($ids($props('picker=since')))->toBe([$since->id])
+        ->and($props('picker=nonsense')['picker'])->toBeNull()
+        ->and($props('days=30')['picker_since'])->toBe(AdminFunnelController::PICKER_SINCE)
+        ->and($ids($props('days=30')))->toBe([$since->id, $before->id, $tooEarly->id]);
 });

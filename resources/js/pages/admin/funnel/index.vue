@@ -21,6 +21,9 @@ interface FunnelRow {
   listing_from: string | null;
   banner_at: number | null;
   dialog_at: number | null;
+  dialog_card_at: number | null;
+  dialog_card_slug: string | null;
+  dialog_dismissed_at: number | null;
   product_at: number | null;
   product_slug: string | null;
   install_page_at: number | null;
@@ -63,6 +66,8 @@ interface PathTotals {
   listing: number;
   banner: number;
   dialog: number;
+  dialog_card: number;
+  dialog_dismissed: number;
   product: number;
   install_page: number;
   installed: number;
@@ -93,11 +98,16 @@ const props = defineProps<{
   totals: Totals;
   paths: Record<'install' | 'dashboard' | 'unknown', PathTotals>;
   came_for: { slug: string | null; count: number }[];
+  dialog_cards: { slug: string; count: number }[];
   installs: Paged<InstallRow>;
   install_totals: InstallTotals;
   products: Record<string, string>;
   days: number;
   windows: number[];
+  // The window is before or since the welcome dialog became a product picker.
+  picker: 'before' | 'since' | null;
+  picker_since: string;
+  before_picker_from: string;
   limited: boolean;
 }>();
 
@@ -134,7 +144,9 @@ const paths = computed(() => {
       steps: numbered([
         { label: 'Signed up', count: dashboard.signed_up },
         { label: 'saw the welcome dialog', count: dashboard.welcomed, sub: true },
-        { label: 'clicked the dialog button', count: dashboard.dialog, sub: true },
+        { label: 'picked a product in the dialog', count: dashboard.dialog_card, sub: true },
+        { label: 'went from the dialog to all products', count: dashboard.dialog, sub: true },
+        { label: 'closed the dialog', count: dashboard.dialog_dismissed, sub: true },
         { label: 'clicked the banner', count: dashboard.banner, sub: true },
         { label: 'reached the products page', count: dashboard.listing, sub: true },
         { label: 'opened a product page', count: dashboard.product, sub: true },
@@ -179,6 +191,22 @@ function width(count: number, of = props.totals.signed_up): string {
 function windowLabel(days: number): string {
   return days === 0 ? 'All time' : `${days} days`;
 }
+
+function day(iso: string): string {
+  return new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
+}
+
+const windowChoices = computed(() => [
+  ...props.windows.map((w) => ({ label: windowLabel(w), query: { days: w }, active: props.picker === null && w === props.days })),
+  { label: 'Before picker', query: { picker: 'before' }, active: props.picker === 'before' },
+  { label: 'Since picker', query: { picker: 'since' }, active: props.picker === 'since' },
+]);
+
+const periodNote = computed(() => {
+  if (props.picker === 'before') return `${day(props.before_picker_from)} up to ${day(props.picker_since)}`;
+  if (props.picker === 'since') return `since ${day(props.picker_since)}`;
+  return windowLabel(props.days).toLowerCase();
+});
 
 function productName(slug: string | null): string | null {
   if (!slug) return null;
@@ -225,9 +253,29 @@ function status(row: FunnelRow): { label: string; tone: string } {
   return { label: 'Signed up', tone: 'plain' };
 }
 
+type StepState = 'reached' | 'skipped' | 'not_reached';
+
+// A step nobody has to pass (the dialog, the products page, a product page)
+// was skipped, not missed, by someone who got to an install page.
+function optionalStep(row: FunnelRow, at: number | null): StepState {
+  if (at !== null) return 'reached';
+  return row.install_page_at !== null || row.installed_at !== null ? 'skipped' : 'not_reached';
+}
+
 // The journey as a row of segments for the card view.
-function journey(row: FunnelRow): boolean[] {
-  return [row.welcomed_at, row.listing_at, row.product_at, row.installed_at, row.on_stream_at].map((at) => at !== null);
+function journey(row: FunnelRow): StepState[] {
+  return [
+    ...[row.welcomed_at, row.listing_at, row.product_at].map((at) => optionalStep(row, at)),
+    ...[row.installed_at, row.on_stream_at].map((at): StepState => (at !== null ? 'reached' : 'not_reached')),
+  ];
+}
+
+// What someone did with the welcome dialog; a pick says the most.
+function dialogChoice(row: FunnelRow): string | null {
+  if (row.dialog_card_at !== null) return `picked ${productName(row.dialog_card_slug)}`;
+  if (row.dialog_at !== null) return 'to all products';
+  if (row.dialog_dismissed_at !== null) return 'closed it';
+  return null;
 }
 
 const toneClass: Record<string, string> = {
@@ -248,7 +296,7 @@ const kpis = computed(() => [
   {
     label: 'Signed up',
     value: props.totals.signed_up,
-    note: `${windowLabel(props.days).toLowerCase()}, ${props.totals.deleted} since deleted`,
+    note: `${periodNote.value}, ${props.totals.deleted} deleted by now`,
     icon: UserPlus,
     goal: false,
   },
@@ -289,16 +337,16 @@ function brokenReason(install: InstallRow): string | null {
     <div class="flex flex-col gap-6 p-4">
       <PageHeader title="Welcome funnel" title-class="text-2xl font-bold">
         <template #actions>
-          <div class="inline-flex overflow-hidden rounded-md border border-sidebar">
+          <div class="flex flex-wrap overflow-hidden rounded-md border border-sidebar">
             <Link
-              v-for="w in windows"
-              :key="w"
-              :href="route('admin.funnel.index', { days: w })"
+              v-for="choice in windowChoices"
+              :key="choice.label"
+              :href="route('admin.funnel.index', choice.query)"
               preserve-scroll
               class="cursor-pointer border-l border-sidebar px-3 py-1.5 text-sm first:border-l-0"
-              :class="w === days ? 'bg-foreground text-background' : 'hover:bg-card'"
+              :class="choice.active ? 'bg-foreground text-background' : 'hover:bg-card'"
             >
-              {{ windowLabel(w) }}
+              {{ choice.label }}
             </Link>
           </div>
         </template>
@@ -376,6 +424,17 @@ function brokenReason(install: InstallRow): string | null {
               </span>
             </span>
           </div>
+          <div v-if="path.key === 'dashboard' && dialog_cards.length > 0" class="flex flex-wrap items-center gap-2 px-4 pt-2 text-xs">
+            <span class="text-muted-foreground">Picked in the dialog</span>
+            <span
+              v-for="item in dialog_cards"
+              :key="item.slug"
+              class="inline-flex items-center gap-1.5 rounded-full border border-sidebar px-2.5 py-1"
+            >
+              <span class="font-semibold tabular-nums">{{ item.count }}</span>
+              {{ productName(item.slug) }}
+            </span>
+          </div>
           <div v-if="path.key === 'install' && came_for.length > 0" class="flex flex-wrap items-center gap-2 px-4 pt-2 text-xs">
             <span class="text-muted-foreground">Came for</span>
             <span
@@ -389,12 +448,17 @@ function brokenReason(install: InstallRow): string | null {
           </div>
         </div>
         <div class="flex flex-col gap-2 px-4 py-3 text-xs text-muted-foreground">
+          <p>
+            The welcome dialog lets people pick a product since {{ day(picker_since) }}. A pick opens the install page right away, so the products
+            page and a product page are steps people can skip, not steps where they left. Picks and closing the dialog are recorded from that day on.
+            Before it, the dialog only had a button to all products.
+          </p>
           <p v-if="unknownCount > 0">
             {{ unknownCount }} more signed up without leaving a trace of how they came in. They count in the totals on top, not in either group.
           </p>
           <p>
             The page someone was heading to is recorded from December 30th 2026 on. Before that it is worked out from what they did first. Deleted
-            accounts are counted from December 13th 2026 on, without their dialog and banner clicks or whether they got on stream.
+            accounts are counted from December 13th 2026 on, without their banner clicks or whether they got on stream.
           </p>
         </div>
       </section>
@@ -521,16 +585,19 @@ function brokenReason(install: InstallRow): string | null {
                 status(row).label
               }}</span>
             </div>
-            <div class="mt-2.5 flex gap-1" :title="'Dialog, products page, product page, installed, on stream'">
+            <div class="mt-2.5 flex gap-1" :title="'Dialog, products page, product page, installed, on stream. An outline is a step they skipped.'">
               <span
-                v-for="(reached, i) in journey(row)"
+                v-for="(state, i) in journey(row)"
                 :key="i"
                 class="h-1.5 flex-1 rounded-full"
-                :class="reached ? (i === 4 ? 'bg-cyan-400' : 'bg-cyan-400/60') : 'bg-card'"
+                :class="
+                  state === 'reached' ? (i === 4 ? 'bg-cyan-400' : 'bg-cyan-400/60') : state === 'skipped' ? 'border border-cyan-400/60' : 'bg-card'
+                "
               />
             </div>
             <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
               <span>Signed up {{ formatDateTime(row.signed_up_at) }}{{ entrance(row) ? `, ${entrance(row)}` : '' }}</span>
+              <span v-if="dialogChoice(row)">Dialog: {{ dialogChoice(row) }}</span>
               <span v-if="row.listing_at !== null">Products {{ after(row, row.listing_at) }} {{ sourceLabel(row.listing_from) }}</span>
               <span v-if="row.product_slug">Opened {{ productName(row.product_slug) }}</span>
               <span v-if="row.installed_at !== null">Installed {{ productName(row.installed_slug) ?? '' }} {{ after(row, row.installed_at) }}</span>
@@ -568,17 +635,22 @@ function brokenReason(install: InstallRow): string | null {
                   <span v-if="entrance(row)" class="block text-foreground">{{ entrance(row) }}</span>
                 </td>
                 <td
-                  v-for="cell in [
-                    { at: row.welcomed_at, note: null },
-                    { at: row.listing_at, note: sourceLabel(row.listing_from) },
-                    { at: row.banner_at, note: null },
-                    { at: row.product_at, note: productName(row.product_slug) },
-                    { at: row.installed_at, note: productName(row.installed_slug) },
+                  v-for="(cell, i) in [
+                    { at: row.welcomed_at, note: dialogChoice(row), state: optionalStep(row, row.welcomed_at) },
+                    { at: row.listing_at, note: sourceLabel(row.listing_from), state: optionalStep(row, row.listing_at) },
+                    { at: row.banner_at, note: null, state: null },
+                    { at: row.product_at, note: productName(row.product_slug), state: optionalStep(row, row.product_at) },
+                    { at: row.installed_at, note: productName(row.installed_slug), state: null },
                   ]"
-                  :key="`${row.id}-${cell.at}-${cell.note}`"
+                  :key="i"
                   class="px-3 py-2.5 text-xs"
                 >
-                  <span class="inline-flex items-center gap-1.5 whitespace-nowrap" :title="cell.at !== null ? formatDateTime(cell.at) : undefined">
+                  <span v-if="cell.state === 'skipped'" class="text-muted-foreground">skipped</span>
+                  <span
+                    v-else
+                    class="inline-flex items-center gap-1.5 whitespace-nowrap"
+                    :title="cell.at !== null ? formatDateTime(cell.at) : undefined"
+                  >
                     <span class="size-2 shrink-0 rounded-full" :class="cell.at !== null ? 'bg-cyan-400/70' : 'border border-muted-foreground/40'" />
                     <template v-if="cell.at !== null">
                       {{ after(row, cell.at) }}

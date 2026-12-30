@@ -18,9 +18,11 @@ use App\Services\OverloadReports\ReportKinds;
 use App\Services\Recipes\RecipeCatalog;
 use App\Services\UnifiedEventFeedService;
 use App\Support\ProductSetup;
+use App\Support\WelcomeFunnel;
 use App\Support\WelcomePicker;
 use App\Support\WiringCatalog;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -233,6 +235,14 @@ class DashboardController extends Controller
         $user->setPreference('welcome_shown_at', now()->timestamp)->save();
 
         return true;
+    }
+
+    /** The welcome dialog closed without a choice, for the admin funnel. */
+    public function dismissWelcomeDialog(Request $request): HttpResponse
+    {
+        WelcomeFunnel::dismissedDialog($request);
+
+        return response()->noContent();
     }
 
     public function recentActivity(Request $request, UnifiedEventFeedService $eventFeed): Response

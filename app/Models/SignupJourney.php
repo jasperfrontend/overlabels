@@ -20,6 +20,10 @@ use Illuminate\Support\Carbon;
  * @property string|null $product_slug
  * @property Carbon|null $installed_at
  * @property Carbon|null $overlay_built_at
+ * @property Carbon|null $dialog_card_at
+ * @property string|null $dialog_card_slug
+ * @property Carbon|null $dialog_all_at
+ * @property Carbon|null $dialog_dismissed_at
  * @property Carbon|null $first_seen_at
  * @property Carbon|null $last_seen_at
  * @property Carbon|null $left_at
@@ -38,6 +42,10 @@ class SignupJourney extends Model
         'install_page_at',
         'installed_at',
         'overlay_built_at',
+        'dialog_card_at',
+        'dialog_card_slug',
+        'dialog_all_at',
+        'dialog_dismissed_at',
         'first_seen_at',
         'last_seen_at',
         'left_at',
@@ -50,6 +58,9 @@ class SignupJourney extends Model
         'install_page_at' => 'datetime',
         'installed_at' => 'datetime',
         'overlay_built_at' => 'datetime',
+        'dialog_card_at' => 'datetime',
+        'dialog_all_at' => 'datetime',
+        'dialog_dismissed_at' => 'datetime',
         'first_seen_at' => 'datetime',
         'last_seen_at' => 'datetime',
         'left_at' => 'datetime',
