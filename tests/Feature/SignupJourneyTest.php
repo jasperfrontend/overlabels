@@ -399,6 +399,32 @@ it('does not say someone never left the dashboard who went from the dialog to an
         ->assertInertia(fn ($page) => $page->where('journey.furthest', 'install_page')->where('journey.product_slug', 'chat-plinko'));
 });
 
+it('names only a product whose install page was opened beside that step', function () {
+    $admin = journeyUser(['role' => 'admin']);
+    $visit = function (string ...$paths) {
+        $user = journeyUser();
+        foreach ($paths as $path) {
+            $this->actingAs($user)->get($path)->assertOk();
+        }
+
+        return SignupJourney::where('user_id', $user->id)->sole();
+    };
+
+    $picked = $visit('/products/chat-plinko/install?from=welcome-dialog', '/products/chat-tower');
+    $unknown = $visit('/products/chat-tower', '/products/chat-plinko/install');
+    $installed = $visit('/products/chat-plinko/install?from=welcome-dialog', '/products/chat-tower/install');
+    SignupJourneys::reached($installed->user, 'installed', 'chat-tower');
+    $this->travel(SignupJourneys::QUIET_MINUTES + 1)->minutes();
+
+    foreach ([[$picked, 'void', 'chat-plinko'], [$unknown, 'void', null], [$installed, 'installed', 'chat-tower']] as [$journey, $status, $slug]) {
+        $rows = $this->actingAs($admin)->get(route('admin.void-users.index', ['status' => $status]))->assertOk()->inertiaProps('rows.data');
+        expect(collect($rows)->firstWhere('id', $journey->id))->toMatchArray(['furthest' => 'install_page', 'product_slug' => $slug]);
+
+        $this->get(route('admin.void-users.show', $journey))
+            ->assertInertia(fn ($page) => $page->where('journey.furthest', 'install_page')->where('journey.product_slug', $slug));
+    }
+});
+
 it('finds the clicks on the dialog button from before the product cards', function () {
     $clicked = SignupJourney::create(['signed_up_at' => now()->subDays(3)]);
     $other = SignupJourney::create(['signed_up_at' => now()->subDays(3)]);

@@ -173,6 +173,18 @@ final class SignupJourneys
             ."ELSE COALESCE(signup_journeys.furthest_step, 'dashboard') END";
     }
 
+    /**
+     * The product that goes with furthest(). `product_slug` is the product
+     * page they opened, or the product they installed. Before an install, the
+     * only install page a journey knows by name is the one picked in the dialog.
+     */
+    public static function furthestSlug(SignupJourney $journey): ?string
+    {
+        return $journey->install_page_at !== null && $journey->installed_at === null
+            ? $journey->dialog_card_slug
+            : $journey->product_slug;
+    }
+
     /** A WelcomeFunnel step reached: moves the journey forward, never back. */
     public static function reached(User $user, string $step, ?string $slug = null): void
     {
