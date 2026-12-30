@@ -1,5 +1,19 @@
 # Changelog - December 2026
 
+## OL-2612-056 - December 30th, 2026 - feat(products): Fireworks Overlay v5, say how long the time zone counts
+
+Version 4, an hour earlier, let a streamer pick whose midnight the fireworks count down to, and then
+kept that place until somebody remembered to change it back. Somebody would not. A trip to Málaga this
+winter would have put next year's countdown at home an hour early.
+
+- **For how long?** A second question under Midnight in: until New Year is over, 3 days, 1 week,
+  2 weeks, 1 month, or until you change it. It starts on New Year, which ends on January 2nd in the
+  place itself.
+- **It really goes back.** When the time is up, the place in the designer switches to "This computer's
+  clock" and the overlay in OBS follows. The designer never shows a place that no longer counts.
+- **Counted from the last change** to the place or to the time.
+- **Version 4 gets it with an update.** A place already picked comes along and ends after New Year.
+
 ## OL-2612-055 - December 30th, 2026 - feat(products): Fireworks Overlay v4, midnight in the time zone you pick
 
 The countdown runs on the clock of the computer running OBS. A streamer spending New Year's Eve in

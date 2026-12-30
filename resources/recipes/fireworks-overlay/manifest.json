@@ -2,13 +2,18 @@
   "recipe_format_version": 1,
   "slug": "fireworks-overlay",
   "name": "Fireworks Overlay for OBS",
-  "version": 4,
+  "version": 5,
   "description": "Fireworks over your stream, with sound, as one browser source in OBS. On New Year's Eve it counts down the last ten seconds to midnight in fireworks and greets the new year with your message and a grand finale. Fifteen kinds of shells in eight looks, from classic peonies to willows, palms and spirals, in a color theme or three colors of your own. Choose from design presets and make it your own with the included Designer.",
   "author": {
     "name": "Overlabels",
     "twitch_login": "overlabels"
   },
   "changelog": [
+    {
+      "version": 5,
+      "date": "2026-12-30",
+      "summary": "Say how long the place under Midnight in counts: until New Year is over, a number of days, or until you change it. After that it goes back to the clock of the computer running OBS."
+    },
     {
       "version": 4,
       "date": "2026-12-30",
@@ -124,7 +129,7 @@
     "faq": [
       {
         "q": "Whose midnight does it count down to?",
-        "a": "Yours. The countdown uses the clock of the computer running OBS. Is that computer in another time zone than you are? Pick where you are under Midnight in, in the designer, and it goes off at your midnight."
+        "a": "Yours. The countdown uses the clock of the computer running OBS. Is that computer in another time zone than you are? Pick where you are under Midnight in, in the designer, and it goes off at your midnight. You also say for how long, so it goes back to that computer's clock after your trip."
       },
       {
         "q": "Can I see the countdown before New Year's Eve?",
@@ -184,7 +189,7 @@
       {
         "title": "Time zone",
         "personal": true,
-        "keys": ["time_zone"]
+        "keys": ["time_zone", "time_zone_for"]
       },
       {
         "title": "Clock",

@@ -16,6 +16,7 @@ use App\Models\StreamState;
 use App\Models\TwitchEvent;
 use App\Models\User;
 use App\Notifications\NotificationPrune;
+use App\Services\FireworksTimeZone;
 use App\Services\ImageUploadService;
 use App\Services\LockdownService;
 use App\Services\StreamSessionService;
@@ -282,6 +283,11 @@ Schedule::command('products:setup-notices')
     ->everyFiveMinutes()
     ->withoutOverlapping()
     ->name('products:setup-notices');
+
+// The Fireworks Overlay's "Midnight in" goes back to the computer's own clock
+// when the time the streamer gave it is up. See FireworksTimeZone.
+Schedule::call(fn () => app(FireworksTimeZone::class)->endExpired())
+    ->hourly()->name('fireworks:end-time-zones')->withoutOverlapping();
 
 // Hard-delete Duck Designer viewer accounts idle for 90 days (no login, no
 // design saved). Banned ones are kept. See PruneIdleDuckDesigners.

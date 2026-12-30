@@ -56,7 +56,7 @@ it('installs one overlay and nothing else to connect', function () {
         ->and($manifest['requires_bot'] ?? false)->toBeFalse();
 });
 
-it('installs the fireworks overlay with its thirty-five controls and no other rows', function () {
+it('installs the fireworks overlay with its thirty-six controls and no other rows', function () {
     $user = fireworksUser();
 
     $instance = app(RecipeInstaller::class)->install(fireworksRecipe(), $user, 'fireworks_overlay');
@@ -65,7 +65,7 @@ it('installs the fireworks overlay with its thirty-five controls and no other ro
     expect($template)->not->toBeNull()
         ->and($template->type)->toBe('static')
         ->and($template->html)->toContain('[[[fireworks_show]]]')
-        ->and(OverlayControl::where('overlay_template_id', $template->id)->count())->toBe(35)
+        ->and(OverlayControl::where('overlay_template_id', $template->id)->count())->toBe(36)
         ->and(ExternalIntegration::where('user_id', $user->id)->count())->toBe(0)
         ->and(OptionSet::where('user_id', $user->id)->count())->toBe(0);
 
@@ -168,8 +168,8 @@ it('never lets a look move the time zone', function () {
     // Every preset sets when it goes off; where the streamer is stays theirs.
     $designer = ProductDesigner::declared(app(RecipeCatalog::class)->find('fireworks-overlay'));
 
-    expect(ProductDesigner::keys($designer))->toContain('time_zone')
-        ->and(ProductDesigner::lookKeys($designer))->not->toContain('time_zone')
+    expect(ProductDesigner::keys($designer))->toContain('time_zone', 'time_zone_for')
+        ->and(array_intersect(ProductDesigner::lookKeys($designer), ['time_zone', 'time_zone_for']))->toBe([])
         ->and(collect($designer['presets'])->filter(fn (array $preset) => array_key_exists('time_zone', $preset['values'])))->toBeEmpty();
 });
 

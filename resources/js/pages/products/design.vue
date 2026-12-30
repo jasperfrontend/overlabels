@@ -1059,7 +1059,7 @@ const skinControl = computed(() => (props.skin_key ? (controls[props.skin_key] ?
           <section v-for="group in groups" :key="group.title" class="flex flex-col gap-3">
             <h2 class="text-sm font-semibold text-foreground">{{ group.title }}</h2>
             <p v-if="group.keys.includes('time_zone')" class="-mt-2 text-xs text-muted-foreground">
-              This one is about you, not the look, so picking another look never changes it.
+              This is about you, not the look, so picking another look never changes it.
             </p>
             <p v-else-if="group.personal" class="-mt-2 text-xs text-muted-foreground">
               {{
