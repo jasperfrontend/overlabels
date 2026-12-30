@@ -239,7 +239,7 @@ const adminNavGroups = computed<AdminNavGroup[]>(() => {
       <NavMain v-if="user && mainNavItems.length > 0" label="My stuff" :items="mainNavItems" :key-tips="gArmed" :confirmed="confirmedShortcut" />
       <NavMain v-if="user && alertsNavItems.length > 0" label="My events" :items="alertsNavItems" :key-tips="gArmed" :confirmed="confirmedShortcut" />
       <NavMain v-if="user && learnNavItems.length > 0" label="Learn" :items="learnNavItems" :key-tips="gArmed" :confirmed="confirmedShortcut" />
-      <NavMain v-for="group in adminNavGroups" :key="group.label" :label="group.label" :items="group.items" />
+      <NavMain v-for="group in adminNavGroups" :key="group.label" :label="group.label" :items="group.items" admin />
       <NavMain v-if="!user" label="Learn" :items="helpNavItems" />
       <div v-if="user" class="px-4 pt-2 text-[11px] group-data-[collapsible=icon]:hidden">
         <kbd class="rounded-sm border border-violet-500 px-1 py-0.5 text-[10px] dark:border-violet-400">Ctrl</kbd> +
