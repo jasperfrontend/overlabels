@@ -203,6 +203,12 @@ export function mountFireworksShow(el: HTMLElement, options: FireworksMountOptio
     if (next.look !== prev.look || next.theme !== prev.theme || next.colors.join() !== prev.colors.join()) applyPalette(next);
     if (next.sound && !prev.sound) engine.enableSound();
     if (!next.sound && prev.sound) engine.disableSound();
+    if (next.timeZone !== prev.timeZone) {
+      // Another midnight. A rehearsal's shifted clock belongs to the old one,
+      // and the jump between the two is not time passing, so no cue fires on it.
+      clockOffset = 0;
+      lastSince = null;
+    }
   }
 
   function syncRunning(msToMidnight: number | null): void {
@@ -237,10 +243,10 @@ export function mountFireworksShow(el: HTMLElement, options: FireworksMountOptio
   }
 
   function tickClock(): void {
-    const clock = newYearClock(new Date(now()));
+    const clock = newYearClock(new Date(now()), settings.timeZone);
     syncRunning(clock ? clock.msToMidnight : null);
     // The clock counts to the next New Year from any day, not only on the 31st.
-    drawClock(msToNextNewYear(new Date(now())));
+    drawClock(msToNextNewYear(new Date(now()), settings.timeZone));
     if (!clock) {
       lastSince = null;
       return;
@@ -267,10 +273,10 @@ export function mountFireworksShow(el: HTMLElement, options: FireworksMountOptio
 
   return {
     rehearse(): void {
-      clockOffset = rehearsalOffset(Date.now());
+      clockOffset = rehearsalOffset(Date.now(), settings.timeZone);
       // Read the shifted clock as "already here", so no cue from the real
       // clock's position fires on the jump.
-      const clock = newYearClock(new Date(now()));
+      const clock = newYearClock(new Date(now()), settings.timeZone);
       lastSince = clock ? -clock.msToMidnight : null;
       tickClock();
     },

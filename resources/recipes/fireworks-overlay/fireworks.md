@@ -6,7 +6,7 @@ author: Overlabels
 
 # Fireworks Overlay
 
-Fireworks over your stream, with sound. Fifteen kinds of shells in eight looks, from classic peonies to willows, palms and spirals, in a color theme or three colors of your own. On New Year's Eve it counts down the last ten seconds to midnight in fireworks, by the streamer's own clock, and greets the new year with a message and a grand finale. Every change lands in OBS the moment it is made.
+Fireworks over your stream, with sound. Fifteen kinds of shells in eight looks, from classic peonies to willows, palms and spirals, in a color theme or three colors of your own. On New Year's Eve it counts down the last ten seconds to midnight in fireworks, by the streamer's own clock or in a time zone they pick, and greets the new year with a message and a grand finale. Every change lands in OBS the moment it is made.
 
 An Overlabels **static overlay** by Overlabels.
 
@@ -91,6 +91,8 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: trans
   --fw-after-minutes: [[[c:after_minutes]]];
   /* midnight (only when When is midnight), on or off: the clock to midnight. */
   --fw-clock: [[[c:clock]]];
+  /* Whose midnight: local for the computer running OBS, or a time zone like Europe/Madrid. */
+  --fw-time-zone: [[[c:time_zone]]];
 
   position: absolute;
   inset: 0;
@@ -146,7 +148,7 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: trans
 
 ## Controls
 
-Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`. These 34 are defined by the overlay itself and are recreated, with the default values shown, for anyone who copies it.
+Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`. These 35 are defined by the overlay itself and are recreated, with the default values shown, for anyone who copies it.
 
 | Tag | Type | Label | Default | Referenced in source |
 |---|---|---|---|---|
@@ -173,6 +175,7 @@ Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`
 | `[[[c:when]]]` | text | When | `countdown` | yes |
 | `[[[c:after_minutes]]]` | number | Minutes after midnight | `5` | yes |
 | `[[[c:midnight_text]]]` | text | Midnight message | `HAPPY {year}` | yes |
+| `[[[c:time_zone]]]` | text | Midnight in | `local` | yes |
 | `[[[c:clock]]]` | text | Clock to midnight | `midnight` | yes |
 | `[[[c:clock_label]]]` | text | Clock text |  | yes |
 | `[[[c:clock_position]]]` | text | Clock position | `top-center` | yes |
@@ -226,13 +229,15 @@ Controls are named, live-updatable values the overlay reads with `[[[c:<key>]]]`
   - enabled_if=["c:sound = 1"]
 - `c:max_sounds` - The most sounds playing at the same time. Lower keeps a busy sky from turning into one long roar.
   - min=4, max=96, step=1, reset_value=36, random=false, random_interval=null, enabled_if=["c:sound = 1"]
-- `c:when` - When the show runs. The countdown uses the clock of the computer running OBS, so midnight is your midnight.
+- `c:when` - When the show runs. The countdown uses the clock of the computer running OBS, unless you pick a place under Midnight in.
   - choices=[{"value":"countdown","label":"All the time, with a New Year countdown","hint":"Fireworks all the time, and on New Year's Eve a countdown from ten and a finale at midnight."},{"value":"always","label":"All the time","hint":"Fireworks all the time, no countdown."},{"value":"midnight","label":"Only at midnight","hint":"Nothing until ten seconds before midnight on New Year's Eve, then the countdown, the finale and a few minutes of fireworks."}]
 - `c:after_minutes` - How long the fireworks go on after midnight, in minutes, when When is Only at midnight.
   - min=1, max=120, step=1, reset_value=5, random=false, random_interval=null, enabled_if=["c:when = midnight"]
 - `c:midnight_text` - The message the fireworks write at midnight. {year} becomes the new year.
   - enabled_if=["c:when != always"]
-- `c:clock` - A clock counting down to New Year's midnight, from any day of the year, until the fireworks count the last ten seconds. The time comes from the computer running OBS. Press Midnight above the preview to see the handover.
+- `c:time_zone` - Where it has to be midnight. Pick a place when the computer running OBS is somewhere else than you are. The times are the ones on New Year's Eve.
+  - choices=[{"value":"local","label":"This computer's clock","hint":"Midnight on the clock of the computer running OBS."},{"value":"Pacific/Pago_Pago","label":"Pago Pago (UTC-11)"},{"value":"Pacific/Honolulu","label":"Honolulu (UTC-10)"},{"value":"Pacific/Marquesas","label":"Marquesas Islands (UTC-9:30)"},{"value":"America/Anchorage","label":"Anchorage (UTC-9)"},{"value":"America/Los_Angeles","label":"Las Vegas, Los Angeles, Seattle (UTC-8)"},{"value":"America/Denver","label":"Denver, Salt Lake City (UTC-7)"},{"value":"America/Phoenix","label":"Phoenix, Vancouver, Whitehorse (UTC-7)"},{"value":"America/Chicago","label":"Chicago, Dallas, Houston (UTC-6)"},{"value":"America/Regina","label":"Calgary, Edmonton, Regina (UTC-6)"},{"value":"America/Mexico_City","label":"Mexico City (UTC-6)"},{"value":"America/Costa_Rica","label":"Costa Rica, Guatemala (UTC-6)"},{"value":"America/New_York","label":"Miami, New York, Toronto (UTC-5)"},{"value":"America/Lima","label":"Bogota, Jamaica, Lima (UTC-5)"},{"value":"America/Panama","label":"Panama, Winnipeg (UTC-5)"},{"value":"America/Halifax","label":"Bermuda, Halifax (UTC-4)"},{"value":"America/Puerto_Rico","label":"Caracas, Puerto Rico, Santo Domingo (UTC-4)"},{"value":"America/St_Johns","label":"St. John's (UTC-3:30)"},{"value":"America/Sao_Paulo","label":"Buenos Aires, Rio de Janeiro, Sao Paulo (UTC-3)"},{"value":"America/Santiago","label":"Santiago (UTC-3)"},{"value":"America/Noronha","label":"Fernando de Noronha (UTC-2)"},{"value":"Atlantic/Azores","label":"Azores (UTC-1)"},{"value":"Atlantic/Cape_Verde","label":"Cape Verde (UTC-1)"},{"value":"Atlantic/Canary","label":"Canary Islands (UTC+0)"},{"value":"Europe/Dublin","label":"Dublin (UTC+0)"},{"value":"Europe/Lisbon","label":"Lisbon (UTC+0)"},{"value":"Europe/London","label":"London (UTC+0)"},{"value":"Africa/Abidjan","label":"Accra, Dakar (UTC+0)"},{"value":"Africa/Monrovia","label":"Casablanca, Marrakesh (UTC+0)"},{"value":"Atlantic/Reykjavik","label":"Reykjavik (UTC+0)"},{"value":"Europe/Amsterdam","label":"Amsterdam, Brussels (UTC+1)"},{"value":"Europe/Berlin","label":"Berlin, Vienna, Zurich (UTC+1)"},{"value":"Europe/Madrid","label":"Madrid (UTC+1)"},{"value":"Europe/Paris","label":"Paris (UTC+1)"},{"value":"Europe/Prague","label":"Budapest, Prague (UTC+1)"},{"value":"Europe/Rome","label":"Rome (UTC+1)"},{"value":"Europe/Stockholm","label":"Copenhagen, Oslo, Stockholm (UTC+1)"},{"value":"Europe/Warsaw","label":"Warsaw (UTC+1)"},{"value":"Africa/Lagos","label":"Algiers, Lagos, Tunis (UTC+1)"},{"value":"Europe/Athens","label":"Athens, Bucharest, Helsinki, Kyiv (UTC+2)"},{"value":"Africa/Cairo","label":"Cairo (UTC+2)"},{"value":"Africa/Johannesburg","label":"Cape Town, Johannesburg (UTC+2)"},{"value":"Asia/Jerusalem","label":"Jerusalem, Tel Aviv (UTC+2)"},{"value":"Europe/Istanbul","label":"Istanbul, Moscow, Nairobi, Riyadh (UTC+3)"},{"value":"Asia/Tehran","label":"Tehran (UTC+3:30)"},{"value":"Asia/Dubai","label":"Abu Dhabi, Baku, Dubai, Tbilisi (UTC+4)"},{"value":"Asia/Kabul","label":"Kabul (UTC+4:30)"},{"value":"Asia/Karachi","label":"Karachi, Tashkent (UTC+5)"},{"value":"Asia/Kolkata","label":"Colombo, Delhi, Mumbai (UTC+5:30)"},{"value":"Asia/Kathmandu","label":"Kathmandu (UTC+5:45)"},{"value":"Asia/Dhaka","label":"Dhaka (UTC+6)"},{"value":"Asia/Yangon","label":"Yangon (UTC+6:30)"},{"value":"Asia/Bangkok","label":"Bangkok, Ho Chi Minh City, Jakarta (UTC+7)"},{"value":"Asia/Makassar","label":"Bali (UTC+8)"},{"value":"Asia/Hong_Kong","label":"Hong Kong (UTC+8)"},{"value":"Asia/Manila","label":"Manila (UTC+8)"},{"value":"Australia/Perth","label":"Perth (UTC+8)"},{"value":"Asia/Singapore","label":"Kuala Lumpur, Singapore (UTC+8)"},{"value":"Asia/Taipei","label":"Taipei (UTC+8)"},{"value":"Asia/Tokyo","label":"Osaka, Seoul, Tokyo (UTC+9)"},{"value":"Australia/Darwin","label":"Darwin (UTC+9:30)"},{"value":"Australia/Brisbane","label":"Brisbane, Guam (UTC+10)"},{"value":"Australia/Adelaide","label":"Adelaide (UTC+10:30)"},{"value":"Australia/Sydney","label":"Canberra, Hobart, Melbourne, Sydney (UTC+11)"},{"value":"Pacific/Noumea","label":"New Caledonia, Solomon Islands (UTC+11)"},{"value":"Pacific/Tarawa","label":"Fiji (UTC+12)"},{"value":"Pacific/Auckland","label":"Auckland, Wellington (UTC+13)"},{"value":"Pacific/Tongatapu","label":"Samoa, Tonga (UTC+13)"},{"value":"Pacific/Chatham","label":"Chatham Islands (UTC+13:45)"},{"value":"Pacific/Kiritimati","label":"Kiritimati (UTC+14)"}], enabled_if=["c:when != always"]
+- `c:clock` - A clock counting down to New Year's midnight, from any day of the year, until the fireworks count the last ten seconds. It counts to the midnight you picked under Midnight in. Press Midnight above the preview to see the handover.
   - choices=[{"value":"midnight","label":"When only at midnight","hint":"Shows the clock when When is Only at midnight, so the screen is not empty while the fireworks wait."},{"value":"on","label":"On","hint":"Shows the clock in both New Year modes."},{"value":"off","label":"Off","hint":"No clock."}], enabled_if=["c:when != always"]
 - `c:clock_label` - A line above the clock, like Midnight in. Leave it empty for the clock alone.
   - enabled_if=["c:when != always", "c:clock != off"]
@@ -263,4 +268,4 @@ Every control also exposes a companion `[[[c:<key>_at]]]` holding the Unix times
 
 ## Copying this overlay
 
-Installed by the Fireworks Overlay for OBS product at <https://overlabels.com/products/fireworks-overlay>. The install creates your own editable copy of the source above, along with the thirty-four controls listed under Controls.
+Installed by the Fireworks Overlay for OBS product at <https://overlabels.com/products/fireworks-overlay>. The install creates your own editable copy of the source above, along with the thirty-five controls listed under Controls.

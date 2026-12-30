@@ -1,5 +1,22 @@
 # Changelog - December 2026
 
+## OL-2612-055 - December 30th, 2026 - feat(products): Fireworks Overlay v4, midnight in the time zone you pick
+
+The countdown runs on the clock of the computer running OBS. A streamer spending New Year's Eve in
+Málaga, with OBS on a PC at home in Leicester, would have seen it go off at 1 AM: midnight in England.
+
+- **Midnight in.** A new setting in the designer, with a list of places all over the world. Pick Madrid and the clock,
+  the countdown and the finale all go by midnight in Spain. Left alone, it is the computer's own clock,
+  exactly as before.
+- **Looks never change it.** It has its own group, so trying another preset or a saved look leaves it.
+- **An update, not a reinstall.** Press Update on the product page: every setting comes along and the
+  overlay in OBS reloads itself.
+- **Places that stopped changing their clocks in 2026.** Vancouver, Calgary, Winnipeg and Morocco did,
+  and OBS brings its own browser with time zone data from 2022 (seen in OBS 33.0.3). Those places are
+  listed under a time zone that did not change, so an old OBS gets them right too.
+- **It stays set.** Nothing switches it back after the trip, so next New Year it still counts for the
+  place picked now.
+
 ## OL-2612-053 - December 30th, 2026 - feat(admin): the funnel shows the two ways people sign up, and counts deleted accounts
 
 The admin funnel drew one road from sign-up to stream: see the welcome dialog, reach the products page,

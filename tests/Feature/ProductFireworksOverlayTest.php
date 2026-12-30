@@ -22,7 +22,7 @@ uses(DatabaseTransactions::class);
  * `[[[fireworks_show]]]` tag, which the renderer swaps for the
  * grand-fireworks-js engine the lazy fireworks chunk mounts, set by CSS
  * custom properties bound to the controls. The New Year countdown runs on the
- * clock of the computer running OBS. What is pinned here is the install, the
+ * clock of the computer running OBS, or in the time zone the streamer picks. What is pinned here is the install, the
  * designer and the pages; the show and its clock are pinned in
  * resources/js/fireworks/fireworks.test.ts.
  */
@@ -56,7 +56,7 @@ it('installs one overlay and nothing else to connect', function () {
         ->and($manifest['requires_bot'] ?? false)->toBeFalse();
 });
 
-it('installs the fireworks overlay with its thirty-four controls and no other rows', function () {
+it('installs the fireworks overlay with its thirty-five controls and no other rows', function () {
     $user = fireworksUser();
 
     $instance = app(RecipeInstaller::class)->install(fireworksRecipe(), $user, 'fireworks_overlay');
@@ -65,7 +65,7 @@ it('installs the fireworks overlay with its thirty-four controls and no other ro
     expect($template)->not->toBeNull()
         ->and($template->type)->toBe('static')
         ->and($template->html)->toContain('[[[fireworks_show]]]')
-        ->and(OverlayControl::where('overlay_template_id', $template->id)->count())->toBe(34)
+        ->and(OverlayControl::where('overlay_template_id', $template->id)->count())->toBe(35)
         ->and(ExternalIntegration::where('user_id', $user->id)->count())->toBe(0)
         ->and(OptionSet::where('user_id', $user->id)->count())->toBe(0);
 
@@ -88,7 +88,10 @@ it('installs the fireworks overlay with its thirty-four controls and no other ro
         ->and([$controls['clock_x']->config['min'], $controls['clock_x']->config['max']])->toBe([0, 100])
         ->and([$controls['clock_y']->config['min'], $controls['clock_y']->config['max']])->toBe([0, 100])
         ->and($controls['clock_x']->config['enabled_if'])->toContain('c:clock_position = custom')
-        ->and($controls['clock_font']->config['webfont'])->toBeTrue();
+        ->and($controls['clock_font']->config['webfont'])->toBeTrue()
+        // The computer's own clock until the streamer picks a place.
+        ->and($controls['time_zone']->value)->toBe('local')
+        ->and(collect($controls['time_zone']->config['choices'])->pluck('value')->all())->toContain('local', 'Europe/Madrid', 'Europe/London');
 });
 
 it('places the clock in every spot its position control offers', function () {
@@ -141,6 +144,7 @@ it('binds every fireworks setting the module reads to a control', function () {
         '--fw-when: [[[c:when]]]',
         '--fw-after-minutes: [[[c:after_minutes]]]',
         '--fw-clock: [[[c:clock]]]',
+        '--fw-time-zone: [[[c:time_zone]]]',
         'opacity: [[[c:opacity]]]%',
     ] as $binding) {
         expect($css)->toContain($binding);
@@ -158,6 +162,15 @@ it('declares a designer with presets and the Midnight scene', function () {
         ->and(collect($manifest['designer']['presets'])->pluck('values.when')->unique()->sort()->values()->all())
         ->toBe(['always', 'countdown', 'midnight'])
         ->and($manifest['designer']['scenes'][0]['events'])->toBe([['event' => 'fireworks.countdown']]);
+});
+
+it('never lets a look move the time zone', function () {
+    // Every preset sets when it goes off; where the streamer is stays theirs.
+    $designer = ProductDesigner::declared(app(RecipeCatalog::class)->find('fireworks-overlay'));
+
+    expect(ProductDesigner::keys($designer))->toContain('time_zone')
+        ->and(ProductDesigner::lookKeys($designer))->not->toContain('time_zone')
+        ->and(collect($designer['presets'])->filter(fn (array $preset) => array_key_exists('time_zone', $preset['values'])))->toBeEmpty();
 });
 
 it('lists the fireworks tag in the tag catalogue, rendered empty by the server', function () {

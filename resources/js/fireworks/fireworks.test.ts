@@ -1,4 +1,5 @@
 import { expandScene } from '@/utils/previewScene';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   clockShows,
@@ -6,6 +7,7 @@ import {
   COUNTDOWN_FROM,
   DEFAULT_SETTINGS,
   engineOptions,
+  LOCAL_TIME,
   midnightMessage,
   msToNextNewYear,
   newYearClock,
@@ -14,6 +16,7 @@ import {
   readFireworksSettings,
   rehearsalOffset,
   shouldRun,
+  startOfYear,
 } from './fireworksSettings';
 import { FIREWORKS_TAG, replaceFireworksTags, sourceUsesFireworks } from './fireworksTag';
 
@@ -54,6 +57,7 @@ describe('readFireworksSettings', () => {
         '--fw-when': 'midnight',
         '--fw-after-minutes': '10',
         '--fw-clock': 'on',
+        '--fw-time-zone': ' Europe/Madrid',
       }),
     );
     expect(s).toEqual({
@@ -77,6 +81,7 @@ describe('readFireworksSettings', () => {
       when: 'midnight',
       afterMinutes: 10,
       clock: 'on',
+      timeZone: 'Europe/Madrid',
     });
   });
 
@@ -164,6 +169,74 @@ describe('the New Year clock', () => {
 
     const newYearsDay = new Date(2027, 0, 1, 9, 0).getTime();
     expect(newYearClock(new Date(newYearsDay + rehearsalOffset(newYearsDay)))).toEqual({ year: 2027, msToMidnight: 20_000 });
+  });
+});
+
+describe('a time zone other than the computer running OBS', () => {
+  // Fixed moments in UTC, so these hold whatever zone the test runs in.
+  const at = (iso: string) => new Date(iso);
+
+  it('goes off at midnight in Madrid for an OBS in England, an hour before London', () => {
+    const now = at('2026-12-31T22:59:50Z');
+    expect(newYearClock(now, 'Europe/Madrid')).toEqual({ year: 2027, msToMidnight: 10_000 });
+    expect(newYearClock(now, 'Europe/London')).toEqual({ year: 2027, msToMidnight: 3_610_000 });
+    expect(msToNextNewYear(now, 'Europe/Madrid')).toBe(10_000);
+  });
+
+  it('is already January 1st there while it is still December 31st elsewhere', () => {
+    const now = at('2026-12-31T23:02:00Z');
+    expect(newYearClock(now, 'Europe/Madrid')).toEqual({ year: 2027, msToMidnight: -120_000 });
+    expect(msToNextNewYear(now, 'Europe/Madrid')).toBeNull();
+    expect(newYearClock(now, 'America/Los_Angeles')).toEqual({ year: 2027, msToMidnight: 32_280_000 });
+  });
+
+  it('starts New Year in the furthest zones on the right day', () => {
+    expect(newYearClock(at('2026-12-31T09:59:50Z'), 'Pacific/Kiritimati')).toEqual({ year: 2027, msToMidnight: 10_000 });
+    expect(newYearClock(at('2027-01-01T10:59:50Z'), 'Pacific/Pago_Pago')).toEqual({ year: 2027, msToMidnight: 10_000 });
+  });
+
+  it('counts the days from summer without the clock change adding an hour', () => {
+    expect(msToNextNewYear(at('2026-07-01T00:00:00Z'), 'Europe/Madrid')).toBe(Date.UTC(2026, 11, 31, 23) - Date.UTC(2026, 6, 1));
+  });
+
+  it('keeps the milliseconds, so the countdown stays on the beat', () => {
+    expect(newYearClock(at('2026-12-31T22:59:50.250Z'), 'Europe/Madrid')?.msToMidnight).toBe(9_750);
+  });
+
+  it('rehearses against the midnight of the zone', () => {
+    const real = at('2026-12-30T12:00:00Z').getTime();
+    const shifted = new Date(real + rehearsalOffset(real, 'Asia/Kolkata'));
+    expect(newYearClock(shifted, 'Asia/Kolkata')).toEqual({ year: 2027, msToMidnight: 20_000 });
+  });
+
+  it("uses the computer's own clock when none is picked, and for a zone that does not exist", () => {
+    for (const value of ['', 'local', 'Europe/Atlantis']) {
+      expect(readFireworksSettings(props({ '--fw-time-zone': value })).timeZone).toBe(LOCAL_TIME);
+    }
+    expect(startOfYear(2027)).toBe(new Date(2027, 0, 1).getTime());
+  });
+
+  it('labels every place on the list with the offset it has at New Year', () => {
+    const recipe = readFileSync('resources/recipes/fireworks-overlay/fireworks.md', 'utf8');
+    const line = recipe.split('\n').find((l) => l.includes('"value":"Europe/Madrid"')) ?? '';
+    const choices = JSON.parse(line.slice(line.indexOf('['), line.indexOf('}]') + 2)) as { value: string; label: string }[];
+    expect(choices[0].value).toBe(LOCAL_TIME);
+    expect(choices.length).toBeGreaterThan(40);
+
+    for (const { value, label } of choices.slice(1)) {
+      expect(readFireworksSettings(props({ '--fw-time-zone': value })).timeZone).toBe(value);
+      const minutes = (Date.UTC(2027, 0, 1) - startOfYear(2027, value)) / 60_000;
+      const rest = Math.abs(minutes) % 60;
+      const offset = `${minutes < 0 ? '-' : '+'}${Math.floor(Math.abs(minutes) / 60)}${rest ? `:${rest}` : ''}`;
+      expect(label).toContain(`(UTC${offset})`);
+      // The designer's column cuts a longer one off, offset first.
+      expect(label.length).toBeLessThanOrEqual(48);
+
+      // OBS brings its own browser, whose time zone data can be years old. A
+      // place whose clock changed since (Vancouver, Calgary, Winnipeg and
+      // Morocco in 2026, Fiji before) sits under a zone that did not.
+      expect(Date.UTC(2022, 0, 1) - startOfYear(2022, value)).toBe(minutes * 60_000);
+    }
   });
 });
 

@@ -2,13 +2,18 @@
   "recipe_format_version": 1,
   "slug": "fireworks-overlay",
   "name": "Fireworks Overlay for OBS",
-  "version": 3,
+  "version": 4,
   "description": "Fireworks over your stream, with sound, as one browser source in OBS. On New Year's Eve it counts down the last ten seconds to midnight in fireworks and greets the new year with your message and a grand finale. Fifteen kinds of shells in eight looks, from classic peonies to willows, palms and spirals, in a color theme or three colors of your own. Choose from design presets and make it your own with the included Designer.",
   "author": {
     "name": "Overlabels",
     "twitch_login": "overlabels"
   },
   "changelog": [
+    {
+      "version": 4,
+      "date": "2026-12-30",
+      "summary": "Pick whose midnight it counts down to. Streaming from Spain while OBS runs on a PC in England? Choose Madrid under Midnight in, and the countdown goes off at midnight in Spain."
+    },
     {
       "version": 3,
       "date": "2026-12-20",
@@ -36,7 +41,7 @@
   "ready_message": "Your fireworks are ready. Pick a look in the designer below, and press Midnight to see the New Year countdown.",
   "highlights": [
     "Fireworks over your stream, with launches, whistles, booms and crackle. Fifteen kinds of shells in eight looks.",
-    "On New Year's Eve it counts down from ten to midnight in fireworks, by your own clock, then writes your message across the sky during a grand finale.",
+    "On New Year's Eve it counts down from ten to midnight in fireworks, by your own clock or in a time zone you pick, then writes your message across the sky during a grand finale.",
     "Nothing to connect and no bot to add. Every change lands in OBS as you make it."
   ],
   "pitch": {
@@ -119,7 +124,7 @@
     "faq": [
       {
         "q": "Whose midnight does it count down to?",
-        "a": "Yours. The countdown uses the clock of the computer running OBS, so it goes off at midnight where you are, wherever your viewers are watching from."
+        "a": "Yours. The countdown uses the clock of the computer running OBS. Is that computer in another time zone than you are? Pick where you are under Midnight in, in the designer, and it goes off at your midnight."
       },
       {
         "q": "Can I see the countdown before New Year's Eve?",
@@ -141,7 +146,7 @@
     "closing": "Ring in the new year with fireworks on your stream."
   },
   "notes": [
-    "The countdown follows the clock of the computer running OBS, so it goes off at your midnight. Press Midnight in the designer to see it now.",
+    "The countdown follows the clock of the computer running OBS. If you are in another time zone, pick where you are under Midnight in. Press Midnight in the designer to see it now.",
     "Tick Control audio via OBS in the browser source settings to give the fireworks their own slider in the audio mixer.",
     "The fireworks are drawn by grand-fireworks-js by Travis MacDonald, MIT License."
   ],
@@ -175,6 +180,11 @@
       {
         "title": "New Year",
         "keys": ["when", "after_minutes", "midnight_text"]
+      },
+      {
+        "title": "Time zone",
+        "personal": true,
+        "keys": ["time_zone"]
       },
       {
         "title": "Clock",

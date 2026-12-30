@@ -7,8 +7,9 @@
  * value with a quote in it cannot break an attribute the way it breaks a CSS
  * string). engineOptions() turns them into grand-fireworks-js options.
  *
- * The clock is the streamer's own: the overlay runs in OBS on their computer,
- * so midnight is their local midnight, with no timezone stored anywhere.
+ * Midnight is the one of the computer running OBS, unless the streamer names a
+ * time zone: someone streaming from Spain through a PC in England has an OBS
+ * whose midnight is an hour after theirs (`timeZone`).
  */
 
 export type FireworksLook = 'classic' | 'oldSchool' | 'thin' | 'medium' | 'cinematic' | 'bold' | 'spectacle' | 'mixed';
@@ -54,6 +55,8 @@ export interface FireworksSettings {
   when: FireworksWhen;
   afterMinutes: number;
   clock: FireworksClock;
+  /** An IANA time zone whose midnight counts, or LOCAL_TIME for the computer's own. */
+  timeZone: string;
 }
 
 export const LOOKS: readonly FireworksLook[] = ['classic', 'oldSchool', 'thin', 'medium', 'cinematic', 'bold', 'spectacle', 'mixed'];
@@ -62,6 +65,9 @@ export const QUALITIES: readonly FireworksQuality[] = ['low', 'medium', 'high', 
 export const WHENS: readonly FireworksWhen[] = ['always', 'countdown', 'midnight'];
 export const BOOM_STYLES: readonly FireworksBoomStyle[] = ['classic', 'deep', 'artillery', 'double', 'rolling', 'mixed'];
 export const CLOCKS: readonly FireworksClock[] = ['midnight', 'on', 'off'];
+
+/** The `timeZone` that means the clock of the computer running OBS. */
+export const LOCAL_TIME = 'local';
 
 /** The loudest background hiss the engine allows; the control is a percent of it. */
 export const MAX_AMBIENCE = 0.12;
@@ -91,6 +97,8 @@ export const DEFAULT_SETTINGS: FireworksSettings = {
   // Off, where the control's own default is `midnight`: an overlay from before
   // version 3 has no styles for the clock, so it must never draw one.
   clock: 'off',
+  // Also what an overlay from before version 4 gets, which has no control for it.
+  timeZone: LOCAL_TIME,
 };
 
 /** The countdown starts this many seconds before midnight. */
@@ -150,6 +158,7 @@ export function readFireworksSettings(get: (name: string) => string): FireworksS
     when: pick(prop('--fw-when'), WHENS, DEFAULT_SETTINGS.when),
     afterMinutes: num('--fw-after-minutes', DEFAULT_SETTINGS.afterMinutes, 1, 120),
     clock: pick(prop('--fw-clock'), CLOCKS, DEFAULT_SETTINGS.clock),
+    timeZone: readTimeZone(prop('--fw-time-zone')),
   };
 }
 
@@ -211,24 +220,82 @@ export function midnightMessage(template: string, year: number): string {
   return text.split(YEAR_TOKEN).join(String(year));
 }
 
+const zoneFormats = new Map<string, Intl.DateTimeFormat | null>();
+
+/** The formatter that reads a zone's wall clock, or null for a zone this browser does not know. */
+function zoneFormat(timeZone: string): Intl.DateTimeFormat | null {
+  let format = zoneFormats.get(timeZone);
+  if (format === undefined) {
+    try {
+      format = new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        calendar: 'gregory',
+        numberingSystem: 'latn',
+        hourCycle: 'h23',
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: 'numeric',
+        second: 'numeric',
+      });
+    } catch {
+      format = null;
+    }
+    zoneFormats.set(timeZone, format);
+  }
+  return format;
+}
+
+/** A zone the browser does not know falls back to the computer's own clock. */
+function readTimeZone(value: string): string {
+  return value !== '' && value !== LOCAL_TIME && zoneFormat(value) ? value : LOCAL_TIME;
+}
+
+/** What the wall clock in `timeZone` reads at a moment. `month` counts from 0, as Date does. */
+function wallClock(at: Date, format: Intl.DateTimeFormat): { year: number; month: number; day: number; asUtc: number } {
+  const part: Record<string, number> = {};
+  for (const { type, value } of format.formatToParts(at)) part[type] = Number(value);
+  return {
+    year: part.year,
+    month: part.month - 1,
+    day: part.day,
+    asUtc: Date.UTC(part.year, part.month - 1, part.day, part.hour, part.minute, part.second),
+  };
+}
+
+/** The date at a moment, on the computer's clock or in a time zone. */
+function dateIn(at: Date, timeZone: string): { year: number; month: number; day: number } {
+  const format = timeZone === LOCAL_TIME ? null : zoneFormat(timeZone);
+  return format ? wallClock(at, format) : { year: at.getFullYear(), month: at.getMonth(), day: at.getDate() };
+}
+
+/** The moment `year` begins, on the computer's clock or in a time zone, as ms since 1970. */
+export function startOfYear(year: number, timeZone: string = LOCAL_TIME): number {
+  const format = timeZone === LOCAL_TIME ? null : zoneFormat(timeZone);
+  if (!format) return new Date(year, 0, 1, 0, 0, 0, 0).getTime();
+  // How far the zone's clock is ahead of UTC then is how much earlier it is midnight there.
+  const utc = Date.UTC(year, 0, 1);
+  return utc - (wallClock(new Date(utc), format).asUtc - utc);
+}
+
 /**
- * Where a moment stands against the nearest New Year's midnight, local time.
+ * Where a moment stands against the nearest New Year's midnight, on the
+ * computer's clock or in `timeZone`.
  *
  * `msToMidnight` counts down to the coming midnight on December 31st and is
  * negative after it on January 1st (milliseconds since). Any other day of the
  * year is far away and reads as null: nothing about New Year applies then.
  * `year` is the year that begins at that midnight.
  */
-export function newYearClock(now: Date): { year: number; msToMidnight: number } | null {
-  const month = now.getMonth();
-  const day = now.getDate();
-  if (month === 11 && day === 31) {
-    const year = now.getFullYear() + 1;
-    return { year, msToMidnight: new Date(year, 0, 1, 0, 0, 0, 0).getTime() - now.getTime() };
+export function newYearClock(now: Date, timeZone: string = LOCAL_TIME): { year: number; msToMidnight: number } | null {
+  const today = dateIn(now, timeZone);
+  if (today.month === 11 && today.day === 31) {
+    const year = today.year + 1;
+    return { year, msToMidnight: startOfYear(year, timeZone) - now.getTime() };
   }
-  if (month === 0 && day === 1) {
-    const year = now.getFullYear();
-    return { year, msToMidnight: new Date(year, 0, 1, 0, 0, 0, 0).getTime() - now.getTime() };
+  if (today.month === 0 && today.day === 1) {
+    return { year: today.year, msToMidnight: startOfYear(today.year, timeZone) - now.getTime() };
   }
   return null;
 }
@@ -243,14 +310,15 @@ export function clockShows(clock: FireworksClock, when: FireworksWhen): boolean 
 }
 
 /**
- * Milliseconds to the next New Year's midnight, local time, for the clock. Any
- * day of the year counts down, so the clock can be on screen weeks ahead;
+ * Milliseconds to the next New Year's midnight, on the computer's clock or in
+ * `timeZone`, for the clock. Any day of the year counts down, so the clock can be on screen weeks ahead;
  * January 1st is the one day with nothing to count (midnight just happened),
  * so it reads null.
  */
-export function msToNextNewYear(now: Date): number | null {
-  if (now.getMonth() === 0 && now.getDate() === 1) return null;
-  return new Date(now.getFullYear() + 1, 0, 1, 0, 0, 0, 0).getTime() - now.getTime();
+export function msToNextNewYear(now: Date, timeZone: string = LOCAL_TIME): number | null {
+  const today = dateIn(now, timeZone);
+  if (today.month === 0 && today.day === 1) return null;
+  return startOfYear(today.year + 1, timeZone) - now.getTime();
 }
 
 /**
@@ -291,11 +359,10 @@ export const REHEARSAL_SECONDS = 20;
  * to play the real countdown on any day of the year: the show runs its normal
  * rules against a shifted clock, so nothing in it knows it is a rehearsal.
  */
-export function rehearsalOffset(realNow: number, secondsBefore: number = REHEARSAL_SECONDS): number {
-  const real = new Date(realNow);
-  const year = real.getMonth() === 0 && real.getDate() === 1 ? real.getFullYear() : real.getFullYear() + 1;
-  const midnight = new Date(year, 0, 1, 0, 0, 0, 0).getTime();
-  return midnight - secondsBefore * 1000 - realNow;
+export function rehearsalOffset(realNow: number, timeZone: string = LOCAL_TIME, secondsBefore: number = REHEARSAL_SECONDS): number {
+  const today = dateIn(new Date(realNow), timeZone);
+  const year = today.month === 0 && today.day === 1 ? today.year : today.year + 1;
+  return startOfYear(year, timeZone) - secondsBefore * 1000 - realNow;
 }
 
 /** A step the show takes at a moment of the New Year clock. */
