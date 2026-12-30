@@ -1,40 +1,48 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
-import { ArrowRight, Package } from '@lucide/vue';
+import { ArrowRight } from '@lucide/vue';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import type { WelcomeProduct } from '@/types';
 
 // Opened by the dashboard on a new account's first visit (see
 // DashboardController::claimWelcomeDialog). The server decides when; this only
-// owns the open state, so a later re-render cannot pop it open again.
-const props = defineProps<{ show: boolean }>();
+// owns the open state, so a later re-render cannot pop it open again. Which
+// products are on the cards is config/welcome.php.
+const props = defineProps<{ show: boolean; products: WelcomeProduct[] }>();
 
 const open = ref(props.show);
 </script>
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="sm:max-w-lg">
-      <DialogHeader>
-        <div class="mb-2 grid h-11 w-11 place-items-center rounded-[10px] bg-green-500/20 text-green-700 dark:text-green-400">
-          <Package class="h-5 w-5" />
-        </div>
-        <DialogTitle class="text-2xl">Welcome to Overlabels</DialogTitle>
-        <DialogDescription class="text-base">Free Twitch Chat Games, Chat Overlay and Donation Alerts</DialogDescription>
+    <DialogContent class="max-h-[90dvh] overflow-y-auto p-4 sm:max-w-4xl sm:p-6">
+      <DialogHeader class="text-left">
+        <DialogTitle class="text-xl sm:text-2xl">What do you want on your stream?</DialogTitle>
+        <DialogDescription class="sm:text-base">Pick one to start. It's free, and we guide you through the setup.</DialogDescription>
       </DialogHeader>
 
-      <div class="space-y-3 text-sm leading-relaxed text-foreground">
-        <p>Want to get started using Overlabels? You'll need 1 or more products installed on your account.</p>
-        <p>
-          Easily install <strong>Chat Checkin</strong>, <strong>Chat Emote Bubbles</strong>, <strong>Chat Tower</strong> or
-          <strong>Follower Bowling</strong> on your stream in just a few clicks. You'll be guided during the installation, it's easy - and free.
-        </p>
-      </div>
+      <!-- Side by side from sm up. On a phone each card is a row, image left,
+           so all of them fit without much scrolling. -->
+      <ul class="grid gap-3 sm:grid-cols-3 sm:gap-4">
+        <li v-for="product in products" :key="product.slug" class="flex">
+          <Link
+            :href="route('products.manage', { slug: product.slug, from: 'welcome-dialog' })"
+            class="group flex w-full cursor-pointer items-center border border-border bg-sidebar-accent transition-colors hover:border-[#1DAAFF] focus-visible:border-[#1DAAFF] focus-visible:ring-2 focus-visible:ring-[#1DAAFF] focus-visible:outline-none sm:flex-col sm:items-stretch"
+          >
+            <img :src="product.hero" alt="" class="aspect-video w-2/5 shrink-0 object-cover sm:w-full" />
+            <span class="flex min-w-0 flex-1 flex-col gap-1 p-3 sm:p-4">
+              <span class="font-semibold text-foreground sm:text-lg">{{ product.name }}</span>
+              <span class="text-sm text-foreground">{{ product.line }}</span>
+            </span>
+          </Link>
+        </li>
+      </ul>
 
-      <DialogFooter class="mt-2 gap-2">
-        <button type="button" class="btn btn-sm btn-secondary" @click="open = false">Maybe later</button>
-        <Link :href="route('products.index', { from: 'welcome-dialog' })" class="btn btn-sm btn-primary">
-          Go check out the products
+      <DialogFooter class="flex-row justify-end">
+        <button type="button" class="btn btn-sm btn-chill" @click="open = false">Maybe later</button>
+        <Link :href="route('products.index', { from: 'welcome-dialog' })" class="btn btn-sm btn-secondary">
+          See all products
           <ArrowRight class="ml-1.5 h-4 w-4" />
         </Link>
       </DialogFooter>

@@ -74,3 +74,75 @@ it('shows neither once a product is installed, and records nothing', function ()
 
     expect($user->fresh()->preference('welcome_shown_at'))->toBeNull();
 });
+
+/** The slugs on the dialog's cards, as a new account's dashboard sends them. */
+function welcomeCards(): array
+{
+    return array_column(test()->actingAs(welcomeUser())->get('/dashboard')->assertOk()->inertiaProps('welcomeProducts'), 'slug');
+}
+
+it('offers the chosen products, each with an image and an install page that opens', function () {
+    $user = welcomeUser();
+    $cards = $this->actingAs($user)->get('/dashboard')->inertiaProps('welcomeProducts');
+
+    expect(array_column($cards, 'slug'))->toBe(['twitch-chat-overlay', 'chat-plinko', 'snow-overlay']);
+
+    foreach ($cards as $card) {
+        expect($card['line'])->not->toBeEmpty()
+            ->and(public_path($card['hero']))->toBeFile();
+
+        $this->actingAs($user)->get(route('products.manage', ['slug' => $card['slug'], 'from' => 'welcome-dialog']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('products/show')
+                ->where('product.slug', $card['slug'])
+                ->where('product.name', $card['name'])
+                ->where('installed', null));
+    }
+});
+
+it('names only available products in the config, stand-ins included', function () {
+    $listed = app(RecipeCatalog::class)->listed();
+    $picks = [...config('welcome.products'), ...array_filter([config('welcome.seasonal')]), ...config('welcome.stand_ins')];
+
+    foreach ($picks as $pick) {
+        expect($listed)->toHaveKey($pick['slug'])
+            ->and($listed[$pick['slug']]['hero'] ?? null)->not->toBeNull();
+    }
+});
+
+it('fills an empty seasonal slot with the first stand-in', function () {
+    config(['welcome.seasonal' => null]);
+
+    expect(welcomeCards())->toBe(['twitch-chat-overlay', 'chat-plinko', 'chat-emote-bubbles']);
+});
+
+it('replaces a product that is not available', function (string $slug) {
+    config(['welcome.seasonal' => ['slug' => $slug, 'line' => 'Gone.']]);
+
+    expect(welcomeCards())->toBe(['twitch-chat-overlay', 'chat-plinko', 'chat-emote-bubbles']);
+})->with([
+    'does not exist' => 'no-such-product',
+    'not listed' => 'dice',
+    'listed, without an image' => 'ko-fi-alerts',
+]);
+
+it('never shows the same product twice', function () {
+    config([
+        'welcome.products' => [
+            ['slug' => 'no-such-product', 'line' => 'Gone.'],
+            ['slug' => 'chat-plinko', 'line' => 'Plinko.'],
+        ],
+        'welcome.seasonal' => ['slug' => 'chat-emote-bubbles', 'line' => 'Bubbles.'],
+    ]);
+
+    expect(welcomeCards())->toBe(['chat-plinko', 'chat-emote-bubbles', 'fireworks-overlay']);
+});
+
+it('sends no cards once a product is installed', function () {
+    $user = welcomeUser();
+    $this->actingAs($user)->post('/products/chat-plinko/install');
+
+    $this->actingAs($user->fresh())->get('/dashboard')
+        ->assertInertia(fn ($page) => $page->where('welcomeProducts', []));
+});

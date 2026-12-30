@@ -10,7 +10,7 @@ import ProductStrip from '@/components/ProductStrip.vue';
 import WelcomeBanner from '@/components/WelcomeBanner.vue';
 import UpdatesList from '@/components/UpdatesList.vue';
 import WelcomeDialog from '@/components/WelcomeDialog.vue';
-import type { AppPageProps, InstalledProduct, Update, WhatsNew } from '@/types';
+import type { AppPageProps, InstalledProduct, Update, WelcomeProduct, WhatsNew } from '@/types';
 
 // The dashboard is a lobby, not an inventory. Four things, in the order a
 // tired streamer wants them: hello, the ONE thing worth doing next, what is on
@@ -62,6 +62,8 @@ const props = defineProps<{
   /** The one door: finish a setup, try a game, or null for "all set". */
   nextUp: NextUp | null;
   showWelcomeDialog: boolean;
+  /** The cards in that dialog; empty once a product is installed. */
+  welcomeProducts: WelcomeProduct[];
   lastStream: LastStream | null;
   recentEvents: UnifiedEvent[];
   overloadReports: OverloadReportCard[];
@@ -152,7 +154,7 @@ const breadcrumbs = [{ title: 'Dashboard', href: '/dashboard' }];
   </Head>
 
   <AppLayout :breadcrumbs="breadcrumbs">
-    <WelcomeDialog :show="props.showWelcomeDialog" />
+    <WelcomeDialog :show="props.showWelcomeDialog" :products="props.welcomeProducts" />
 
     <div class="lobby mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 py-8 md:px-8 md:py-12">
       <!-- New accounts keep the onboarding exactly as it was: it works. -->

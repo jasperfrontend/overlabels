@@ -299,6 +299,14 @@ export interface InstalledProduct {
   todo?: string | null;
 }
 
+/** A card in the dashboard's welcome dialog. Built by App\Support\WelcomePicker. */
+export interface WelcomeProduct {
+  slug: string;
+  name: string;
+  hero: string;
+  line: string;
+}
+
 export interface OverlayControl {
   id: number;
   overlay_template_id: number | null;

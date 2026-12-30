@@ -18,6 +18,7 @@ use App\Services\OverloadReports\ReportKinds;
 use App\Services\Recipes\RecipeCatalog;
 use App\Services\UnifiedEventFeedService;
 use App\Support\ProductSetup;
+use App\Support\WelcomePicker;
 use App\Support\WiringCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -46,6 +47,7 @@ class DashboardController extends Controller
             // A closure so a partial reload that does not ask for it cannot
             // spend the dialog on a render that never shows it.
             'showWelcomeDialog' => fn () => $isNewUser && $this->claimWelcomeDialog($user),
+            'welcomeProducts' => fn () => $isNewUser ? app(WelcomePicker::class)->cards() : [],
             'lastStream' => $this->lastStream($user->id),
             'recentEvents' => $this->mergeRecentEvents($user->id, 5),
             'overloadReports' => $this->overloadReports($user),
