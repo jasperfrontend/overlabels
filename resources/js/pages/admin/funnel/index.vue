@@ -356,7 +356,7 @@ function brokenReason(install: InstallRow): string | null {
 
             <span class="min-w-0 truncate" :class="step.sub ? 'text-muted-foreground' : 'font-medium'">{{ step.label }}</span>
 
-            <div class="col-span-3 col-start-2 row-start-2 h-2.5 rounded-full bg-card sm:col-span-1 sm:col-start-3 sm:row-start-1">
+            <div class="col-span-2 col-start-2 row-start-2 h-2.5 rounded-full bg-card sm:col-span-1 sm:col-start-3 sm:row-start-1">
               <div
                 class="h-2.5 rounded-full"
                 :class="step.sub ? 'bg-cyan-400/35' : step.goal ? 'bg-cyan-400' : 'bg-cyan-400/75'"
@@ -365,7 +365,7 @@ function brokenReason(install: InstallRow): string | null {
               />
             </div>
 
-            <span class="row-start-1 flex items-baseline justify-end gap-2 tabular-nums sm:col-start-4">
+            <span class="col-start-3 row-start-1 flex items-baseline justify-end gap-2 tabular-nums sm:col-start-4">
               <span class="font-semibold">{{ step.count }}</span>
               <span class="w-10 text-right text-xs text-muted-foreground">{{ percent(step.count, path.total) }}</span>
               <span
