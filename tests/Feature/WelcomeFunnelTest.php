@@ -242,6 +242,27 @@ it('splits signups by the door they came in through', function () {
         ->and($gained('dashboard', 'installed'))->toBe(1);
 });
 
+it('does not let an install page opened after the first install say what someone came for', function () {
+    // Installed one product, then looked at another a day later.
+    $looker = funnelUser();
+    $this->actingAs($looker)->post('/products/chat-checkin/install');
+    $this->travel(1)->days();
+    $this->actingAs($looker->fresh())->get('/products/chat-tower/install')->assertOk();
+
+    // Opened one install page first, and installed another product after it.
+    $switcher = funnelUser();
+    $this->actingAs($switcher)->get('/products/chat-tower/install')->assertOk();
+    $this->travel(5)->minutes();
+    $this->actingAs($switcher->fresh())->post('/products/chat-checkin/install');
+
+    $rows = collect(funnelProps()['rows']['data'])->keyBy('id');
+
+    expect($rows[$looker->id]['path'])->toBe('install')
+        ->and($rows[$looker->id]['came_for'])->toBe('chat-checkin')
+        ->and($rows[$switcher->id]['path'])->toBe('install')
+        ->and($rows[$switcher->id]['came_for'])->toBe('chat-tower');
+});
+
 it('does not guess a door for a signup from before the steps were recorded', function () {
     $this->travelTo('2026-11-01 12:00:00');
     $early = funnelUser(['created_at' => '2026-10-20 12:00:00']);

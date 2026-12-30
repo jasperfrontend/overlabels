@@ -308,9 +308,13 @@ class AdminFunnelController extends Controller
                     'all_removed' => (int) $user->all_installs > 0 && (int) $user->live_installs === 0,
                 ];
 
+                // An install page opened after the first install is a later
+                // look around, not what they signed up for.
+                $openedFirst = $installedAt === null || $row['install_page_at'] <= $installedAt;
+
                 return $row + [
                     'path' => $this->path($row, $journey?->entry_route),
-                    'came_for' => $journey?->entry_slug ?? $row['install_page_slug'] ?? $row['installed_slug'],
+                    'came_for' => $journey?->entry_slug ?? ($openedFirst ? $row['install_page_slug'] : null) ?? $row['installed_slug'],
                 ];
             })
             ->toBase()
