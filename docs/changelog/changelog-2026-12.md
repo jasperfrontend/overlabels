@@ -1,5 +1,25 @@
 # Changelog - December 2026
 
+## OL-2612-057 - December 31st, 2026 - feat(dashboard): the welcome dialog lets new accounts pick a product, and the funnel follows it
+
+Someone who signs up without choosing a product lands on the dashboard, where a dialog explained in two
+paragraphs that they needed a product and had one button to a page full of them. From there it took
+another two pages to reach an Install button.
+
+- **Pick one right there.** The dialog asks "What do you want on your stream?" and shows three products
+  with a picture: Twitch Chat Overlay, Chat Plinko and one that changes with the season, now Snow Overlay
+  for OBS. A click opens that product's install page. "See all products" and "Maybe later" are below them.
+- **One file to change the cards.** `config/welcome.php` holds the three products and their lines. An
+  empty seasonal slot, or a product that is no longer available, is filled with another one.
+- **When it shows is the same.** On the first visit to the dashboard, and again after a month without a
+  product.
+- **The funnel follows it.** The dashboard group shows who picked a product and which one, who went on
+  to all products and who closed the dialog. Accounts deleted since are included.
+- **Skipped is not lost.** A pick passes over the products page and the product page. The signups list
+  says "skipped" there, and Void users has "An install page" as a step of its own.
+- **Before and since.** Two new windows on the funnel compare signups from before the picker with those
+  since. Clicks on the old button, from deleted accounts too, are recovered from what was already stored.
+
 ## OL-2612-056 - December 30th, 2026 - feat(products): Fireworks Overlay v5, say how long the time zone counts
 
 Version 4, an hour earlier, let a streamer pick whose midnight the fireworks count down to, and then
