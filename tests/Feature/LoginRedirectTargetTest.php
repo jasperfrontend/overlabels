@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\SignupJourney;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -17,13 +18,15 @@ uses(RefreshDatabase::class);
  * /login?redirect_to=https://evil.example was an open redirect that landed
  * people on a foreign site straight after a genuine login.
  */
-function loginThroughTwitchAfterVisiting(string $redirectTo)
+function loginThroughTwitchAfterVisiting(?string $redirectTo, bool $newAccount = false)
 {
-    User::factory()->create([
-        'twitch_id' => '123456789',
-        'eventsub_auto_connect' => false,
-        'eventsub_connected_at' => now(),
-    ]);
+    if (! $newAccount) {
+        User::factory()->create([
+            'twitch_id' => '123456789',
+            'eventsub_auto_connect' => false,
+            'eventsub_connected_at' => now(),
+        ]);
+    }
 
     Http::fake();
     Queue::fake();
@@ -44,7 +47,9 @@ function loginThroughTwitchAfterVisiting(string $redirectTo)
     $provider->shouldReceive('user')->andReturn($socialiteUser);
     Socialite::shouldReceive('driver')->with('twitch')->andReturn($provider);
 
-    test()->get('/login?redirect_to='.urlencode($redirectTo))->assertOk();
+    if ($redirectTo !== null) {
+        test()->get('/login?redirect_to='.urlencode($redirectTo))->assertOk();
+    }
 
     return test()->get('/auth/callback/twitch');
 }
@@ -81,4 +86,21 @@ it('keeps tricky addresses on our own host', function (string $redirectTo) {
 
 it('still refuses a JSON endpoint on our own site', function () {
     loginThroughTwitchAfterVisiting(url('/api/overlay/render'))->assertRedirect('/dashboard');
+});
+
+it('remembers which page a new account was heading to', function (?string $redirectTo, string $route, ?string $slug) {
+    loginThroughTwitchAfterVisiting($redirectTo, newAccount: true)->assertRedirect();
+
+    expect(SignupJourney::sole()->only(['entry_route', 'entry_slug']))->toBe(['entry_route' => $route, 'entry_slug' => $slug]);
+})->with([
+    'an install page' => ['/products/chat-plinko/install', 'products.manage', 'chat-plinko'],
+    'an install page of no product we have' => ['/products/not-a-product/install', 'products.manage', null],
+    'nowhere in particular' => [null, 'dashboard.index', null],
+    'another site' => ['https://evil.example/products/chat-plinko/install', 'dashboard.index', null],
+]);
+
+it('records no entrance for an account that already existed', function () {
+    loginThroughTwitchAfterVisiting('/products/chat-plinko/install');
+
+    expect(SignupJourney::whereNotNull('entry_route')->count())->toBe(0);
 });

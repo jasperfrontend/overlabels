@@ -5,11 +5,14 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\SignupJourney;
 use App\Models\SignupJourneyEvent;
+use App\Services\AdminAuditService;
 use App\Support\AdminTable\AdminTable;
 use App\Support\AdminTable\Column;
 use App\Support\SignupJourneys;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -18,12 +21,20 @@ use Inertia\Response;
  * a product or building an overlay (App\Support\SignupJourneys). On top,
  * what the last SUMMARY_DAYS of them have in common; below, every followed
  * signup, and per signup the timeline of what it did.
+ *
+ * A deleted account leaves its journey behind for a year (KEEP_JOURNEY_DAYS),
+ * so the list leaves those out unless asked and prune() removes them sooner.
+ * The numbers on top, and the funnel, count them for as long as they are kept.
  */
 class AdminVoidUserController extends Controller
 {
     private const int SUMMARY_DAYS = 30;
 
     private const int TOP_LAST_ACTIONS = 8;
+
+    public const array PRUNE_PERIODS = ['30', '60', '90', 'all'];
+
+    public function __construct(private readonly AdminAuditService $audit) {}
 
     public function index(Request $request): Response
     {
@@ -43,6 +54,7 @@ class AdminVoidUserController extends Controller
                     Column::date('signed_up_at', 'Signed up')->field('signup_journeys.signed_up_at')->range()->sortable(),
                     Column::date('last_seen_at', 'Last seen')->field('signup_journeys.last_seen_at')->sortable(),
                 ])
+                ->toggle('include_deleted', 'Include deleted', fn ($q, bool $on) => $on ? $q : $q->whereNotNull('signup_journeys.user_id'))
                 ->searchPlaceholder('Account name or Twitch ID')
                 ->defaultSort('signed_up_at')
                 ->primaryKey('signup_journeys.id')
@@ -63,6 +75,24 @@ class AdminVoidUserController extends Controller
             'quietMinutes' => SignupJourneys::QUIET_MINUTES,
             'windowHours' => SignupJourneys::WINDOW_HOURS,
         ]);
+    }
+
+    /** Remove what deleted accounts left behind. A journey whose account still exists is never touched. */
+    public function prune(Request $request): RedirectResponse
+    {
+        $period = $request->validate(['period' => ['required', 'string', Rule::in(self::PRUNE_PERIODS)]])['period'];
+
+        $count = SignupJourney::query()
+            ->whereNull('user_id')
+            ->when($period !== 'all', fn ($query) => $query->where('signed_up_at', '<', now()->subDays((int) $period)))
+            ->delete();
+
+        $this->audit->log($request->user(), 'signup_journeys.pruned', null, null, [
+            'period' => $period,
+            'deleted_count' => $count,
+        ], $request);
+
+        return back()->with('message', "Pruned {$count} deleted account".($count === 1 ? '' : 's').'.');
     }
 
     public function show(SignupJourney $journey): Response

@@ -23,10 +23,13 @@ interface FunnelRow {
   dialog_at: number | null;
   product_at: number | null;
   product_slug: string | null;
+  install_page_at: number | null;
   installed_at: number | null;
   installed_slug: string | null;
   on_stream_at: number | null;
   all_removed: boolean;
+  path: 'install' | 'dashboard' | 'unknown';
+  came_for: string | null;
 }
 
 type InstallState = 'on_stream' | 'waiting' | 'broken' | 'uninstalled';
@@ -47,11 +50,21 @@ interface InstallRow {
 
 interface Totals {
   signed_up: number;
+  // Of those, how many accounts no longer exist.
+  deleted: number;
+  installed: number;
+  on_stream: number;
+}
+
+// How many signups of one path reached each step before their first install.
+interface PathTotals {
+  signed_up: number;
   welcomed: number;
   listing: number;
   banner: number;
   dialog: number;
   product: number;
+  install_page: number;
   installed: number;
   on_stream: number;
 }
@@ -65,9 +78,9 @@ interface InstallTotals {
   uninstalled_after_showing: number;
 }
 
-// One page of signup rows. The totals above still count the whole window.
-interface PagedRows {
-  data: FunnelRow[];
+// One page of a list. The totals still count the whole window.
+interface Paged<T> {
+  data: T[];
   links: { url: string | null; label: string; page: number | null; active: boolean }[];
   from: number | null;
   to: number | null;
@@ -76,9 +89,11 @@ interface PagedRows {
 }
 
 const props = defineProps<{
-  rows: PagedRows;
+  rows: Paged<FunnelRow>;
   totals: Totals;
-  installs: InstallRow[];
+  paths: Record<'install' | 'dashboard' | 'unknown', PathTotals>;
+  came_for: { slug: string | null; count: number }[];
+  installs: Paged<InstallRow>;
   install_totals: InstallTotals;
   products: Record<string, string>;
   days: number;
@@ -91,32 +106,66 @@ const breadcrumbs = [
   { title: 'Funnel', href: route('admin.funnel.index') },
 ];
 
-// The steps in the order a new account walks them. The two sub-steps say
-// which welcome link carried people to the listing, and are not part of the
-// drop-off between steps.
-const steps = computed(() => [
-  { label: 'Signed up', count: props.totals.signed_up, sub: false },
-  { label: 'Saw the welcome dialog', count: props.totals.welcomed, sub: false },
-  { label: 'Reached the products page', count: props.totals.listing, sub: false },
-  { label: 'clicked the banner', count: props.totals.banner, sub: true },
-  { label: 'clicked the dialog button', count: props.totals.dialog, sub: true },
-  { label: 'Opened a product page', count: props.totals.product, sub: false },
-  { label: 'Installed a product', count: props.totals.installed, sub: false },
-  { label: 'Shown on stream', count: props.totals.on_stream, sub: false, goal: true },
-]);
+// The two doors, each with its own steps. Only the numbered steps are ones
+// everybody on that path has to pass, so only they carry a loss. The others
+// are places people may or may not come by on the way.
+const paths = computed(() => {
+  const install = props.paths.install;
+  const dashboard = props.paths.dashboard;
 
-// Main steps carry a number and the loss since the previous main step.
-const numberedSteps = computed(() => {
+  return [
+    {
+      key: 'install',
+      title: 'Came to install a product',
+      note: 'Read a product page first, then logged in and landed on its install page',
+      total: install.signed_up,
+      steps: numbered([
+        { label: 'Signed up', count: install.signed_up },
+        { label: 'Opened the install page', count: install.install_page },
+        { label: 'Installed a product', count: install.installed },
+        { label: 'Shown on stream', count: install.on_stream, goal: true },
+      ]),
+    },
+    {
+      key: 'dashboard',
+      title: 'Came in through the dashboard',
+      note: 'Logged in first, then had to find a product',
+      total: dashboard.signed_up,
+      steps: numbered([
+        { label: 'Signed up', count: dashboard.signed_up },
+        { label: 'saw the welcome dialog', count: dashboard.welcomed, sub: true },
+        { label: 'clicked the dialog button', count: dashboard.dialog, sub: true },
+        { label: 'clicked the banner', count: dashboard.banner, sub: true },
+        { label: 'reached the products page', count: dashboard.listing, sub: true },
+        { label: 'opened a product page', count: dashboard.product, sub: true },
+        { label: 'Opened the install page', count: dashboard.install_page },
+        { label: 'Installed a product', count: dashboard.installed },
+        { label: 'Shown on stream', count: dashboard.on_stream, goal: true },
+      ]),
+    },
+  ];
+});
+
+const unknownCount = computed(() => props.paths.unknown.signed_up);
+
+interface Step {
+  label: string;
+  count: number;
+  sub?: boolean;
+  goal?: boolean;
+}
+
+function numbered(steps: Step[]) {
   let previous: number | null = null;
   let n = 0;
-  return steps.value.map((step) => {
-    if (step.sub) return { ...step, n: null, lost: null };
+  return steps.map((step) => {
+    if (step.sub) return { ...step, n: null, lost: 0 };
     n += 1;
-    const lost = previous === null ? null : previous - step.count;
+    const lost = previous === null ? 0 : previous - step.count;
     previous = step.count;
     return { ...step, n, lost };
   });
-});
+}
 
 function percent(count: number, of = props.totals.signed_up): string {
   if (of === 0) return '-';
@@ -157,11 +206,19 @@ function sourceLabel(from: string | null): string | null {
   return null;
 }
 
+// Which door an account came in through, under its signup date.
+function entrance(row: FunnelRow): string | null {
+  if (row.path === 'dashboard') return 'via the dashboard';
+  if (row.path === 'install') return `came for ${productName(row.came_for) ?? 'a product'}`;
+  return null;
+}
+
 // Where an account stands now, as one badge.
 function status(row: FunnelRow): { label: string; tone: string } {
   if (row.all_removed) return { label: 'Uninstalled', tone: 'removed' };
   if (row.on_stream_at !== null) return { label: 'On stream', tone: 'goal' };
   if (row.installed_at !== null) return { label: 'Installed', tone: 'reached' };
+  if (row.install_page_at !== null) return { label: 'Opened install page', tone: 'plain' };
   if (row.product_at !== null) return { label: 'Opened a product', tone: 'plain' };
   if (row.listing_at !== null) return { label: 'Reached products', tone: 'plain' };
   if (row.welcomed_at !== null) return { label: 'Saw the dialog', tone: 'plain' };
@@ -188,7 +245,13 @@ const installStates: Record<InstallState, { label: string; icon: typeof Radio; b
 };
 
 const kpis = computed(() => [
-  { label: 'Signed up', value: props.totals.signed_up, note: windowLabel(props.days).toLowerCase(), icon: UserPlus, goal: false },
+  {
+    label: 'Signed up',
+    value: props.totals.signed_up,
+    note: `${windowLabel(props.days).toLowerCase()}, ${props.totals.deleted} since deleted`,
+    icon: UserPlus,
+    goal: false,
+  },
   {
     label: 'Installed a product',
     value: props.totals.installed,
@@ -267,11 +330,18 @@ function brokenReason(install: InstallRow): string | null {
       <section class="rounded-lg border border-sidebar">
         <header class="flex flex-wrap items-baseline justify-between gap-2 border-b border-sidebar px-4 py-3">
           <h2 class="font-semibold">From signup to stream</h2>
-          <p class="text-xs text-muted-foreground">Share of signups that reached each step at least once</p>
+          <p class="text-xs text-muted-foreground">Share of each group that got there, looking only at what they did before their first install</p>
         </header>
-        <div class="flex flex-col py-2">
+        <div v-for="path in paths" :key="path.key" class="flex flex-col border-b border-sidebar py-3 last-of-type:border-b-0">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 pb-2">
+            <h3 class="font-medium">
+              {{ path.title }}
+              <span class="ml-1 text-sm font-normal text-muted-foreground tabular-nums">{{ path.total }} of {{ totals.signed_up }}</span>
+            </h3>
+            <p class="text-xs text-muted-foreground">{{ path.note }}</p>
+          </div>
           <div
-            v-for="step in numberedSteps"
+            v-for="step in path.steps"
             :key="step.label"
             class="grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-4 py-2 text-sm sm:grid-cols-[1.75rem_minmax(0,16rem)_minmax(0,1fr)_7rem]"
           >
@@ -290,31 +360,47 @@ function brokenReason(install: InstallRow): string | null {
               <div
                 class="h-2.5 rounded-full"
                 :class="step.sub ? 'bg-cyan-400/35' : step.goal ? 'bg-cyan-400' : 'bg-cyan-400/75'"
-                :style="{ width: width(step.count) }"
-                :title="`${step.count} of ${totals.signed_up}`"
+                :style="{ width: width(step.count, path.total) }"
+                :title="`${step.count} of ${path.total}`"
               />
             </div>
 
             <span class="row-start-1 flex items-baseline justify-end gap-2 tabular-nums sm:col-start-4">
               <span class="font-semibold">{{ step.count }}</span>
-              <span class="w-10 text-right text-xs text-muted-foreground">{{ percent(step.count) }}</span>
+              <span class="w-10 text-right text-xs text-muted-foreground">{{ percent(step.count, path.total) }}</span>
               <span
                 class="hidden w-8 text-right text-xs text-red-500/80 sm:inline"
-                :title="step.lost && step.lost > 0 ? `${step.lost} fewer than the step before` : undefined"
+                :title="step.lost > 0 ? `${step.lost} fewer than the numbered step before` : undefined"
               >
-                {{ step.lost && step.lost > 0 ? `-${step.lost}` : '' }}
+                {{ step.lost > 0 ? `-${step.lost}` : '' }}
               </span>
             </span>
           </div>
+          <div v-if="path.key === 'install' && came_for.length > 0" class="flex flex-wrap items-center gap-2 px-4 pt-2 text-xs">
+            <span class="text-muted-foreground">Came for</span>
+            <span
+              v-for="item in came_for"
+              :key="item.slug ?? 'unknown'"
+              class="inline-flex items-center gap-1.5 rounded-full border border-sidebar px-2.5 py-1"
+            >
+              <span class="font-semibold tabular-nums">{{ item.count }}</span>
+              {{ productName(item.slug) ?? 'not recorded' }}
+            </span>
+          </div>
         </div>
-        <p class="border-t border-sidebar px-4 py-3 text-xs text-muted-foreground">
-          Products page, product page and welcome-link clicks are recorded from October 23rd 2026 on, and "shown on stream" from November 15th 2026
-          (earlier installs read back 90 days of overlay loads). Older accounts show blanks there even if they got further.
-        </p>
+        <div class="flex flex-col gap-2 px-4 py-3 text-xs text-muted-foreground">
+          <p v-if="unknownCount > 0">
+            {{ unknownCount }} more signed up without leaving a trace of how they came in. They count in the totals on top, not in either group.
+          </p>
+          <p>
+            The page someone was heading to is recorded from December 30th 2026 on. Before that it is worked out from what they did first. Deleted
+            accounts are counted from December 13th 2026 on, without their dialog and banner clicks or whether they got on stream.
+          </p>
+        </div>
       </section>
 
       <!-- Product installs -->
-      <section class="rounded-lg border border-sidebar">
+      <section id="installs" class="scroll-mt-4 rounded-lg border border-sidebar">
         <header class="flex flex-col gap-3 border-b border-sidebar px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 class="font-semibold">Product installs</h2>
@@ -334,11 +420,11 @@ function brokenReason(install: InstallRow): string | null {
           </div>
         </header>
 
-        <EmptyState v-if="installs.length === 0" message="Nothing was installed in this window." class="m-4" />
+        <EmptyState v-if="installs.total === 0" message="Nothing was installed in this window." class="m-4" />
 
         <ul v-else class="divide-y divide-sidebar">
           <li
-            v-for="install in installs"
+            v-for="install in installs.data"
             :key="install.id"
             class="grid grid-cols-1 gap-3 px-4 py-3 text-sm md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto] md:items-center"
           >
@@ -400,11 +486,26 @@ function brokenReason(install: InstallRow): string | null {
             </div>
           </li>
         </ul>
+
+        <div v-if="installs.last_page > 1" class="border-t border-sidebar px-4 py-3">
+          <Pagination
+            :links="installs.links"
+            :from="installs.from ?? 0"
+            :to="installs.to ?? 0"
+            :total="installs.total"
+            page-name="installs_page"
+            anchor="installs"
+          />
+        </div>
       </section>
 
       <!-- Signups -->
       <section id="signups" class="flex scroll-mt-4 flex-col gap-3">
         <h2 class="font-semibold">Signups</h2>
+        <p v-if="totals.deleted > 0" class="text-sm text-muted-foreground">
+          The {{ totals.deleted }} deleted accounts are not in this list. What they did is on
+          <Link :href="route('admin.void-users.index', { include_deleted: 1 })" class="cursor-pointer underline">Void users</Link>.
+        </p>
         <p v-if="limited" class="text-sm text-muted-foreground">Showing the newest {{ rows.total }} accounts only.</p>
 
         <!-- Card view (< lg) -->
@@ -429,7 +530,7 @@ function brokenReason(install: InstallRow): string | null {
               />
             </div>
             <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-              <span>Signed up {{ formatDateTime(row.signed_up_at) }}</span>
+              <span>Signed up {{ formatDateTime(row.signed_up_at) }}{{ entrance(row) ? `, ${entrance(row)}` : '' }}</span>
               <span v-if="row.listing_at !== null">Products {{ after(row, row.listing_at) }} {{ sourceLabel(row.listing_from) }}</span>
               <span v-if="row.product_slug">Opened {{ productName(row.product_slug) }}</span>
               <span v-if="row.installed_at !== null">Installed {{ productName(row.installed_slug) ?? '' }} {{ after(row, row.installed_at) }}</span>
@@ -462,7 +563,10 @@ function brokenReason(install: InstallRow): string | null {
                     {{ row.name }}
                   </Link>
                 </td>
-                <td class="px-3 py-2.5 text-xs whitespace-nowrap text-muted-foreground">{{ formatDateTime(row.signed_up_at) }}</td>
+                <td class="px-3 py-2.5 text-xs whitespace-nowrap text-muted-foreground">
+                  {{ formatDateTime(row.signed_up_at) }}
+                  <span v-if="entrance(row)" class="block text-foreground">{{ entrance(row) }}</span>
+                </td>
                 <td
                   v-for="cell in [
                     { at: row.welcomed_at, note: null },

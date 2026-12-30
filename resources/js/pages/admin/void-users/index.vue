@@ -4,6 +4,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import AdminTable from '@/components/admin/AdminTable.vue';
+import AdminPruneBar from '@/components/admin/AdminPruneBar.vue';
 import type { AdminPaginator, AdminTableSpec } from '@/types/adminTable';
 
 interface JourneyRow {
@@ -49,6 +50,18 @@ const breadcrumbs = [
 const STATUS_LABELS: Record<JourneyRow['status'], string> = { void: 'Void', active: 'Still here', built: 'Built an overlay', installed: 'Installed' };
 const STEP_LABELS: Record<JourneyRow['furthest'], string> = { dashboard: 'Dashboard only', listing: 'Products listing', product: 'A product page' };
 
+const PERIODS = [
+  { value: '30', label: '30 days' },
+  { value: '60', label: '60 days' },
+  { value: '90', label: '90 days' },
+  { value: 'all', label: 'All deleted accounts' },
+];
+
+function confirmPrune(period: string): string {
+  const what = period === 'all' ? 'ALL deleted accounts' : `deleted accounts that signed up over ${period} days ago`;
+  return `Remove ${what}? The funnel stops counting them too.`;
+}
+
 function duration(seconds: number | null): string {
   if (seconds === null) return '-';
   if (seconds < 60) return `${seconds}s`;
@@ -91,7 +104,8 @@ const steps = computed(() => {
       <p class="max-w-3xl text-sm text-muted-foreground">
         New accounts are followed for their first {{ windowHours }} hours, until they install something. Void means no product installed, no overlay
         built, and no page load or click for {{ quietMinutes }} minutes (or the account is already deleted). Still here means seen in the last
-        {{ quietMinutes }} minutes.
+        {{ quietMinutes }} minutes. The list leaves out deleted accounts; the numbers count them until they are pruned, or a year after they signed
+        up.
       </p>
 
       <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -132,7 +146,10 @@ const steps = computed(() => {
         </section>
       </div>
 
-      <AdminTable :table="table" :rows="rows" empty-message="No sign-ups followed yet.">
+      <AdminTable :table="table" :rows="rows" empty-message="No sign-ups to show.">
+        <template #toolbar>
+          <AdminPruneBar action="admin.void-users.prune" label="deleted accounts" :periods="PERIODS" initial="90" :confirm-text="confirmPrune" />
+        </template>
         <template #cell-user="{ row }">
           <Link v-if="row.user_id" :href="route('admin.users.show', row.user_id)" class="hover:underline">{{ row.user_name }}</Link>
           <span v-else class="text-muted-foreground">Deleted account</span>

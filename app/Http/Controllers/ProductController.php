@@ -345,6 +345,10 @@ class ProductController extends Controller
         $user = $request->user();
         $instance = $this->instanceFor($user, $slug);
 
+        if ($instance === null) {
+            WelcomeFunnel::openedInstallPage($request, $manifest['slug']);
+        }
+
         // Coming back to the page mid-setup is the moment to re-ask Twitch
         // about mod status rather than serve a five-minute-old answer, since
         // typing /mod overlabels is the step people leave for.

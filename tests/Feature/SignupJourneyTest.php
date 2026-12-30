@@ -281,6 +281,25 @@ it('works out who already built an overlay before this was recorded', function (
         ->and($nothing->fresh()->overlay_built_at)->toBeNull();
 });
 
+it('works out the entrance of earlier sign-ups from the first page they reported', function () {
+    $journey = SignupJourney::create(['signed_up_at' => now()->subHour()]);
+    $silent = SignupJourney::create(['signed_up_at' => now()->subHour()]);
+    $view = fn (string $route, int $minutesAgo) => SignupJourneyEvent::create([
+        'signup_journey_id' => $journey->id, 'at' => now()->startOfMinute()->subMinutes($minutesAgo), 'kind' => 'view', 'route' => $route,
+    ]);
+    $opened = $view('products.manage', 20);
+    $view('dashboard.index', 30);
+    $view('products.manage', 10);
+
+    $migration = require database_path('migrations/2026_12_30_120000_add_entrance_to_signup_journeys.php');
+    $migration->down();
+    $migration->up();
+
+    expect($journey->fresh()->entry_route)->toBe('dashboard.index')
+        ->and($journey->fresh()->install_page_at->timestamp)->toBe($opened->at->timestamp)
+        ->and($silent->fresh()->entry_route)->toBeNull();
+});
+
 it('prunes old events and old journeys', function () {
     $user = journeyUser();
     $journey = SignupJourneys::forUser($user);
@@ -301,7 +320,7 @@ it('shows admins what void users did last, and no one else', function () {
     SignupJourneyEvent::create(['signup_journey_id' => $gone->id, 'at' => now()->subHour(), 'kind' => 'view', 'route' => 'dashboard.index']);
     SignupJourneyEvent::create(['signup_journey_id' => $gone->id, 'at' => now()->subMinutes(59), 'kind' => 'click', 'route' => 'dashboard.index', 'target' => 'Docs']);
 
-    $this->actingAs($admin)->get(route('admin.void-users.index'))
+    $this->actingAs($admin)->get(route('admin.void-users.index', ['include_deleted' => 1]))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('admin/void-users/index')
@@ -318,4 +337,45 @@ it('shows admins what void users did last, and no one else', function () {
     $this->actingAs(journeyUser(['created_at' => now()->subDays(5)]))
         ->get(route('admin.void-users.index'))
         ->assertNotFound();
+});
+
+it('leaves deleted accounts out of the void users list, and still counts them', function () {
+    $admin = journeyUser(['role' => 'admin']);
+    $here = SignupJourney::create(['user_id' => journeyUser()->id, 'signed_up_at' => now()->subHour()]);
+    $gone = SignupJourney::create(['signed_up_at' => now()->subHours(2)]);
+
+    $ids = fn (array $query = []) => collect($this->actingAs($admin)
+        ->get(route('admin.void-users.index', $query))->assertOk()->inertiaProps('rows.data'))->pluck('id')->all();
+
+    expect($ids())->toBe([$here->id])
+        ->and($ids(['include_deleted' => 1]))->toBe([$here->id, $gone->id])
+        ->and($this->get(route('admin.void-users.index'))->inertiaProps('summary.void'))->toBe(2);
+});
+
+it('prunes old deleted accounts and never one that still exists', function () {
+    $admin = journeyUser(['role' => 'admin']);
+    $here = SignupJourney::create(['user_id' => journeyUser()->id, 'signed_up_at' => now()->subDays(100)]);
+    $old = SignupJourney::create(['signed_up_at' => now()->subDays(91)]);
+    SignupJourneyEvent::create(['signup_journey_id' => $old->id, 'at' => now()->subDays(91), 'kind' => 'view']);
+    $recent = SignupJourney::create(['signed_up_at' => now()->subDays(10)]);
+
+    $this->actingAs($admin)->delete(route('admin.void-users.prune'), ['period' => '90'])->assertRedirect();
+
+    expect(SignupJourney::orderBy('id')->pluck('id')->all())->toBe([$here->id, $recent->id])
+        ->and(SignupJourneyEvent::count())->toBe(0);
+
+    $this->actingAs($admin)->delete(route('admin.void-users.prune'), ['period' => 'all'])->assertRedirect();
+
+    expect(SignupJourney::pluck('id')->all())->toBe([$here->id]);
+});
+
+it('refuses a prune without a known period, or by anyone but an admin', function () {
+    SignupJourney::create(['signed_up_at' => now()->subDays(200)]);
+
+    $this->actingAs(journeyUser(['role' => 'admin']))
+        ->delete(route('admin.void-users.prune'), ['period' => 'soon'])
+        ->assertSessionHasErrors('period');
+    $this->actingAs(journeyUser())->delete(route('admin.void-users.prune'), ['period' => 'all'])->assertNotFound();
+
+    expect(SignupJourney::count())->toBe(1);
 });

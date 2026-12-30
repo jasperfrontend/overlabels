@@ -7,6 +7,8 @@ use App\Models\OverlayAccessToken;
 use App\Models\OverlayTemplate;
 use App\Models\ProductInstall;
 use App\Models\RecipeInstance;
+use App\Models\SignupJourney;
+use App\Models\SignupJourneyEvent;
 use App\Models\User;
 use App\Services\Recipes\RecipeCatalog;
 use App\Support\ProductDesigner;
@@ -23,6 +25,17 @@ use Inertia\Response;
  * Does a signup make it to a product on stream? One row per account that
  * signed up in the window, with the first time it reached each step of
  * the welcome path (see WelcomeFunnel), and the totals per step on top.
+ *
+ * The totals are split by the door someone came in through, because the two
+ * walk different paths. Most people read a public product page logged out,
+ * press its button and land on the install page straight from the Twitch
+ * login: they never see the dashboard, so one list of steps showed them
+ * skipping most of it. Within a path a step counts only when it was reached
+ * before the first install; looking around afterwards is not how they got there.
+ *
+ * Accounts erased since (IdleAccountSweep, or by their owner) are counted
+ * from the journey they leave behind (SignupJourney). Without them the page
+ * only knew the people who stayed.
  *
  * Below it, every product install in the window (see ProductInstall):
  * installed, first shown by an overlay link, uninstalled. Whether a live
@@ -42,6 +55,23 @@ class AdminFunnelController extends Controller
     /** Signup rows per page. The totals still count every row in the window. */
     public const int ROWS_PER_PAGE = 50;
 
+    /** Product installs per page, on a page parameter of their own. */
+    public const int INSTALLS_PER_PAGE = 15;
+
+    public const string INSTALLS_PAGE = 'installs_page';
+
+    /** The day the steps between signup and install started being recorded. */
+    private const string STEPS_SINCE = '2026-10-23';
+
+    /** Came to install a product: from a product page, through the login, to its install page. */
+    public const string PATH_INSTALL = 'install';
+
+    /** Came in through the dashboard, or any other page that is not an install page. */
+    public const string PATH_DASHBOARD = 'dashboard';
+
+    /** No entrance recorded and no steps to work it out from. */
+    public const string PATH_UNKNOWN = 'unknown';
+
     public function index(Request $request, RecipeCatalog $catalog): Response
     {
         $days = (int) $request->query('days', (string) self::DEFAULT_WINDOW);
@@ -50,30 +80,28 @@ class AdminFunnelController extends Controller
         $rows = $this->signups($days);
         $installs = $this->installs($days);
 
-        $count = fn (string $key) => $rows->whereNotNull($key)->count();
-
-        $page = LengthAwarePaginator::resolveCurrentPage();
-        $pageOfRows = new LengthAwarePaginator(
-            $rows->forPage($page, self::ROWS_PER_PAGE)->values(),
-            $rows->count(),
-            self::ROWS_PER_PAGE,
-            $page,
-            ['path' => $request->url(), 'query' => $request->query()],
-        );
+        $deleted = $this->deletedSignups($days);
+        $everyone = $rows->concat($deleted);
 
         return Inertia::render('admin/funnel/index', [
-            'rows' => $pageOfRows,
+            'rows' => $this->paged($request, $rows, self::ROWS_PER_PAGE, 'page'),
             'totals' => [
-                'signed_up' => $rows->count(),
-                'welcomed' => $count('welcomed_at'),
-                'listing' => $count('listing_at'),
-                'banner' => $count('banner_at'),
-                'dialog' => $count('dialog_at'),
-                'product' => $count('product_at'),
-                'installed' => $count('installed_at'),
-                'on_stream' => $count('on_stream_at'),
+                'signed_up' => $everyone->count(),
+                'deleted' => $deleted->count(),
+                'installed' => $everyone->whereNotNull('installed_at')->count(),
+                'on_stream' => $everyone->whereNotNull('on_stream_at')->count(),
             ],
-            'installs' => $installs->all(),
+            'paths' => collect([self::PATH_INSTALL, self::PATH_DASHBOARD, self::PATH_UNKNOWN])
+                ->mapWithKeys(fn (string $path) => [$path => $this->pathTotals($everyone->where('path', $path))])
+                ->all(),
+            // What the first path came for, most wanted first.
+            'came_for' => $everyone->where('path', self::PATH_INSTALL)
+                ->countBy(fn (array $row) => $row['came_for'] ?? '')
+                ->sortDesc()
+                ->map(fn (int $count, string $slug) => ['slug' => $slug === '' ? null : $slug, 'count' => $count])
+                ->values()
+                ->all(),
+            'installs' => $this->paged($request, $installs, self::INSTALLS_PER_PAGE, self::INSTALLS_PAGE),
             'install_totals' => [
                 'installed' => $installs->count(),
                 'on_stream' => $installs->where('state', 'on_stream')->count(),
@@ -87,6 +115,127 @@ class AdminFunnelController extends Controller
             'windows' => self::WINDOWS,
             'limited' => $rows->count() === self::ROW_LIMIT,
         ]);
+    }
+
+    /**
+     * One page of a list that is already whole, because its totals need it whole.
+     *
+     * @param  \Illuminate\Support\Collection<int, array<string, mixed>>  $rows
+     */
+    private function paged(Request $request, \Illuminate\Support\Collection $rows, int $perPage, string $pageName): LengthAwarePaginator
+    {
+        $page = LengthAwarePaginator::resolveCurrentPage($pageName);
+
+        return new LengthAwarePaginator(
+            $rows->forPage($page, $perPage)->values(),
+            $rows->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query(), 'pageName' => $pageName],
+        );
+    }
+
+    /**
+     * How many of one path's signups reached each step on the way to their
+     * first install.
+     *
+     * @param  \Illuminate\Support\Collection<int, array<string, mixed>>  $rows
+     * @return array<string, int>
+     */
+    private function pathTotals(\Illuminate\Support\Collection $rows): array
+    {
+        $before = fn (string $key) => $rows->filter(fn (array $row) => $row[$key] !== null
+            && ($row['installed_at'] === null || $row[$key] <= $row['installed_at']))->count();
+
+        return [
+            'signed_up' => $rows->count(),
+            'welcomed' => $before('welcomed_at'),
+            'listing' => $before('listing_at'),
+            'banner' => $before('banner_at'),
+            'dialog' => $before('dialog_at'),
+            'product' => $before('product_at'),
+            // The Install button is on that page and nowhere else, so an
+            // install proves the visit for accounts from before it was stamped.
+            'install_page' => $rows->filter(fn (array $row) => $row['install_page_at'] !== null || $row['installed_at'] !== null)->count(),
+            'installed' => $rows->whereNotNull('installed_at')->count(),
+            'on_stream' => $rows->whereNotNull('on_stream_at')->count(),
+        ];
+    }
+
+    /**
+     * Which door a signup came in through. Recorded at the first login since
+     * SignupJourneys::signedUp(); before that, worked out from what came
+     * first: the install, or anything on the way to it.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function path(array $row, ?string $entryRoute): string
+    {
+        if ($entryRoute !== null) {
+            return $entryRoute === 'products.manage' ? self::PATH_INSTALL : self::PATH_DASHBOARD;
+        }
+
+        // Older than the steps themselves: their absence says nothing.
+        if ($row['signed_up_at'] < Carbon::parse(self::STEPS_SINCE)->timestamp) {
+            return self::PATH_UNKNOWN;
+        }
+
+        $install = collect([$row['install_page_at'], $row['installed_at']])->filter()->min();
+        $other = collect([$row['welcomed_at'], $row['listing_at'], $row['product_at']])->filter()->min();
+
+        return match (true) {
+            $install === null && $other === null => self::PATH_UNKNOWN,
+            $install !== null && ($other === null || $install < $other) => self::PATH_INSTALL,
+            default => self::PATH_DASHBOARD,
+        };
+    }
+
+    /**
+     * Signups in the window whose account is gone, in the shape of the live
+     * rows. Counted, never listed: nothing on a journey says whose it was.
+     *
+     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     */
+    private function deletedSignups(int $days): \Illuminate\Support\Collection
+    {
+        // The first time each page was seen, for the steps the journey row
+        // itself does not keep a time for.
+        $seen = fn (string $route) => SignupJourneyEvent::query()
+            ->selectRaw('min(at)')
+            ->whereColumn('signup_journey_id', 'signup_journeys.id')
+            ->where('kind', 'view')
+            ->where('route', $route);
+
+        return SignupJourney::query()
+            ->select('signup_journeys.*')
+            ->selectSub($seen('dashboard.index'), 'dashboard_seen_at')
+            ->selectSub($seen('products.index'), 'listing_seen_at')
+            ->whereDoesntHave('user')
+            ->when($days > 0, fn ($query) => $query->where('signed_up_at', '>=', now()->subDays($days)))
+            ->get()
+            ->map(function (SignupJourney $journey) {
+                $signedUpAt = $journey->signed_up_at->timestamp;
+                $at = fn (string $key) => $journey->getAttribute($key) ? Carbon::parse($journey->getAttribute($key))->timestamp : null;
+
+                $row = [
+                    'signed_up_at' => $signedUpAt,
+                    'welcomed_at' => $at('dashboard_seen_at'),
+                    // A step without a time of its own still counts as reached.
+                    'listing_at' => $at('listing_seen_at') ?? ($journey->furthest_step === 'listing' ? $signedUpAt : null),
+                    'banner_at' => null,
+                    'dialog_at' => null,
+                    'product_at' => $journey->furthest_step === 'product' ? $signedUpAt : null,
+                    'install_page_at' => $at('install_page_at'),
+                    'installed_at' => $at('installed_at'),
+                    'on_stream_at' => null,
+                ];
+
+                return $row + [
+                    'path' => $this->path($row, $journey->entry_route),
+                    'came_for' => $journey->entry_slug ?? $journey->product_slug,
+                ];
+            })
+            ->toBase();
     }
 
     /**
@@ -113,7 +262,7 @@ class AdminFunnelController extends Controller
             ->selectRaw('count(*)')
             ->whereColumn('product_installs.user_id', 'users.id');
 
-        return User::query()
+        $users = User::query()
             ->where('is_system_user', false)
             ->when($days > 0, fn ($query) => $query->where('created_at', '>=', now()->subDays($days)))
             ->select(['id', 'name', 'avatar', 'created_at', 'preferences'])
@@ -123,8 +272,13 @@ class AdminFunnelController extends Controller
             ->selectSub($allInstalls, 'all_installs')
             ->latest()
             ->limit(self::ROW_LIMIT)
-            ->get()
-            ->map(function (User $user) {
+            ->get();
+
+        $journeys = SignupJourney::whereIn('user_id', $users->modelKeys())->get()->keyBy('user_id');
+
+        return $users
+            ->map(function (User $user) use ($journeys) {
+                $journey = $journeys->get($user->id);
                 $step = fn (string $key) => $user->preference(WelcomeFunnel::PREFERENCE.'.'.$key);
                 // The stamp postdates installs made before the funnel existed,
                 // so the earlier of the two is the first install.
@@ -133,7 +287,7 @@ class AdminFunnelController extends Controller
                     $user->first_install_at ? Carbon::parse($user->first_install_at)->timestamp : null,
                 ])->filter()->min();
 
-                return [
+                $row = [
                     'id' => $user->id,
                     'name' => $user->name,
                     'avatar' => $user->avatar,
@@ -145,13 +299,21 @@ class AdminFunnelController extends Controller
                     'dialog_at' => $step('dialog_at'),
                     'product_at' => $step('product_at'),
                     'product_slug' => $step('product_slug'),
+                    'install_page_at' => $step('install_page_at') ?? $journey?->install_page_at?->timestamp,
+                    'install_page_slug' => $step('install_page_slug'),
                     'installed_at' => $installedAt,
                     'installed_slug' => $step('installed_slug'),
                     'on_stream_at' => $user->first_shown_at ? Carbon::parse($user->first_shown_at)->timestamp : null,
                     // Installed something once and has nothing installed now.
                     'all_removed' => (int) $user->all_installs > 0 && (int) $user->live_installs === 0,
                 ];
+
+                return $row + [
+                    'path' => $this->path($row, $journey?->entry_route),
+                    'came_for' => $journey?->entry_slug ?? $row['install_page_slug'] ?? $row['installed_slug'],
+                ];
             })
+            ->toBase()
             ->values();
     }
 

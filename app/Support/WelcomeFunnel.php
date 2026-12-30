@@ -76,6 +76,21 @@ final class WelcomeFunnel
         }
     }
 
+    /** The page with the Install button, opened with that product not installed. */
+    public static function openedInstallPage(Request $request, string $slug): void
+    {
+        $user = self::subject($request);
+        if ($user === null) {
+            return;
+        }
+
+        if (self::stamp($user, 'install_page_at', ['install_page_slug' => $slug])) {
+            $user->save();
+        }
+
+        SignupJourneys::openedInstallPage($user);
+    }
+
     public static function installed(Request $request, string $slug): void
     {
         $user = self::subject($request);

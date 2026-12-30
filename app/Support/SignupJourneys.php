@@ -5,7 +5,9 @@ namespace App\Support;
 use App\Models\SignupJourney;
 use App\Models\SignupJourneyEvent;
 use App\Models\User;
+use App\Services\Recipes\RecipeCatalog;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route as MatchedRoute;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -102,6 +104,39 @@ final class SignupJourneys
                 'installed_at' => self::funnelInstalledAt($user),
             ],
         );
+    }
+
+    /**
+     * A new account's first login, and the page of ours it is being sent to:
+     * the install page of the product it came for, or the dashboard. Called
+     * once, by the Twitch callback. Stored as a route name and, for a product
+     * we have, its slug - never the address, which can hold a name.
+     */
+    public static function signedUp(User $user, string $path): void
+    {
+        $journey = self::forUser($user);
+        $route = $journey !== null ? self::routeFor($path) : null;
+
+        if ($route === null) {
+            return;
+        }
+
+        $slug = str_starts_with($route->uri(), 'products/') ? $route->parameter('slug') : null;
+
+        $journey->update([
+            'entry_route' => self::clip($route->getName() ?? '/'.ltrim($route->uri(), '/'), 120),
+            'entry_slug' => is_string($slug) && app(RecipeCatalog::class)->find($slug) !== null ? $slug : null,
+        ]);
+    }
+
+    /** A product's install page opened before the first install. */
+    public static function openedInstallPage(User $user): void
+    {
+        $journey = self::forUser($user);
+
+        if ($journey !== null && $journey->installed_at === null && $journey->install_page_at === null) {
+            $journey->update(['install_page_at' => now()]);
+        }
     }
 
     /** A WelcomeFunnel step reached: moves the journey forward, never back. */
@@ -285,17 +320,25 @@ final class SignupJourneys
             return null;
         }
 
+        $route = self::routeFor($href);
+
+        return match (true) {
+            $route === null => null,
+            str_starts_with($route->uri(), 'products/') => $href,
+            default => '/'.ltrim($route->uri(), '/'),
+        };
+    }
+
+    /** The page of ours a path opens, or null when it opens none. */
+    private static function routeFor(string $path): ?MatchedRoute
+    {
         try {
-            $route = Route::getRoutes()->match(Request::create(rtrim((string) config('app.url'), '/').$href));
+            $route = Route::getRoutes()->match(Request::create(rtrim((string) config('app.url'), '/').$path));
         } catch (HttpExceptionInterface) {
             return null;
         }
 
-        return match (true) {
-            $route->isFallback => null,
-            str_starts_with($route->uri(), 'products/') => $href,
-            default => '/'.ltrim($route->uri(), '/'),
-        };
+        return $route->isFallback ? null : $route;
     }
 
     private static function clip(?string $value, int $max): ?string

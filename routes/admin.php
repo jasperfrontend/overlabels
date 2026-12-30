@@ -48,6 +48,7 @@ Route::prefix('admin')
 
         // Void users: new accounts that looked around and left (SignupJourneys)
         Route::get('/void-users', [AdminVoidUserController::class, 'index'])->name('void-users.index');
+        Route::delete('/void-users/prune', [AdminVoidUserController::class, 'prune'])->name('void-users.prune');
         Route::get('/void-users/{journey}', [AdminVoidUserController::class, 'show'])->name('void-users.show');
 
         // Dormant users: accounts that do not use Overlabels (DormantUsers)

@@ -59,6 +59,7 @@ use App\Services\TwitchTokenService;
 use App\Services\UserEventSubManager;
 use App\Support\HelpPage;
 use App\Support\ProductExtras;
+use App\Support\SignupJourneys;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -703,6 +704,12 @@ Route::get('/auth/callback/twitch', function (TwitchScopeService $scopeService) 
         // landed people on that site right after a genuine Twitch login.
         // Resolving it through url() first means a plain /path counts as ours,
         // and //host or a backslash trick resolves to the foreign host it is.
+        //
+        // Every account, new or not, otherwise lands on the dashboard; a new
+        // one sees the welcome banner there. Alerts are one product among
+        // many, so a new account is not sent to the kit picker (reverted Nov
+        // 13th 2026).
+        $landing = '/dashboard';
         $intended = session()->pull('url.intended');
         if (is_string($intended) && $intended !== '') {
             $target = url($intended);
@@ -712,14 +719,17 @@ Route::get('/auth/callback/twitch', function (TwitchScopeService $scopeService) 
             $jsonPaths = ['/api/'];
             $isSafe = $isOurs && ! collect($jsonPaths)->contains(fn ($prefix) => str_starts_with($path, $prefix));
             if ($isSafe) {
-                return redirect($target);
+                $landing = $target;
             }
         }
 
-        // Every account, new or not, lands on the dashboard; a new one sees
-        // the welcome banner there. Alerts are one product among many, so a
-        // new account is not sent to the kit picker (reverted Nov 13th 2026).
-        return redirect('/dashboard');
+        // Which door a new account came in through, for the admin funnel.
+        // Counting it must never cost someone their login.
+        if ($isNewUser) {
+            rescue(fn () => SignupJourneys::signedUp($user, parse_url($landing, PHP_URL_PATH) ?: '/'));
+        }
+
+        return redirect($landing);
 
     } catch (HttpException $e) {
         // A deliberate abort() is not an OAuth failure. Without this the

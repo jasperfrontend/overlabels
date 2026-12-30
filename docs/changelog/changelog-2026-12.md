@@ -1,5 +1,26 @@
 # Changelog - December 2026
 
+## OL-2612-053 - December 30th, 2026 - feat(admin): the funnel shows the two ways people sign up, and counts deleted accounts
+
+The admin funnel drew one road from sign-up to stream: see the welcome dialog, reach the products page,
+open a product, install. Hardly anyone walks it. Most people read a product page before they have an
+account, press its button, log in with Twitch and land on the install page seconds later. They never
+see the dashboard, so the page showed a big loss at the welcome dialog and then installs out of nowhere.
+
+- **Two groups, each with its own steps.** "Came to install a product" and "Came in through the
+  dashboard". A step counts only when it came before the first install, and only the steps everybody
+  has to pass show a loss.
+- **Opening the install page is a step now.** It is the last page before the Install button, and it
+  was not on the list.
+- **We save which page a new account was heading to.** That says which product they came for. It is
+  one of our own page names and nothing else, noted once at the first login. Visitors who are not
+  logged in are still not followed.
+- **Deleted accounts count.** An account that does nothing is removed after 48 hours, and it used to
+  disappear from this page too, which left only the people who stayed.
+- **The list of product installs has pages.** Fifteen at a time.
+- **Void users no longer fills up with "Deleted account".** The list hides them unless you switch on
+  "Include deleted", and they can be pruned. They used to stay for a year with no way to clear them.
+
 ## OL-2612-050 - December 29th, 2026 - feat(obs): one tile to drag into OBS, and the link is no longer shown
 
 We watched a new streamer set up two overlays live on stream. He skipped every word in the Add to OBS

@@ -182,7 +182,7 @@ it('shows each install with the state it is in now', function () {
         ->assertOk()
         ->assertInertia(function (Assert $page) use ($streaming, $waiting, $deletedOverlay, $noLinks, $gone) {
             $props = $page->toArray()['props'];
-            $installs = collect($props['installs'])->keyBy('user_id');
+            $installs = collect($props['installs']['data'])->keyBy('user_id');
             $rows = collect($props['rows']['data'])->keyBy('id');
 
             expect($installs[$streaming->id]['state'])->toBe('on_stream')
@@ -193,7 +193,7 @@ it('shows each install with the state it is in now', function () {
                 ->and($installs[$noLinks->id]['no_links'])->toBeTrue()
                 ->and($installs[$gone->id]['state'])->toBe('uninstalled')
                 ->and($installs[$gone->id]['first_loaded_at'])->not->toBeNull()
-                ->and($props['install_totals']['installed'])->toBe(count($props['installs']))
+                ->and($props['install_totals']['installed'])->toBe($props['installs']['total'])
                 ->and($rows[$streaming->id]['on_stream_at'])->not->toBeNull()
                 ->and($rows[$gone->id]['all_removed'])->toBeTrue()
                 ->and($rows[$waiting->id]['all_removed'])->toBeFalse()

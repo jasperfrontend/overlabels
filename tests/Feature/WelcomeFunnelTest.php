@@ -1,10 +1,14 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminFunnelController;
+use App\Models\ProductInstall;
 use App\Models\RecipeInstance;
+use App\Models\SignupJourney;
 use App\Models\User;
 use App\Services\Recipes\RecipeCatalog;
 use App\Services\Recipes\RecipeInstaller;
+use App\Services\UserDeletionService;
+use App\Support\SignupJourneys;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -142,9 +146,9 @@ it('lists each signup with its steps and counts them', function () {
             $props = $page->toArray()['props'];
             $rows = collect($props['rows']['data'])->keyBy('id');
 
-            expect($props['totals']['signed_up'])->toBe($props['rows']['total'])
+            expect($props['totals']['signed_up'])->toBe($props['rows']['total'] + $props['totals']['deleted'])
                 ->and($props['rows']['last_page'])->toBe(1)
-                ->and($props['totals']['installed'])->toBe($rows->whereNotNull('installed_at')->count())
+                ->and($props['totals']['installed'])->toBeGreaterThanOrEqual($rows->whereNotNull('installed_at')->count())
                 ->and($rows->has($admin->id))->toBeFalse()
                 ->and($rows[$walker->id]['banner_at'])->not->toBeNull()
                 ->and($rows[$walker->id]['product_slug'])->toBe('chat-checkin')
@@ -170,10 +174,114 @@ it('pages the signup rows while the totals count the whole window', function () 
 
     expect($first['rows']['data'])->toHaveCount($perPage)
         ->and($first['rows']['total'])->toBeGreaterThan($perPage)
-        ->and($first['totals']['signed_up'])->toBe($first['rows']['total'])
+        ->and($first['totals']['signed_up'])->toBe($first['rows']['total'] + $first['totals']['deleted'])
         ->and($second['totals']['signed_up'])->toBe($first['totals']['signed_up'])
         ->and(collect($second['rows']['data'])->pluck('id'))->toContain($oldest->id)
         ->and(collect($first['rows']['data'])->pluck('id'))->not->toContain($oldest->id)
         // The page links keep the window.
         ->and(collect($first['rows']['links'])->pluck('url')->filter()->implode(' '))->toContain('days=30');
+});
+
+it('stamps the install page only while that product is not installed', function () {
+    $user = funnelUser();
+    $this->actingAs($user)->post('/products/chat-checkin/install');
+    $this->actingAs($user->fresh())->get('/products/chat-checkin/install')->assertOk();
+
+    expect(funnelStep($user, 'install_page_at'))->toBeNull();
+
+    $other = funnelUser();
+    $this->actingAs($other)->get('/products/chat-tower/install')->assertOk();
+
+    expect(funnelStep($other, 'install_page_slug'))->toBe('chat-tower')
+        ->and(SignupJourney::where('user_id', $other->id)->sole()->install_page_at)->not->toBeNull();
+});
+
+/** The funnel props an admin sees, and what one path or total gained since. */
+function funnelProps(): array
+{
+    $admin = funnelUser(['role' => 'admin', 'created_at' => now()->subYear()]);
+
+    return test()->actingAs($admin)->get('/admin/funnel?days=30')->assertOk()->inertiaProps();
+}
+
+it('splits signups by the door they came in through', function () {
+    $before = funnelProps();
+
+    // Recorded at the login: on the way to an install page.
+    $recorded = funnelUser();
+    SignupJourneys::signedUp($recorded, '/products/chat-tower/install');
+
+    // From before that was recorded, and installed without another step first.
+    // A look at the products afterwards is not how they got there.
+    $inferred = funnelUser();
+    $this->actingAs($inferred)->post('/products/chat-checkin/install');
+    $this->travel(5)->minutes();
+    $this->actingAs($inferred->fresh())->get('/products');
+
+    // The dashboard first, then an install.
+    $walker = funnelUser();
+    SignupJourneys::signedUp($walker, '/dashboard');
+    $this->actingAs($walker)->get('/products?from=welcome-banner');
+    $this->travel(1)->minutes();
+    $this->actingAs($walker->fresh())->post('/products/chat-checkin/install');
+
+    $after = funnelProps();
+    $rows = collect($after['rows']['data'])->keyBy('id');
+    $gained = fn (string $path, string $step) => $after['paths'][$path][$step] - $before['paths'][$path][$step];
+
+    expect($rows[$recorded->id]['path'])->toBe('install')
+        ->and($rows[$recorded->id]['came_for'])->toBe('chat-tower')
+        ->and($rows[$inferred->id]['path'])->toBe('install')
+        ->and($rows[$inferred->id]['came_for'])->toBe('chat-checkin')
+        ->and($rows[$walker->id]['path'])->toBe('dashboard')
+        ->and($gained('install', 'signed_up'))->toBe(2)
+        ->and($gained('install', 'installed'))->toBe(1)
+        ->and($gained('install', 'listing'))->toBe(0)
+        ->and($gained('dashboard', 'listing'))->toBe(1)
+        ->and($gained('dashboard', 'banner'))->toBe(1)
+        ->and($gained('dashboard', 'installed'))->toBe(1);
+});
+
+it('does not guess a door for a signup from before the steps were recorded', function () {
+    $this->travelTo('2026-11-01 12:00:00');
+    $early = funnelUser(['created_at' => '2026-10-20 12:00:00']);
+    $this->actingAs($early)->post('/products/chat-checkin/install');
+
+    expect(collect(funnelProps()['rows']['data'])->firstWhere('id', $early->id)['path'])->toBe('unknown');
+});
+
+it('still counts a signup whose account was deleted, on the path it came in through', function () {
+    $before = funnelProps();
+
+    $gone = funnelUser();
+    SignupJourneys::signedUp($gone, '/products/chat-tower/install');
+    $this->actingAs($gone)->get('/products/chat-tower/install')->assertOk();
+    app(UserDeletionService::class)->eraseAccount($gone->fresh());
+
+    $after = funnelProps();
+
+    expect($after['totals']['signed_up'] - $before['totals']['signed_up'])->toBe(1)
+        ->and($after['totals']['deleted'] - $before['totals']['deleted'])->toBe(1)
+        ->and($after['totals']['installed'])->toBe($before['totals']['installed'])
+        ->and($after['paths']['install']['install_page'] - $before['paths']['install']['install_page'])->toBe(1)
+        ->and(collect($after['came_for'])->firstWhere('slug', 'chat-tower')['count'])->toBeGreaterThanOrEqual(1)
+        ->and(collect($after['rows']['data'])->pluck('id'))->not->toContain($gone->id);
+});
+
+it('pages the installs apart from the signups, and counts all of them', function () {
+    $admin = funnelUser(['role' => 'admin', 'created_at' => now()->subYear()]);
+    $user = funnelUser();
+    $perPage = AdminFunnelController::INSTALLS_PER_PAGE;
+    foreach (range(0, $perPage) as $i) {
+        ProductInstall::create(['user_id' => $user->id, 'product_slug' => 'chat-checkin', 'static_overlay_ids' => [], 'installed_at' => now()->subMinutes($i), 'uninstalled_at' => now()]);
+    }
+
+    $first = $this->actingAs($admin)->get('/admin/funnel?days=30')->assertOk()->inertiaProps();
+    $second = $this->actingAs($admin)->get('/admin/funnel?days=30&installs_page=2')->assertOk()->inertiaProps();
+
+    expect($first['installs']['data'])->toHaveCount($perPage)
+        ->and($first['installs']['total'])->toBe($first['install_totals']['installed'])
+        ->and($second['installs']['current_page'])->toBe(2)
+        ->and($second['rows']['current_page'])->toBe(1)
+        ->and(collect($second['installs']['data'])->pluck('id')->intersect(collect($first['installs']['data'])->pluck('id')))->toBeEmpty();
 });

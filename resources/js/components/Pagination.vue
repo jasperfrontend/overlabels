@@ -75,25 +75,30 @@ interface PaginationLink {
   active: boolean;
 }
 
-const props = defineProps<{
-  links: PaginationLink[];
-  from: number;
-  to: number;
-  total: number;
-  /** Id of an element on the page; every page link lands scrolled to it instead of the top. */
-  anchor?: string;
-}>();
+const props = withDefaults(
+  defineProps<{
+    links: PaginationLink[];
+    from: number;
+    to: number;
+    total: number;
+    /** Id of an element on the page; every page link lands scrolled to it instead of the top. */
+    anchor?: string;
+    /** The query parameter this list pages on, for a page with two paged lists. */
+    pageName?: string;
+  }>(),
+  { anchor: undefined, pageName: 'page' },
+);
 
 // Merge the page number from each pagination link with the current URL's
 // query params so that filters/search/sort are preserved when paginating.
 function mergedUrl(linkUrl: string): string {
   const current = new URL(window.location.href);
   const linked = new URL(linkUrl, window.location.href);
-  const page = linked.searchParams.get('page');
+  const page = linked.searchParams.get(props.pageName);
   if (page !== null) {
-    current.searchParams.set('page', page);
+    current.searchParams.set(props.pageName, page);
   } else {
-    current.searchParams.delete('page');
+    current.searchParams.delete(props.pageName);
   }
   return current.pathname + current.search + (props.anchor ? `#${props.anchor}` : '');
 }
