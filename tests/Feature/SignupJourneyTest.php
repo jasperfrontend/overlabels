@@ -382,11 +382,13 @@ it('refuses a prune without a known period, or by anyone but an admin', function
 });
 
 it('does not say someone never left the dashboard who went from the dialog to an install page', function () {
+    // The list compares with the database's own clock, which travel() does not move.
+    $this->travel(-(SignupJourneys::QUIET_MINUTES + 1))->minutes();
     $admin = journeyUser(['role' => 'admin']);
     $user = journeyUser();
     $this->actingAs($user)->get('/products/chat-plinko/install?from=welcome-dialog')->assertOk();
     $journey = SignupJourney::where('user_id', $user->id)->sole();
-    $this->travel(SignupJourneys::QUIET_MINUTES + 1)->minutes();
+    $this->travelBack();
 
     $list = fn (string $furthest) => $this->actingAs($admin)->get(route('admin.void-users.index', ['furthest' => $furthest]))->assertOk();
 
@@ -400,6 +402,8 @@ it('does not say someone never left the dashboard who went from the dialog to an
 });
 
 it('names only a product whose install page was opened beside that step', function () {
+    // The list compares with the database's own clock, which travel() does not move.
+    $this->travel(-(SignupJourneys::QUIET_MINUTES + 1))->minutes();
     $admin = journeyUser(['role' => 'admin']);
     $visit = function (string ...$paths) {
         $user = journeyUser();
@@ -414,7 +418,7 @@ it('names only a product whose install page was opened beside that step', functi
     $unknown = $visit('/products/chat-tower', '/products/chat-plinko/install');
     $installed = $visit('/products/chat-plinko/install?from=welcome-dialog', '/products/chat-tower/install');
     SignupJourneys::reached($installed->user, 'installed', 'chat-tower');
-    $this->travel(SignupJourneys::QUIET_MINUTES + 1)->minutes();
+    $this->travelBack();
 
     foreach ([[$picked, 'void', 'chat-plinko'], [$unknown, 'void', null], [$installed, 'installed', 'chat-tower']] as [$journey, $status, $slug]) {
         $rows = $this->actingAs($admin)->get(route('admin.void-users.index', ['status' => $status]))->assertOk()->inertiaProps('rows.data');
