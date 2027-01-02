@@ -29,6 +29,7 @@ class AdminLiveStreamController extends Controller
         $query = StreamState::query()
             ->select('stream_states.*')
             ->selectRaw(self::LIVE_SINCE_SQL.' AS live_since')
+            ->selectRaw("(SELECT users.twitch_data->>'login' FROM users WHERE users.id = stream_states.user_id) AS twitch_login")
             ->where('stream_states.state', StreamState::STATE_LIVE)
             ->where('stream_states.confidence', '>=', StreamState::CONFIDENCE_THRESHOLD)
             ->whereHas('user');
@@ -36,6 +37,7 @@ class AdminLiveStreamController extends Controller
         return Inertia::render('admin/live/index', AdminTable::for($query)
             ->columns([
                 Column::user('streamer', 'Streamer', 'stream_states.user_id')->searchable()->sortable(),
+                Column::text('twitch_login', 'Twitch'),
                 Column::date('live_since', 'Live since')
                     ->field(self::LIVE_SINCE_SQL)
                     ->sortable(),
@@ -50,6 +52,7 @@ class AdminLiveStreamController extends Controller
                 'id' => $state->id,
                 'streamer_id' => $state->getAttribute('streamer_user_id'),
                 'streamer_name' => $state->getAttribute('streamer_user_name'),
+                'twitch_login' => $state->getAttribute('twitch_login'),
                 'live_since' => $date($state->getAttribute('live_since')),
                 'last_verified_at' => $state->last_verified_at,
             ])
